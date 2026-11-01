@@ -1,0 +1,23 @@
+name: flutter_mfe_workspace
+environment:
+  sdk: "^3.9.0"
+
+workspace:
+  - apps/host_shell
+  - packages/mfe_annotations
+  - packages/mfe_core
+  - packages/mfe_codegen
+  - packages/design_tokens
+  - contracts/checkout_contract
+  - features/checkout_mfe
+
+dev_dependencies:
+  melos: ^8.0.0
+  test: ^1.33.0
+
+melos:
+  scripts:
+    codegen: ""
+    codegen:watch: ""
+    test:changed: ""
+    sandbox:checkout: ""
