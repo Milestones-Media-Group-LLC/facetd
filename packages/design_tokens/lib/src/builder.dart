@@ -179,6 +179,106 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('  }');
     buffer.writeln();
 
+    buffer.writeln('  factory MfeDesignTokens.fromRemoteJson(Map<String, dynamic> json) {');
+    buffer.writeln('    final base = MfeDesignTokens.baseline();');
+    buffer.writeln('    Color parseColor(dynamic v, Color fallback) {');
+    buffer.writeln('      if (v == null) return fallback;');
+    buffer.writeln('      if (v is int) return Color(v);');
+    buffer.writeln("      if (v is String && v.startsWith('#')) {");
+    buffer.writeln('        var hex = v.substring(1);');
+    buffer.writeln("        if (hex.length == 6) hex = 'FF\$hex';");
+    buffer.writeln('        final val = int.tryParse(hex, radix: 16);');
+    buffer.writeln('        if (val != null) return Color(val);');
+    buffer.writeln('      }');
+    buffer.writeln('      return fallback;');
+    buffer.writeln('    }');
+    buffer.writeln();
+    buffer.writeln('    double parseDouble(dynamic v, double fallback) {');
+    buffer.writeln('      if (v == null) return fallback;');
+    buffer.writeln('      if (v is num) return v.toDouble();');
+    buffer.writeln('      if (v is String) {');
+    buffer.writeln("        final s = v.endsWith('px') ? v.substring(0, v.length - 2) : v;");
+    buffer.writeln('        final d = double.tryParse(s);');
+    buffer.writeln('        if (d != null) return d;');
+    buffer.writeln('      }');
+    buffer.writeln('      return fallback;');
+    buffer.writeln('    }');
+    buffer.writeln();
+    buffer.writeln('    dynamic findVal(String path) {');
+    buffer.writeln('      if (json.containsKey(path)) return json[path];');
+    buffer.writeln("      final parts = path.split('.');");
+    buffer.writeln('      dynamic cur = json;');
+    buffer.writeln('      for (final p in parts) {');
+    buffer.writeln('        if (cur is Map<String, dynamic> && cur.containsKey(p)) {');
+    buffer.writeln('          cur = cur[p];');
+    buffer.writeln('        } else {');
+    buffer.writeln('          return null;');
+    buffer.writeln('        }');
+    buffer.writeln('      }');
+    buffer.writeln("      if (cur is Map<String, dynamic> && cur.containsKey(r'\$value')) {");
+    buffer.writeln("        return cur[r'\$value'];");
+    buffer.writeln('      }');
+    buffer.writeln('      return cur;');
+    buffer.writeln('    }');
+    buffer.writeln();
+    buffer.writeln('    return MfeDesignTokens(');
+    for (final entry in tokens.entries) {
+      if (!entry.key.startsWith('semantic.')) continue;
+      final parts = entry.key.split('.');
+      final category = parts[1];
+      final name = parts.skip(2).map((p) => _capitalize(p)).join('');
+      final fieldName = '${category}${name}';
+      if (category == 'surface') {
+        buffer.writeln("      $fieldName: Surface$name(parseColor(findVal('${entry.key}') ?? findVal('$fieldName'), base.$fieldName.color)),");
+      } else if (category == 'spacing') {
+        buffer.writeln("      $fieldName: Spacing$name(parseDouble(findVal('${entry.key}') ?? findVal('$fieldName'), base.$fieldName.value)),");
+      } else if (category == 'radius') {
+        buffer.writeln("      $fieldName: Radius$name(parseDouble(findVal('${entry.key}') ?? findVal('$fieldName'), base.$fieldName.value)),");
+      }
+    }
+    buffer.writeln('    );');
+    buffer.writeln('  }');
+    buffer.writeln();
+
+    buffer.writeln('  Color resolveSurface(SurfaceToken token) {');
+    buffer.writeln('    return switch (token) {');
+    for (final entry in tokens.entries) {
+      if (!entry.key.startsWith('semantic.surface.')) continue;
+      final parts = entry.key.split('.');
+      final name = parts.skip(2).map((p) => _capitalize(p)).join('');
+      final fieldName = 'surface$name';
+      buffer.writeln('      Surface$name() => $fieldName.color,');
+    }
+    buffer.writeln('    };');
+    buffer.writeln('  }');
+    buffer.writeln();
+
+    buffer.writeln('  double resolveSpacing(SpacingToken token) {');
+    buffer.writeln('    return switch (token) {');
+    for (final entry in tokens.entries) {
+      if (!entry.key.startsWith('semantic.spacing.')) continue;
+      final parts = entry.key.split('.');
+      final name = parts.skip(2).map((p) => _capitalize(p)).join('');
+      final fieldName = 'spacing$name';
+      buffer.writeln('      Spacing$name() => $fieldName.value,');
+    }
+    buffer.writeln('    };');
+    buffer.writeln('  }');
+    buffer.writeln();
+
+    buffer.writeln('  double resolveRadius(RadiusToken token) {');
+    buffer.writeln('    return switch (token) {');
+    for (final entry in tokens.entries) {
+      if (!entry.key.startsWith('semantic.radius.')) continue;
+      final parts = entry.key.split('.');
+      final name = parts.skip(2).map((p) => _capitalize(p)).join('');
+      final fieldName = 'radius$name';
+      buffer.writeln('      Radius$name() => $fieldName.value,');
+    }
+    buffer.writeln('    };');
+    buffer.writeln('  }');
+    buffer.writeln();
+
     buffer.writeln('  @override');
     buffer.writeln('  MfeDesignTokens copyWith({');
     for (final field in fields.entries) {
@@ -215,6 +315,11 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('    );');
     buffer.writeln('  }');
 
+    buffer.writeln('}');
+    buffer.writeln();
+    buffer.writeln('extension MfeDesignTokensBuildContext on BuildContext {');
+    buffer.writeln('  MfeDesignTokens get tokens =>');
+    buffer.writeln('      Theme.of(this).extension<MfeDesignTokens>() ?? MfeDesignTokens.baseline();');
     buffer.writeln('}');
   }
 

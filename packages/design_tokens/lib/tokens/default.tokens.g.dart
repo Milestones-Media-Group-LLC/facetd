@@ -119,6 +119,93 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     );
   }
 
+  factory MfeDesignTokens.fromRemoteJson(Map<String, dynamic> json) {
+    final base = MfeDesignTokens.baseline();
+    Color parseColor(dynamic v, Color fallback) {
+      if (v == null) return fallback;
+      if (v is int) return Color(v);
+      if (v is String && v.startsWith('#')) {
+        var hex = v.substring(1);
+        if (hex.length == 6) hex = 'FF$hex';
+        final val = int.tryParse(hex, radix: 16);
+        if (val != null) return Color(val);
+      }
+      return fallback;
+    }
+
+    double parseDouble(dynamic v, double fallback) {
+      if (v == null) return fallback;
+      if (v is num) return v.toDouble();
+      if (v is String) {
+        final s = v.endsWith('px') ? v.substring(0, v.length - 2) : v;
+        final d = double.tryParse(s);
+        if (d != null) return d;
+      }
+      return fallback;
+    }
+
+    dynamic findVal(String path) {
+      if (json.containsKey(path)) return json[path];
+      final parts = path.split('.');
+      dynamic cur = json;
+      for (final p in parts) {
+        if (cur is Map<String, dynamic> && cur.containsKey(p)) {
+          cur = cur[p];
+        } else {
+          return null;
+        }
+      }
+      if (cur is Map<String, dynamic> && cur.containsKey(r'$value')) {
+        return cur[r'$value'];
+      }
+      return cur;
+    }
+
+    return MfeDesignTokens(
+      surfaceBackground: SurfaceBackground(parseColor(findVal('semantic.surface.background') ?? findVal('surfaceBackground'), base.surfaceBackground.color)),
+      surfaceSurface: SurfaceSurface(parseColor(findVal('semantic.surface.surface') ?? findVal('surfaceSurface'), base.surfaceSurface.color)),
+      surfacePrimary: SurfacePrimary(parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color)),
+      surfaceTextPrimary: SurfaceTextPrimary(parseColor(findVal('semantic.surface.text.primary') ?? findVal('surfaceTextPrimary'), base.surfaceTextPrimary.color)),
+      surfaceTextSecondary: SurfaceTextSecondary(parseColor(findVal('semantic.surface.text.secondary') ?? findVal('surfaceTextSecondary'), base.surfaceTextSecondary.color)),
+      spacingNone: SpacingNone(parseDouble(findVal('semantic.spacing.none') ?? findVal('spacingNone'), base.spacingNone.value)),
+      spacingSm: SpacingSm(parseDouble(findVal('semantic.spacing.sm') ?? findVal('spacingSm'), base.spacingSm.value)),
+      spacingMd: SpacingMd(parseDouble(findVal('semantic.spacing.md') ?? findVal('spacingMd'), base.spacingMd.value)),
+      spacingLg: SpacingLg(parseDouble(findVal('semantic.spacing.lg') ?? findVal('spacingLg'), base.spacingLg.value)),
+      spacingXl: SpacingXl(parseDouble(findVal('semantic.spacing.xl') ?? findVal('spacingXl'), base.spacingXl.value)),
+      radiusSmall: RadiusSmall(parseDouble(findVal('semantic.radius.small') ?? findVal('radiusSmall'), base.radiusSmall.value)),
+      radiusMedium: RadiusMedium(parseDouble(findVal('semantic.radius.medium') ?? findVal('radiusMedium'), base.radiusMedium.value)),
+      radiusLarge: RadiusLarge(parseDouble(findVal('semantic.radius.large') ?? findVal('radiusLarge'), base.radiusLarge.value)),
+    );
+  }
+
+  Color resolveSurface(SurfaceToken token) {
+    return switch (token) {
+      SurfaceBackground() => surfaceBackground.color,
+      SurfaceSurface() => surfaceSurface.color,
+      SurfacePrimary() => surfacePrimary.color,
+      SurfaceTextPrimary() => surfaceTextPrimary.color,
+      SurfaceTextSecondary() => surfaceTextSecondary.color,
+    };
+  }
+
+  double resolveSpacing(SpacingToken token) {
+    return switch (token) {
+      SpacingNone() => spacingNone.value,
+      SpacingSm() => spacingSm.value,
+      SpacingMd() => spacingMd.value,
+      SpacingLg() => spacingLg.value,
+      SpacingXl() => spacingXl.value,
+    };
+  }
+
+  double resolveRadius(RadiusToken token) {
+    return switch (token) {
+      RadiusSmall() => radiusSmall.value,
+      RadiusMedium() => radiusMedium.value,
+      RadiusLarge() => radiusLarge.value,
+    };
+  }
+
   @override
   MfeDesignTokens copyWith({
     SurfaceBackground? surfaceBackground,
@@ -173,4 +260,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       radiusLarge: RadiusLarge(ui.lerpDouble(this.radiusLarge.value, other.radiusLarge.value, t)!),
     );
   }
+}
+
+extension MfeDesignTokensBuildContext on BuildContext {
+  MfeDesignTokens get tokens =>
+      Theme.of(this).extension<MfeDesignTokens>() ?? MfeDesignTokens.baseline();
 }

@@ -1,0 +1,17 @@
+name: mfe_concurrency
+publish_to: "none"
+resolution: "workspace"
+
+environment:
+  sdk: "^3.9.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_annotations: any
+  mfe_core: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: any

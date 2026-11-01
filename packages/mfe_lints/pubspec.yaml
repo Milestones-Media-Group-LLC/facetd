@@ -1,0 +1,12 @@
+name: mfe_lints
+publish_to: "none"
+resolution: "workspace"
+
+environment:
+  sdk: "^3.9.0"
+
+dependencies:
+  analyzer: ^8.4.1
+
+dev_dependencies:
+  test: any

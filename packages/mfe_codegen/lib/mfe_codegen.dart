@@ -1,0 +1,13 @@
+import 'package:build/build.dart';
+import 'package:source_gen/source_gen.dart';
+import 'src/mfe_module_generator.dart';
+import 'src/mfe_sandbox_generator.dart';
+
+export 'src/mfe_module_generator.dart';
+export 'src/mfe_sandbox_generator.dart';
+
+Builder mfeModuleBuilder(BuilderOptions options) =>
+    PartBuilder([const MicroModuleGenerator()], '.mfe.g.dart');
+
+Builder mfeSandboxBuilder(BuilderOptions options) =>
+    LibraryBuilder(const MicroSandboxGenerator(), generatedExtension: '.sandbox.g.dart');

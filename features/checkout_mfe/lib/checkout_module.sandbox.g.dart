@@ -1,0 +1,196 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// **************************************************************************
+// MicroSandboxGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+import 'package:flutter/material.dart';
+import 'package:mfe_core/mfe_core.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'checkout_module.dart';
+
+void main() {
+  runApp(const _MicroSandboxApp());
+}
+
+class _MicroSandboxApp extends StatefulWidget {
+  const _MicroSandboxApp();
+
+  @override
+  State<_MicroSandboxApp> createState() => _MicroSandboxAppState();
+}
+
+class _MicroSandboxAppState extends State<_MicroSandboxApp> {
+  late final MicroContractBus _bus;
+  late final MicroScope _scope;
+  late final $CheckoutModuleFederation _federation;
+  final List<MicroEvent> _eventsLog = [];
+  bool _isDarkMode = false;
+  late final TextEditingController _routeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _routeController = TextEditingController(text: '/checkout/demo-cartId');
+    _bus = MicroContractBus();
+    _scope = DefaultMicroScope(bus: _bus);
+    _federation = $CheckoutModuleFederation(_scope);
+    _federation.registerOnBus(_bus);
+
+    _bus.on<MicroEvent>().listen((event) {
+      if (mounted) {
+        setState(() {
+          _eventsLog.add(event);
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _routeController.dispose();
+    _scope.dispose();
+    _bus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _isDarkMode
+        ? MfeDesignTokens.baseline().copyWith(
+            surfaceBackground: const SurfaceBackground(Color(0xFF121212)),
+            surfaceSurface: const SurfaceSurface(Color(0xFF1E1E1E)),
+            surfaceTextPrimary: const SurfaceTextPrimary(Color(0xFFFFFFFF)),
+            surfaceTextSecondary: const SurfaceTextSecondary(Color(0xFFB0B0B0)),
+          )
+        : MfeDesignTokens.baseline();
+
+    return MaterialApp(
+      title: 'CheckoutModule Sandbox',
+      theme: ThemeData(
+        brightness: _isDarkMode ? Brightness.dark : Brightness.light,
+        extensions: [tokens],
+      ),
+      home: Scaffold(
+        appBar: AppBar(
+          title: const Text('CheckoutModule (checkout) Sandbox Harness'),
+          actions: [
+            IconButton(
+              icon: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode),
+              tooltip: 'Toggle Theme',
+              onPressed: () => setState(() => _isDarkMode = !_isDarkMode),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: tokens.surfaceSurface.color,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _routeController,
+                      decoration: const InputDecoration(
+                        labelText: 'Route URI',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Mount Route'),
+                    onPressed: () => setState(() {}),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Builder(
+                builder: (routeContext) {
+                  final path = _routeController.text.trim();
+                  final widget = _federation.handleRoute(path, routeContext);
+                  if (widget == null) {
+                    return Center(
+                      child: Text(
+                        'No route matches: $path',
+                        style: TextStyle(
+                          color: tokens.surfaceTextSecondary.color,
+                        ),
+                      ),
+                    );
+                  }
+                  return widget;
+                },
+              ),
+            ),
+            const Divider(height: 1),
+            Container(
+              height: 160,
+              color: tokens.surfaceSurface.color,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    color: tokens.surfacePrimary.color.withValues(alpha: 0.12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'MicroContractBus Telemetry',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: tokens.surfaceTextPrimary.color,
+                          ),
+                        ),
+                        Text(
+                          '${_eventsLog.length} events',
+                          style: TextStyle(
+                            color: tokens.surfaceTextSecondary.color,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: _eventsLog.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No contract events captured yet.',
+                              style: TextStyle(
+                                color: tokens.surfaceTextSecondary.color,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: _eventsLog.length,
+                            itemBuilder: (context, index) {
+                              final ev = _eventsLog[index];
+                              return ListTile(
+                                dense: true,
+                                title: Text(ev.runtimeType.toString()),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      onGenerateRoute: _federation.onGenerateRoute,
+    );
+  }
+}

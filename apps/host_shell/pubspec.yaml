@@ -1,5 +1,31 @@
 name: host_shell
 publish_to: "none"
 resolution: "workspace"
+
 environment:
   sdk: "^3.9.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_core: any
+  mfe_annotations: any
+  mfe_concurrency: any
+  design_tokens: any
+  checkout_contract: any
+  checkout_mfe: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700

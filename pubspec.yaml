@@ -8,6 +8,8 @@ workspace:
   - packages/mfe_core
   - packages/mfe_codegen
   - packages/design_tokens
+  - packages/mfe_concurrency
+  - packages/mfe_lints
   - contracts/checkout_contract
   - features/checkout_mfe
 
@@ -18,7 +20,15 @@ dev_dependencies:
 
 melos:
   scripts:
-    codegen: ""
-    codegen:watch: ""
-    test:changed: ""
-    sandbox:checkout: ""
+    codegen:
+      run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
+      description: "Run code generation across packages that depend on build_runner"
+    codegen:watch:
+      run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
+      description: "Run code generation watcher across packages that depend on build_runner"
+    test:changed:
+      run: melos exec -- "flutter test"
+      description: "Run flutter tests across packages"
+    sandbox:checkout:
+      run: melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
+      description: "Launch isolated checkout MFE sandbox harness"

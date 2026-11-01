@@ -1,0 +1,22 @@
+targets:
+  $default:
+    builders:
+      mfe_codegen|mfe_module_builder:
+        enabled: true
+      mfe_codegen|mfe_sandbox_builder:
+        enabled: true
+
+builders:
+  mfe_module_builder:
+    import: "package:mfe_codegen/mfe_codegen.dart"
+    builder_factories: ["mfeModuleBuilder"]
+    build_extensions: {".dart": [".mfe.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+
+  mfe_sandbox_builder:
+    import: "package:mfe_codegen/mfe_codegen.dart"
+    builder_factories: ["mfeSandboxBuilder"]
+    build_extensions: {".dart": [".sandbox.g.dart"]}
+    auto_apply: dependents
+    build_to: source

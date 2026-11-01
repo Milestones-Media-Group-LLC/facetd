@@ -10,48 +10,163 @@ class CheckoutModule {
   @MicroRoute('/checkout/:cartId')
   static Widget checkoutPage(
     BuildContext context,
-    @PathParam('cartId') String cartId,
-  ) {
-    final tokens =
-        Theme.of(context).extension<MfeDesignTokens>() ??
-        MfeDesignTokens.baseline();
+    @PathParam('cartId') String cartId, {
+    @QueryParam('fault') bool fault = false,
+  }) {
+    if (fault) {
+      throw StateError('Simulated Checkout MFE Subtree Fault for Cart "$cartId"');
+    }
+
+    final tokens = context.tokens;
 
     return Scaffold(
-      backgroundColor: tokens.surfaceBackground.color,
+      backgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
       appBar: AppBar(
         title: Text(
-          'Checkout',
-          style: TextStyle(color: tokens.surfaceTextPrimary.color),
+          'Checkout MFE',
+          style: TextStyle(
+            color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        backgroundColor: tokens.surfacePrimary.color,
+        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+        elevation: 0,
       ),
-      body: Padding(
-        padding: EdgeInsets.all(tokens.spacingMd.value),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Cart ID: $cartId',
-              style: TextStyle(color: tokens.surfaceTextPrimary.color),
-            ),
-            SizedBox(height: tokens.spacingMd.value),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: tokens.surfacePrimary.color,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(tokens.radiusSmall.value),
+            Container(
+              padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
+              decoration: BoxDecoration(
+                color: tokens.resolveSurface(tokens.surfaceSurface),
+                borderRadius: BorderRadius.circular(
+                  tokens.resolveRadius(tokens.radiusMedium),
                 ),
               ),
-              child: Text(
-                'Complete Purchase',
-                style: TextStyle(color: tokens.surfaceTextPrimary.color),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Order Summary',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    ),
+                  ),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
+                  Text(
+                    'Cart Identifier: $cartId',
+                    style: TextStyle(
+                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    ),
+                  ),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+                  _buildSummaryRow(context, 'Subtotal (3 items)', '\$149.00'),
+                  _buildSummaryRow(context, 'Shipping & Handling', '\$12.50'),
+                  _buildSummaryRow(context, 'Estimated Tax', '\$11.92'),
+                  Divider(
+                    height: tokens.resolveSpacing(tokens.spacingLg),
+                    color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                  ),
+                  _buildSummaryRow(
+                    context,
+                    'Total Amount',
+                    '\$173.42',
+                    isBold: true,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingLg)),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop('authorized');
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      tokens.resolveRadius(tokens.radiusSmall),
+                    ),
+                  ),
+                ),
+                child: Text(
+                  'Authorize Payment (\$173.42)',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context).pop('cancelled');
+                },
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      tokens.resolveRadius(tokens.radiusSmall),
+                    ),
+                  ),
+                ),
+                child: Text(
+                  'Cancel & Return',
+                  style: TextStyle(
+                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                  ),
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  static Widget _buildSummaryRow(
+    BuildContext context,
+    String label,
+    String value, {
+    bool isBold = false,
+  }) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: tokens.resolveSpacing(tokens.spacingSm) / 2,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            ),
+          ),
+        ],
       ),
     );
   }

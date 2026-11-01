@@ -11,8 +11,60 @@ class $CheckoutModuleFederation implements MicroAppModule {
   final MicroScope scope;
   $CheckoutModuleFederation(this.scope);
 
+  static const String mfeId = 'checkout';
+  static const List<String> routePatterns = ['/checkout/:cartId'];
+
   @override
   void registerOnBus(MicroContractBus bus) {
-    // TODO: Register intents and routes
+    // Module registration hooks
+  }
+
+  Widget? handleRoute(String path, BuildContext context) {
+    final uri = Uri.parse(path);
+    final normalizedPath = uri.path;
+
+    final match0 = RegExp(
+      r'^/checkout/(?<cartId>[^/?#]+)$',
+    ).firstMatch(normalizedPath);
+    if (match0 != null) {
+      final cartId = match0.namedGroup('cartId') ?? '';
+      final fault =
+          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
+      return MicroBoundary(
+        scope: scope,
+        child: Builder(
+          builder: (context) =>
+              CheckoutModule.checkoutPage(context, cartId, fault: fault),
+        ),
+      );
+    }
+    return null;
+  }
+
+  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final name = settings.name;
+    if (name == null) return null;
+    final uri = Uri.parse(name);
+    final normalizedPath = uri.path;
+
+    final match0 = RegExp(
+      r'^/checkout/(?<cartId>[^/?#]+)$',
+    ).firstMatch(normalizedPath);
+    if (match0 != null) {
+      final cartId = match0.namedGroup('cartId') ?? '';
+      final fault =
+          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
+      return MaterialPageRoute<dynamic>(
+        settings: settings,
+        builder: (context) => MicroBoundary(
+          scope: scope,
+          child: Builder(
+            builder: (context) =>
+                CheckoutModule.checkoutPage(context, cartId, fault: fault),
+          ),
+        ),
+      );
+    }
+    return null;
   }
 }

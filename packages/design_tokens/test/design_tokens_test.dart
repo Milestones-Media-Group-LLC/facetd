@@ -18,6 +18,29 @@ void main() {
       expect(tokens.radiusLarge.value, 16.0);
     });
 
+    test('resolve* methods correctly resolve sealed token subclasses', () {
+      final tokens = MfeDesignTokens.baseline();
+
+      expect(tokens.resolveSurface(const SurfaceBackground(Color(0xFFFFFFFF))), const Color(0xFFFFFFFF));
+      expect(tokens.resolveSurface(const SurfacePrimary(Color(0xFF2196F3))), const Color(0xFF2196F3));
+      expect(tokens.resolveSpacing(const SpacingMd(16.0)), 16.0);
+      expect(tokens.resolveRadius(const RadiusLarge(16.0)), 16.0);
+    });
+
+    test('fromRemoteJson correctly parses JSON overrides and respects defaults', () {
+      final json = <String, dynamic>{
+        'semantic.surface.primary': '#FF0055',
+        'semantic.spacing.md': '20px',
+        'semantic.radius.small': '6px',
+      };
+      final tokens = MfeDesignTokens.fromRemoteJson(json);
+
+      expect(tokens.surfacePrimary.color, const Color(0xFFFF0055));
+      expect(tokens.spacingMd.value, 20.0);
+      expect(tokens.radiusSmall.value, 6.0);
+      expect(tokens.surfaceBackground.color, const Color(0xFFFFFFFF));
+    });
+
     test('copyWith updates specified fields', () {
       final tokens = MfeDesignTokens.baseline();
       final updated = tokens.copyWith(
@@ -45,7 +68,7 @@ void main() {
         const Color(0xFF000000),
         0.5,
       )!;
-      expect(lerped.surfaceBackground.color.value, expectedColor.value);
+      expect(lerped.surfaceBackground.color, expectedColor);
 
       expect(lerped.spacingMd.value, 24.0);
     });

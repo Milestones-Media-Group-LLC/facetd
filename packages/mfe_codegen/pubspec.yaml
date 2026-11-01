@@ -1,5 +1,16 @@
 name: mfe_codegen
 publish_to: "none"
 resolution: "workspace"
+
 environment:
   sdk: "^3.9.0"
+
+dependencies:
+  analyzer: ^8.4.1
+  build: ^4.0.7
+  source_gen: ^4.2.4
+  mfe_annotations: any
+
+dev_dependencies:
+  build_runner: any
+  test: any

@@ -6,26 +6,46 @@ import 'package:checkout_contract/checkout_contract.dart';
 import 'package:host_shell/main.dart';
 
 void main() {
-  testWidgets('Host shell can dispatch StartCheckoutIntent', (tester) async {
+  testWidgets('Showcase dashboard renders and toggles theme presets', (tester) async {
     final bus = MicroContractBus();
 
-    // Mock the MFE module handling
     bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((
       intent,
     ) async {
       return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
     });
 
-    await tester.pumpWidget(HostShellApp(bus: bus));
+    await tester.pumpWidget(ShowcaseHostApp(bus: bus));
+    await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('Host Shell'), findsOneWidget);
-    expect(find.text('Start Checkout'), findsOneWidget);
+    expect(find.text('Microfrontend Showcase'), findsOneWidget);
+    expect(find.text('W3C Design Token Hot-Swapper'), findsOneWidget);
+    expect(find.text('Cyberpunk Neon'), findsOneWidget);
 
-    await tester.tap(find.text('Start Checkout'));
+    // Switch theme to Cyberpunk Neon
+    await tester.tap(find.text('Cyberpunk Neon'));
+    await tester.pump(const Duration(milliseconds: 200));
 
-    // Wait for the SnackBar animation to complete
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    // Verify theme changed successfully
+    final choiceChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Cyberpunk Neon'));
+    expect(choiceChip.selected, isTrue);
 
-    expect(find.text('Checkout successful for cart: cart_123'), findsOneWidget);
+    // Test zero-copy isolate task execution
+    final isolateButton = find.widgetWithText(ElevatedButton, 'Run Isolate Task');
+    expect(isolateButton, findsOneWidget);
+    await tester.ensureVisible(isolateButton);
+    await tester.tap(isolateButton);
+    await tester.pump();
+
+    // Allow real isolate compute task to finish
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+
+    expect(find.textContaining('Zero-Copy Checksum:'), findsOneWidget);
+    expect(find.textContaining('Isolate Task Completed: Checksum'), findsOneWidget);
+
+    bus.dispose();
   });
 }
