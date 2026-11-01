@@ -1,0 +1,5 @@
+name: mfe_annotations
+publish_to: "none"
+resolution: "workspace"
+environment:
+  sdk: "^3.9.0"

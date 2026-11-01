@@ -1,0 +1,5 @@
+name: checkout_contract
+publish_to: "none"
+resolution: "workspace"
+environment:
+  sdk: "^3.9.0"

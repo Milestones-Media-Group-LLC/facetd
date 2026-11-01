@@ -8,32 +8,36 @@
 project_state:
   project_name: "flutter_mfe_workspace"
   current_phase: "Bootstrap"
-  active_milestone_id: "M0"
-  last_updated: "2026-10-31T22:08:00Z"
+  active_milestone_id: "M1"
+  last_updated: "2026-11-01T02:40:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------
 # KANBAN BOARD
 # ------------------------------------------------------------------------------
 kanban:
-  completed: []
+  completed:
 
-  in_progress:
     - id: "M0"
       title: "Workspace Root & Tooling Scaffold"
       spec_ref: "AGENTS.md#m0-workspace--savepoint-initialization"
       started_at: "2026-10-31T22:08:00Z"
       checklist:
-        - "[ ] Create directory structure (apps/, packages/, contracts/, features/)"
-        - "[ ] Create root pubspec.yaml with Pub Workspace & Melos 8+ scripts"
-        - "[ ] Create strict root analysis_options.yaml"
-        - "[ ] Create minimal placeholder pubspec.yaml in sub-packages so `dart pub get` succeeds"
+        - "[x] Create directory structure (apps/, packages/, contracts/, features/)"
+        - "[x] Create root pubspec.yaml with Pub Workspace & Melos 8+ scripts"
+        - "[x] Create strict root analysis_options.yaml"
+        - "[x] Create minimal placeholder pubspec.yaml in sub-packages so `dart pub get` succeeds"
 
-  backlog:
+  in_progress:
+
     - id: "M1"
       title: "Pure Dart Annotations & Sealed Contracts (`packages/mfe_annotations`)"
       spec_ref: "AGENTS.md#m1-pure-dart-annotations--sealed-contracts-mfe_annotations"
       depends_on: ["M0"]
+      started_at: "2026-11-01T02:40:00Z"
+
+
+  backlog:
 
     - id: "M2"
       title: "Runtime Engine & Fault-Isolating Boundary (`packages/mfe_core`)"
