@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      design_tokens|w3cDesignTokenBuilder:
+        enabled: true
+
+builders:
+  w3cDesignTokenBuilder:
+    import: "package:design_tokens/src/builder.dart"
+    builder_factories: ["w3cDesignTokenBuilder"]
+    build_extensions: {".tokens.json": [".tokens.g.dart"]}
+    auto_apply: root_package
+    build_to: source

@@ -9,7 +9,7 @@ project_state:
   project_name: "flutter_mfe_workspace"
   current_phase: "Bootstrap"
   active_milestone_id: "M2"
-  last_updated: "2026-11-01T02:56:03Z"
+  last_updated: "2026-11-01T03:33:32Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------
@@ -35,15 +35,16 @@ kanban:
       started_at: "2026-11-01T02:40:00Z"
       completed_at: "2026-11-01T02:56:03Z"
 
-
-  in_progress:
-
-
     - id: "M2"
       title: "Runtime Engine & Fault-Isolating Boundary (`packages/mfe_core`)"
       spec_ref: "AGENTS.md#m2-runtime-engine--fault-isolation-mfe_core"
       depends_on: ["M1"]
       started_at: "2026-11-01T02:56:03Z"
+      completed_at: "2026-11-01T03:33:32Z"
+
+
+  in_progress:
+
 
 
   backlog:

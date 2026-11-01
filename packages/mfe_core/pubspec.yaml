@@ -1,5 +1,16 @@
 name: mfe_core
 publish_to: "none"
 resolution: "workspace"
+
 environment:
   sdk: "^3.9.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_annotations:
+    path: ../mfe_annotations
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
