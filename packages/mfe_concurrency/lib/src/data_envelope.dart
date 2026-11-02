@@ -12,6 +12,11 @@ class TransferableDataEnvelope {
   final String contentType;
   final Map<String, String> metadata;
 
+  /// Cache of the materialized payload. On native platforms
+  /// [TransferableTypedData.materialize] consumes the underlying memory and
+  /// may only be invoked once, so every subsequent read is served from here.
+  Uint8List? _materialized;
+
   TransferableDataEnvelope._({
     TransferableTypedData? transferable,
     Uint8List? webBytes,
@@ -68,15 +73,30 @@ class TransferableDataEnvelope {
     );
   }
 
+  /// Whether the payload has already been materialized into this isolate.
+  ///
+  /// Once `true` on native platforms, the envelope can no longer be sent
+  /// zero-copy to another isolate; the bytes live in [materializeBytes].
+  bool get isMaterialized => _materialized != null || _transferable == null;
+
   /// Materializes the underlying data into a contiguous [Uint8List].
   ///
-  /// Note: Once materialized on native platforms, the underlying [TransferableTypedData] is consumed.
+  /// Safe to call repeatedly: the first call on native platforms consumes the
+  /// [TransferableTypedData]; the result is cached and returned on every
+  /// subsequent call ([materializeString] and [materializeJson] rely on this).
   Uint8List materializeBytes() {
-    if (kIsWeb || _transferable == null) {
-      return _webBytes ?? Uint8List(0);
+    final cached = _materialized;
+    if (cached != null) return cached;
+
+    final transferable = _transferable;
+    final Uint8List bytes;
+    if (kIsWeb || transferable == null) {
+      bytes = _webBytes ?? Uint8List(0);
+    } else {
+      bytes = transferable.materialize().asUint8List();
     }
-    final byteBuffer = _transferable.materialize();
-    return byteBuffer.asUint8List();
+    _materialized = bytes;
+    return bytes;
   }
 
   /// Materializes and decodes the envelope as a UTF-8 string.

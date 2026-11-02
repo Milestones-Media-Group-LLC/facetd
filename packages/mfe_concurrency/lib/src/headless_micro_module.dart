@@ -19,7 +19,20 @@ abstract class HeadlessMicroModule implements MicroAppModule {
   /// Hook called to initialize background listeners, workers, or timers.
   Future<void> onInitialize();
 
-  /// Offloads [task] with [input] to background isolate.
+  /// Offloads [task] with [input] to a background isolate.
+  ///
+  /// **[task] must be a top-level function or a `static` method.** Execution is
+  /// delegated to Flutter's `compute`, which sends the function to another
+  /// isolate; instance methods and closures that capture `this`, fields or
+  /// local variables cannot be serialized and will throw at runtime. Pass all
+  /// state explicitly through [input], which (together with the result) must be
+  /// isolate-sendable.
+  ///
+  /// ```dart
+  /// static int _sum(List<int> values) => values.fold(0, (a, b) => a + b);
+  ///
+  /// Future<int> total(List<int> values) => runInBackground(_sum, values);
+  /// ```
   Future<R> runInBackground<P, R>(
     FutureOr<R> Function(P payload) task,
     P input,

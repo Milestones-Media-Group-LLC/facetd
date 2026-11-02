@@ -19,8 +19,10 @@ class _TestHeadlessModule extends HeadlessMicroModule {
   @override
   void registerOnBus(MicroContractBus bus) {}
 
+  static int _double(int v) => v * 2;
+
   Future<int> computeDouble(int value) {
-    return runInBackground((v) => v * 2, value);
+    return runInBackground(_double, value);
   }
 }
 
@@ -38,6 +40,20 @@ void main() {
 
       final materialized = envelope.materializeBytes();
       expect(materialized, equals(inputBytes));
+    });
+
+    test('can be materialized repeatedly without consuming the payload twice', () {
+      final envelope = TransferableDataEnvelope.fromMap({'id': 'abc', 'n': 1});
+      expect(envelope.isMaterialized, isFalse);
+
+      final first = envelope.materializeBytes();
+      expect(envelope.isMaterialized, isTrue);
+      final second = envelope.materializeBytes();
+      expect(second, same(first));
+
+      // Dependent decoders keep working after the bytes were already consumed.
+      expect(envelope.materializeJson()['id'], 'abc');
+      expect(envelope.materializeString(), '{"id":"abc","n":1}');
     });
 
     test('serializes and materializes JSON map correctly', () {
@@ -70,14 +86,24 @@ void main() {
       expect(result, 420);
     });
 
-    test('computes deterministic checksum in isolate', () async {
+    test('computes a real SHA-256 digest in isolate', () async {
       final manager = IsolateManager.instance;
-      final data = Uint8List.fromList([10, 20, 30, 40]);
+      final data = Uint8List.fromList('abc'.codeUnits);
       final checksum1 = await manager.computeSha256Checksum(data);
       final checksum2 = await manager.computeSha256Checksum(data);
 
-      expect(checksum1, isNotEmpty);
+      expect(
+        checksum1,
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
       expect(checksum1, equals(checksum2));
+    });
+
+    test('computes deterministic FNV-1a hash in isolate', () async {
+      final manager = IsolateManager.instance;
+      final hash = await manager.computeFnv1aHash(Uint8List.fromList('a'.codeUnits));
+      expect(hash, 'e40c292c');
+      expect(await manager.computeFnv1aHash(Uint8List(0)), '811c9dc5');
     });
   });
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'data_envelope.dart';
 
@@ -10,6 +11,14 @@ class IsolateManager {
   IsolateManager._internal();
 
   /// Runs [callback] with [message] on a background isolate using Flutter's compute engine.
+  ///
+  /// **[callback] must be a top-level function or a `static` method.** It is
+  /// sent to another isolate, so instance methods and closures that capture
+  /// `this` or local state cannot be serialized and will fail at runtime with
+  /// an "Illegal argument in isolate message" error. Likewise, [message] and
+  /// the returned value must be isolate-sendable (primitives, collections of
+  /// them, [TransferableTypedData], or `@pragma('vm:isolate-unsendable')`-free
+  /// objects).
   Future<R> computeTask<M, R>(
     ComputeCallback<M, R> callback,
     M message, {
@@ -20,6 +29,9 @@ class IsolateManager {
 
   /// Dispatches a zero-copy [TransferableDataEnvelope] to a background isolate,
   /// executing [processor] and returning the resultant [TransferableDataEnvelope].
+  ///
+  /// [processor] must be a top-level function or `static` method (see
+  /// [computeTask]), and [input] must not have been materialized yet.
   Future<TransferableDataEnvelope> dispatchZeroCopy(
     TransferableDataEnvelope Function(TransferableDataEnvelope input) processor,
     TransferableDataEnvelope input,
@@ -27,12 +39,24 @@ class IsolateManager {
     return compute((TransferableDataEnvelope env) => processor(env), input);
   }
 
-  /// Calculates a deterministic checksum or cryptographic signature in an isolate.
-  Future<String> computeSha256Checksum(Uint8List data) async {
-    return compute(_calculateChecksum, data);
+  /// Computes the SHA-256 digest of [data] in a background isolate and returns
+  /// it as a 64-character lowercase hex string (uses `package:crypto`).
+  Future<String> computeSha256Checksum(Uint8List data) {
+    return compute(_sha256Hex, data, debugLabel: 'IsolateManager.sha256');
   }
 
-  static String _calculateChecksum(Uint8List bytes) {
+  /// Computes a fast, non-cryptographic 32-bit FNV-1a hash of [data] in a
+  /// background isolate, returned as an 8-character lowercase hex string.
+  ///
+  /// Suitable for cache keys and change detection only; it offers no
+  /// collision resistance and must not be used for integrity or security.
+  Future<String> computeFnv1aHash(Uint8List data) {
+    return compute(_fnv1aHex, data, debugLabel: 'IsolateManager.fnv1a');
+  }
+
+  static String _sha256Hex(Uint8List bytes) => sha256.convert(bytes).toString();
+
+  static String _fnv1aHex(Uint8List bytes) {
     var hash = 0x811c9dc5;
     for (var i = 0; i < bytes.length; i++) {
       hash ^= bytes[i];

@@ -1,12 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
+import 'package:checkout_contract/checkout_contract.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
 
 part 'checkout_module.mfe.g.dart';
 
 @MicroFrontend('checkout')
 class CheckoutModule {
+  /// Self-configuration hook invoked by `$CheckoutModuleFederation.registerOnBus`.
+  ///
+  /// Registers the contract handlers this MFE owns so the host never has to
+  /// know about checkout internals; it only dispatches `CheckoutIntent`s.
+  static void onRegister(MicroContractBus bus) {
+    bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((intent) async {
+      bus.fireEvent(
+        PaymentAuthorized(
+          transactionId: 'oneclick_${intent.productId}_${DateTime.now().millisecondsSinceEpoch}',
+        ),
+      );
+      return MicroCompleted(CartModifiedResult(cartId: 'cart_instant_${intent.productId}'));
+    });
+  }
+
   @MicroRoute('/checkout/:cartId')
   static Widget checkoutPage(
     BuildContext context,

@@ -16,12 +16,25 @@ enum MicroTransition {
 }
 
 /// Annotation indicating a class is a MicroFrontend module definition.
+///
+/// The annotated class may optionally declare a static hook
+/// `static void onRegister(MicroContractBus bus)`; the generated
+/// `$<ClassName>Federation.registerOnBus` will invoke it so the MFE can
+/// register its own intent handlers and event listeners on initialization.
 @Target({TargetKind.classType})
 class MicroFrontend {
   /// The unique string identifier for this MFE.
   final String id;
 
-  const MicroFrontend(this.id);
+  /// Dart import URI of the generated design token library consumed by the
+  /// sandbox harness (must expose `MfeDesignTokens` and the sealed token
+  /// classes). Override when the token package or output file differs.
+  final String tokensImport;
+
+  const MicroFrontend(
+    this.id, {
+    this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+  });
 }
 
 /// Annotation indicating a static method or class acts as a route within a MicroFrontend.
@@ -37,12 +50,24 @@ class MicroRoute {
 }
 
 /// Annotation indicating a constructor parameter is mapped from a route path segment.
+///
+/// Route paths support three segment forms:
+///  * `:name`  — required segment matched by [pattern] (default `[^/?#]+`,
+///    or `-?\d+` / `-?\d+(\.\d+)?` / `true|false` inferred from `int`,
+///    `double` and `bool` parameter types).
+///  * `:name?` — optional trailing segment; the Dart parameter must be nullable
+///    or carry a default value.
+///  * `*name`  — catch-all wildcard capturing the rest of the path.
 @Target({TargetKind.parameter})
 class PathParam {
   /// The name of the path parameter (e.g., 'id' for '/product/:id').
   final String? name;
 
-  const PathParam([this.name]);
+  /// Optional regular expression (without anchors or capture groups) that the
+  /// path segment must satisfy, e.g. `r'\d+'` or `r'[a-z]{2}'`.
+  final String? pattern;
+
+  const PathParam([this.name, this.pattern]);
 }
 
 /// Annotation indicating a constructor parameter is mapped from a query string parameter.

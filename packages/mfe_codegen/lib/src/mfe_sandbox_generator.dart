@@ -22,6 +22,13 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
     final className = element.name ?? '';
     final mfeId = annotation.read('id').stringValue;
+    final tokensImport = annotation.peek('tokensImport')?.stringValue ?? _defaultTokensImport;
+    if (tokensImport.isEmpty || tokensImport.contains("'")) {
+      throw InvalidGenerationSourceError(
+        '@MicroFrontend.tokensImport must be a non-empty import URI without quotes.',
+        element: element,
+      );
+    }
     final sourceFileName = buildStep.inputId.pathSegments.last;
 
     final routeChecker = const TypeChecker.any([
@@ -49,7 +56,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln("import 'package:flutter/material.dart';");
     buffer.writeln("import 'package:mfe_core/mfe_core.dart';");
     buffer.writeln("import 'package:mfe_annotations/mfe_annotations.dart';");
-    buffer.writeln("import 'package:design_tokens/tokens/default.tokens.g.dart';");
+    buffer.writeln("import '$tokensImport';");
     buffer.writeln("import '$sourceFileName';");
     buffer.writeln();
     buffer.writeln('void main() {');
@@ -221,4 +228,6 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
     return buffer.toString();
   }
+
+  static const _defaultTokensImport = 'package:design_tokens/tokens/default.tokens.g.dart';
 }

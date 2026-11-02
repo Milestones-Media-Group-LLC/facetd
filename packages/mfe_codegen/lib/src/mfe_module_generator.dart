@@ -38,13 +38,34 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
     ]);
 
     final routeMethods = <_RouteInfo>[];
+    MethodElement? onRegisterMethod;
 
     for (final method in element.methods) {
+      if (method.name == _onRegisterHook) {
+        if (!method.isStatic) {
+          throw InvalidGenerationSourceError(
+            '`$_onRegisterHook` must be declared `static` so the generated '
+            'federation can invoke it without constructing the module.',
+            element: method,
+          );
+        }
+        if (method.formalParameters.length != 1) {
+          throw InvalidGenerationSourceError(
+            '`$_onRegisterHook` must accept exactly one parameter: '
+            'the MicroContractBus to register handlers on.',
+            element: method,
+          );
+        }
+        onRegisterMethod = method;
+        continue;
+      }
+
       if (routeChecker.hasAnnotationOf(method)) {
         final routeAnnotation = routeChecker.firstAnnotationOf(method)!;
         final reader = ConstantReader(routeAnnotation);
         final path = reader.read('path').stringValue;
         final transitionIndex = reader.peek('transition')?.peek('index')?.intValue ?? 0;
+        final segments = _parsePathSegments(path, method);
 
         final params = <_ParamInfo>[];
         final methodParams = method.formalParameters;
@@ -53,10 +74,13 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
           final isQueryParam = queryParamChecker.hasAnnotationOf(param);
           final paramName = param.name ?? '';
           String name = paramName;
+          String? customPattern;
 
           if (isPathParam) {
             final paramAnnotation = pathParamChecker.firstAnnotationOf(param)!;
-            name = ConstantReader(paramAnnotation).peek('name')?.stringValue ?? paramName;
+            final paramReader = ConstantReader(paramAnnotation);
+            name = paramReader.peek('name')?.stringValue ?? paramName;
+            customPattern = paramReader.peek('pattern')?.stringValue;
           } else if (isQueryParam) {
             final paramAnnotation = queryParamChecker.firstAnnotationOf(param)!;
             name = ConstantReader(paramAnnotation).peek('name')?.stringValue ?? paramName;
@@ -64,15 +88,45 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
           final typeName = param.type.getDisplayString();
           final isContext = typeName.startsWith('BuildContext') || paramName == 'context';
+          final segment = segments[name];
+          final resolvedPathParam = isPathParam || (!isContext && !isQueryParam && segment != null);
+
+          if (isPathParam && segment == null) {
+            throw InvalidGenerationSourceError(
+              "@PathParam '$name' has no matching ':$name' segment in route '$path'.",
+              element: param,
+            );
+          }
+          if (customPattern != null && customPattern.contains("'")) {
+            throw InvalidGenerationSourceError(
+              "@PathParam pattern for '$name' must not contain single quotes.",
+              element: param,
+            );
+          }
+
+          final isNullable = typeName.endsWith('?');
+          final defaultValueCode = param.defaultValueCode;
+          if (resolvedPathParam && segment!.isOptional && !isNullable && defaultValueCode == null) {
+            throw InvalidGenerationSourceError(
+              "Optional path segment ':$name?' requires parameter '$paramName' "
+              'to be nullable or have a default value.',
+              element: param,
+            );
+          }
 
           params.add(_ParamInfo(
             name: paramName,
             extractedName: name,
             typeName: typeName,
             isContext: isContext,
-            isPathParam: isPathParam || (!isContext && !isQueryParam && path.contains(':$name')),
+            isPathParam: resolvedPathParam,
             isQueryParam: isQueryParam,
             isNamed: param.isNamed,
+            isNullable: isNullable,
+            defaultValueCode: defaultValueCode,
+            segmentPattern: resolvedPathParam
+                ? (customPattern ?? _inferSegmentPattern(typeName, segment!.isCatchAll))
+                : null,
           ));
         }
 
@@ -98,7 +152,11 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
-    buffer.writeln('    // Module registration hooks');
+    if (onRegisterMethod != null) {
+      buffer.writeln('    $className.$_onRegisterHook(bus);');
+    } else {
+      buffer.writeln('    // No `static void $_onRegisterHook(MicroContractBus bus)` hook declared on $className.');
+    }
     buffer.writeln('  }');
     buffer.writeln();
 
@@ -110,7 +168,7 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
     for (var i = 0; i < routeMethods.length; i++) {
       final route = routeMethods[i];
-      final regexStr = _pathToRegex(route.path);
+      final regexStr = _pathToRegex(route);
       buffer.writeln("    final match$i = RegExp(r'$regexStr').firstMatch(normalizedPath);");
       buffer.writeln('    if (match$i != null) {');
       _generateParamExtraction(buffer, route, i);
@@ -140,7 +198,7 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
     for (var i = 0; i < routeMethods.length; i++) {
       final route = routeMethods[i];
-      final regexStr = _pathToRegex(route.path);
+      final regexStr = _pathToRegex(route);
       buffer.writeln("    final match$i = RegExp(r'$regexStr').firstMatch(normalizedPath);");
       buffer.writeln('    if (match$i != null) {');
       _generateParamExtraction(buffer, route, i);
@@ -166,13 +224,78 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
     return buffer.toString();
   }
 
-  String _pathToRegex(String path) {
-    // Replace :param with (?<param>[^/?#]+)
-    final replaced = path.replaceAllMapped(
-      RegExp(r':([a-zA-Z0-9_]+)'),
-      (match) => '(?<${match.group(1)}>[^/?#]+)',
-    );
-    return '^$replaced\$';
+  static const _onRegisterHook = 'onRegister';
+
+  /// Matches `:name`, `:name?` (optional) and `*name` (catch-all) tokens.
+  static final _segmentToken = RegExp(r'([:*])([a-zA-Z_][a-zA-Z0-9_]*)(\?)?');
+
+  Map<String, _SegmentInfo> _parsePathSegments(String path, Element element) {
+    final segments = <String, _SegmentInfo>{};
+    final matches = _segmentToken.allMatches(path).toList();
+    for (var i = 0; i < matches.length; i++) {
+      final match = matches[i];
+      final kind = match.group(1)!;
+      final name = match.group(2)!;
+      final isOptional = match.group(3) != null;
+      final isCatchAll = kind == '*';
+      final isLast = i == matches.length - 1 && match.end == path.length;
+
+      if (segments.containsKey(name)) {
+        throw InvalidGenerationSourceError(
+          "Route '$path' declares path parameter '$name' more than once.",
+          element: element,
+        );
+      }
+      if ((isOptional || isCatchAll) && !isLast) {
+        throw InvalidGenerationSourceError(
+          "Optional ('?') and catch-all ('*') segments must be the final "
+          "segment of route '$path'.",
+          element: element,
+        );
+      }
+      segments[name] = _SegmentInfo(isOptional: isOptional, isCatchAll: isCatchAll);
+    }
+    return segments;
+  }
+
+  String _inferSegmentPattern(String typeName, bool isCatchAll) {
+    if (isCatchAll) return '.*';
+    if (typeName.startsWith('int')) return r'-?\d+';
+    if (typeName.startsWith('double')) return r'-?\d+(?:\.\d+)?';
+    if (typeName.startsWith('bool')) return 'true|false';
+    return '[^/?#]+';
+  }
+
+  String _pathToRegex(_RouteInfo route) {
+    final patterns = {
+      for (final p in route.parameters)
+        if (p.isPathParam) p.extractedName: p.segmentPattern ?? '[^/?#]+',
+    };
+
+    final buffer = StringBuffer('^');
+    var cursor = 0;
+    for (final match in _segmentToken.allMatches(route.path)) {
+      var literal = route.path.substring(cursor, match.start);
+      final name = match.group(2)!;
+      final isOptional = match.group(3) != null;
+      final pattern = patterns[name] ?? _inferSegmentPattern('', match.group(1) == '*');
+
+      if (isOptional && literal.endsWith('/')) {
+        literal = literal.substring(0, literal.length - 1);
+        buffer.write(RegExp.escape(literal));
+        buffer.write('(?:/(?<$name>$pattern))?');
+      } else if (isOptional) {
+        buffer.write(RegExp.escape(literal));
+        buffer.write('(?<$name>$pattern)?');
+      } else {
+        buffer.write(RegExp.escape(literal));
+        buffer.write('(?<$name>$pattern)');
+      }
+      cursor = match.end;
+    }
+    buffer.write(RegExp.escape(route.path.substring(cursor)));
+    buffer.write('/?\$');
+    return buffer.toString();
   }
 
   void _generateParamExtraction(StringBuffer buffer, _RouteInfo route, int matchIndex) {
@@ -181,15 +304,25 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
 
       if (param.isPathParam) {
         final groupName = param.extractedName;
+        final raw = "match$matchIndex.namedGroup('$groupName')";
+        final fallback = param.defaultValueCode;
+        String expr;
         if (param.typeName.startsWith('int')) {
-          buffer.writeln("      final ${param.name} = int.tryParse(match$matchIndex.namedGroup('$groupName') ?? '') ?? 0;");
+          expr = "int.tryParse($raw ?? '')";
+          if (!param.isNullable) expr = '$expr ?? ${fallback ?? '0'}';
         } else if (param.typeName.startsWith('double')) {
-          buffer.writeln("      final ${param.name} = double.tryParse(match$matchIndex.namedGroup('$groupName') ?? '') ?? 0.0;");
+          expr = "double.tryParse($raw ?? '')";
+          if (!param.isNullable) expr = '$expr ?? ${fallback ?? '0.0'}';
         } else if (param.typeName.startsWith('bool')) {
-          buffer.writeln("      final ${param.name} = (match$matchIndex.namedGroup('$groupName') ?? '').toLowerCase() == 'true';");
+          expr = param.isNullable
+              ? "($raw == null ? null : $raw!.toLowerCase() == 'true')"
+              : (fallback != null
+                  ? "($raw == null ? $fallback : $raw!.toLowerCase() == 'true')"
+                  : "($raw ?? '').toLowerCase() == 'true'");
         } else {
-          buffer.writeln("      final ${param.name} = match$matchIndex.namedGroup('$groupName') ?? '';");
+          expr = param.isNullable ? raw : "$raw ?? ${fallback ?? "''"}";
         }
+        buffer.writeln('      final ${param.name} = $expr;');
       } else if (param.isQueryParam) {
         final queryKey = param.extractedName;
         if (param.typeName.startsWith('int')) {
@@ -230,6 +363,9 @@ class _ParamInfo {
   final bool isPathParam;
   final bool isQueryParam;
   final bool isNamed;
+  final bool isNullable;
+  final String? defaultValueCode;
+  final String? segmentPattern;
 
   _ParamInfo({
     required this.name,
@@ -239,5 +375,15 @@ class _ParamInfo {
     required this.isPathParam,
     required this.isQueryParam,
     required this.isNamed,
+    this.isNullable = false,
+    this.defaultValueCode,
+    this.segmentPattern,
   });
+}
+
+class _SegmentInfo {
+  final bool isOptional;
+  final bool isCatchAll;
+
+  const _SegmentInfo({required this.isOptional, required this.isCatchAll});
 }

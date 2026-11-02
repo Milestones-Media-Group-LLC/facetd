@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ChangeListManager">
+    <list default="true" id="2a799b19-be6a-49a2-af2b-a6e55afb79be" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/features/checkout_mfe/lib/checkout_module.dart" beforeDir="false" afterPath="$PROJECT_DIR$/features/checkout_mfe/lib/checkout_module.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_annotations/lib/src/annotations.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_annotations/lib/src/annotations.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_codegen/lib/src/mfe_module_generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_codegen/lib/src/mfe_module_generator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_codegen/lib/src/mfe_sandbox_generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_codegen/lib/src/mfe_sandbox_generator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/data_envelope.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/data_envelope.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/headless_micro_module.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/headless_micro_module.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/isolate_manager.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_concurrency/lib/src/isolate_manager.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_concurrency/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_concurrency/pubspec.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/packages/mfe_concurrency/test/mfe_concurrency_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/packages/mfe_concurrency/test/mfe_concurrency_test.dart" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 5,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3LWIoMDLjrEJKEy3m2xQDL38p7T" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-2df11533d9fe-intellij.indexing.shared.core-IU-262.11879.100" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.11879.100" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="2a799b19-be6a-49a2-af2b-a6e55afb79be" name="Changes" comment="" />
+      <created>1793563577366</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1793563577366</updated>
+    </task>
+    <servers />
+  </component>
+</project>
