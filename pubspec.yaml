@@ -29,6 +29,14 @@ melos:
     codegen:watch:
       run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
       description: "Run code generation watcher across packages that depend on build_runner"
+    codegen:check:
+      run: >-
+        melos run codegen &&
+        if [ -n "$(git status --porcelain -- '*.g.dart')" ]; then
+        echo "Generated files are stale; run 'dart run melos run codegen' and commit:";
+        git status --porcelain -- '*.g.dart'; git --no-pager diff --stat -- '*.g.dart'; exit 1;
+        fi
+      description: "Regenerate code and fail if any committed *.g.dart is stale, hand-edited or missing"
     test:changed:
       run: melos exec --dir-exists="test" -- "flutter test"
       description: "Run flutter tests across packages"

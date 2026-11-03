@@ -19,6 +19,7 @@ Dart 3.9+ Pub Workspace (single root `pubspec.lock`) driven by Melos 8 scripts d
 dart pub get                          # bootstrap/link all workspace packages
 dart run melos run codegen            # build_runner build in every package depending on build_runner
 dart run melos run codegen:watch
+dart run melos run codegen:check      # codegen, then exit 1 if any *.g.dart is modified/untracked (commit regenerated files first)
 dart analyze --fatal-infos            # strict-casts / strict-inference / strict-raw-types enabled
 dart run melos run test:changed       # flutter test in every package
 dart run melos run lint:invariants    # mfe_lint CLI: INV-01..INV-05 over apps/ packages/ contracts/ features/ (exit 1 on violations)
