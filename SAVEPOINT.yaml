@@ -2,8 +2,9 @@
 # SAVEPOINT.yaml — Autonomous Agent Kanban & Context State Tracker
 # ==============================================================================
 # INSTRUCTIONS FOR AGENT:
-# Update this file immediately after completing any milestone, running a
-# verification gate, or encountering a blocker. Keep notes concise and factual.
+# GitHub Issues are the source of truth for work state from M13 onward
+# (docs/agent-workflow.md). This file mirrors milestone → epic issue and keeps
+# verification notes; trust GitHub when the two disagree.
 
 project_state:
   project_name: "flutter_mfe_workspace"
@@ -175,21 +176,25 @@ kanban:
 
     - id: "M13"
       title: "CI Pipeline, Codegen Drift Gate & Contract Tests"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/5"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
       depends_on: ["M12"]
 
     - id: "M14"
       title: "Semantic Contract Versioning & INV-06"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
       depends_on: ["M13"]
 
     - id: "M15"
       title: "Router API Deep Links & State Restoration"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
       depends_on: ["M13", "M14"]
 
     - id: "M16"
       title: "Observability, Fault Reporting, Goldens & Accessibility"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
       depends_on: ["M14", "M15"]
 

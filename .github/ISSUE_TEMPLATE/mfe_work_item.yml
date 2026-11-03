@@ -1,0 +1,47 @@
+name: "MFE Work Item"
+description: "Atomic task for an agent or human, tracked on the GitHub work-item bus"
+title: "M__.__: Task title"
+labels: ["type:task", "state:backlog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub Issues are the source of truth for flutter_mfe work. See `docs/agent-workflow.md`
+        for the state labels and the `yaml:agent-handoff` comment protocol.
+  - type: input
+    id: task_id
+    attributes:
+      label: "Task ID"
+      description: "Milestone-scoped id, e.g. M13.2"
+      placeholder: "M__.__"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "Task Description & Objective"
+      placeholder: "What changes, in which package, and why."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "Acceptance Criteria"
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: input
+    id: verification_command
+    attributes:
+      label: "Deterministic Verification Command"
+      placeholder: "dart analyze --fatal-infos && dart run melos run test:changed && dart run melos run lint:invariants"
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "Dependencies & Invariants"
+      placeholder: |
+        - **Epic:** #
+        - **Depends on:** #
+        - **Invariants touched:** INV-0x

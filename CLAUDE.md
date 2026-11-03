@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Workflow protocol
 
-- Read `SAVEPOINT.yaml` before starting work to find the active milestone; update it after completing a milestone or hitting a blocker (record exact analyzer/compiler output under `blockers`). A milestone only moves to `completed` once `dart analyze --fatal-infos`, `flutter test` and `dart run melos run lint:invariants` pass with zero errors.
-- M0–M12 are complete. The M8–M12 plan (MicroScope DI, bus interceptors/timeouts, subtree-isolated MicroBoundary with retry, token compiler expansion, `MicroFederationRegistry`, `mfe_lint` CLI, `catalog_mfe` + headless `receipt_mfe`) is in `.air/plans/next-5-mfe-development-phases.plan.md`. `agent_handoff_prompt.yaml` holds the original structured specs for M5–M7.
+- **GitHub is the source of truth for work state** (see `docs/agent-workflow.md`). Find claimable work with `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`; claim via a `yaml:agent-handoff` CLAIM comment and `state:in-progress`; one `state:*` label per issue; PRs use `Closes #N`; blockers go on the issue as a BLOCKER handoff with exact analyzer/compiler output. Board: https://github.com/orgs/Milestones-Media-Group-LLC/projects/4.
+- `SAVEPOINT.yaml` is a local mirror (milestone → epic issue, verification notes); update it when a milestone changes state, but trust GitHub when they disagree. A milestone is done only once `dart analyze --fatal-infos`, `dart run melos run test:changed` and `dart run melos run lint:invariants` pass with zero errors.
+- M0–M12 are complete (M8–M12 spec: `.air/plans/next-5-mfe-development-phases.plan.md`; M5–M7 specs: `agent_handoff_prompt.yaml`). M13–M16 (CI + codegen drift gate, contract versioning / INV-06, Router API deep links + restoration, observability + goldens + a11y) are specced in `.air/plans/m13-m16-mfe-development-phases.plan.md` and tracked as epics #5–#8 with task sub-issues #9–#27.
 
 ## Commands
 
