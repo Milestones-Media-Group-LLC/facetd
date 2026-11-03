@@ -31,6 +31,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
   final List<MicroEvent> _eventsLog = [];
   bool _isDarkMode = false;
   late final TextEditingController _routeController;
+  static const List<String> _quickRoutes = ['/checkout/demo-cartId'];
 
   @override
   void initState() {
@@ -61,12 +62,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
   @override
   Widget build(BuildContext context) {
     final tokens = _isDarkMode
-        ? MfeDesignTokens.baseline().copyWith(
-            surfaceBackground: const SurfaceBackground(Color(0xFF121212)),
-            surfaceSurface: const SurfaceSurface(Color(0xFF1E1E1E)),
-            surfaceTextPrimary: const SurfaceTextPrimary(Color(0xFFFFFFFF)),
-            surfaceTextSecondary: const SurfaceTextSecondary(Color(0xFFB0B0B0)),
-          )
+        ? MfeDesignTokens.dark()
         : MfeDesignTokens.baseline();
 
     return MaterialApp(
@@ -91,23 +87,42 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
             Container(
               padding: const EdgeInsets.all(12),
               color: tokens.surfaceSurface.color,
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _routeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Route URI',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _routeController,
+                          decoration: const InputDecoration(
+                            labelText: 'Route URI',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Mount Route'),
+                        onPressed: () => setState(() {}),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Mount Route'),
-                    onPressed: () => setState(() {}),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final route in _quickRoutes)
+                        ActionChip(
+                          avatar: const Icon(Icons.route, size: 16),
+                          label: Text(route),
+                          onPressed: () =>
+                              setState(() => _routeController.text = route),
+                        ),
+                    ],
                   ),
                 ],
               ),

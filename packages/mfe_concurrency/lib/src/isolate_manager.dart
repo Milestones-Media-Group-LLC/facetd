@@ -6,9 +6,13 @@ import 'data_envelope.dart';
 /// Manages background Isolate task execution to ensure UI 60fps fluidity
 /// while offloading compute-intensive MFE workloads.
 class IsolateManager {
-  static final IsolateManager instance = IsolateManager._internal();
+  /// Process-wide default manager.
+  static final IsolateManager instance = IsolateManager();
 
-  IsolateManager._internal();
+  /// Creates a manager. Prefer [instance] in production; a dedicated instance
+  /// (or a subclass overriding the `compute*` methods) lets tests and hosts
+  /// swap the scheduling strategy, e.g. hashing inline under a fake clock.
+  IsolateManager();
 
   /// Runs [callback] with [message] on a background isolate using Flutter's compute engine.
   ///
@@ -53,6 +57,11 @@ class IsolateManager {
   Future<String> computeFnv1aHash(Uint8List data) {
     return compute(_fnv1aHex, data, debugLabel: 'IsolateManager.fnv1a');
   }
+
+  /// Computes the SHA-256 hex digest of [bytes] synchronously on the calling
+  /// isolate. Useful for verification of small payloads and for inline test
+  /// doubles of [computeSha256Checksum].
+  static String sha256HexSync(Uint8List bytes) => _sha256Hex(bytes);
 
   static String _sha256Hex(Uint8List bytes) => sha256.convert(bytes).toString();
 

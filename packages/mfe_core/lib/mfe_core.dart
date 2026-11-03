@@ -3,3 +3,4 @@ library mfe_core;
 export 'src/micro_contract_bus.dart';
 export 'src/micro_scope.dart';
 export 'src/micro_boundary.dart';
+export 'src/micro_federation_registry.dart';

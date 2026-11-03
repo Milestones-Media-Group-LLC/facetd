@@ -1,5 +1,15 @@
 import 'package:mfe_annotations/mfe_annotations.dart';
 
+// --- Routes ---
+
+/// Route paths owned by the checkout MFE, so other MFEs can navigate into it
+/// without importing `checkout_mfe` (INV-01).
+abstract final class CheckoutRoutes {
+  static const String prefix = '/checkout';
+
+  static String cart(String cartId) => '$prefix/$cartId';
+}
+
 // --- Intents ---
 
 sealed class CheckoutIntent implements MicroIntent {}

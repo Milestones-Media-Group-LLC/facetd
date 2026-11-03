@@ -13,7 +13,10 @@ dependencies:
   mfe_concurrency: any
   design_tokens: any
   checkout_contract: any
+  catalog_contract: any
   checkout_mfe: any
+  catalog_mfe: any
+  receipt_mfe: any
 
 dev_dependencies:
   flutter_test:

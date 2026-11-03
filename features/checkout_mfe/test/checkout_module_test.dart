@@ -1,25 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart';
 
 void main() {
+  late MicroContractBus bus;
+  late DefaultMicroScope scope;
+  late $CheckoutModuleFederation federation;
+
+  setUp(() {
+    CheckoutModule.resetTransientFaults();
+    bus = MicroContractBus();
+    scope = DefaultMicroScope(bus: bus);
+    federation = $CheckoutModuleFederation(scope);
+  });
+
+  tearDown(() async {
+    await scope.dispose();
+    bus.dispose();
+  });
+
+  Widget host({required Widget home}) => MaterialApp(
+    theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+    home: home,
+    onGenerateRoute: federation.onGenerateRoute,
+  );
+
   group('CheckoutModule', () {
-    testWidgets('renders checkout page with semantic design tokens and cartId', (tester) async {
-      final bus = MicroContractBus();
-      final scope = DefaultMicroScope(bus: bus);
-      final federation = $CheckoutModuleFederation(scope);
+    test('federation metadata', () {
+      expect($CheckoutModuleFederation.mfeId, 'checkout');
+      expect($CheckoutModuleFederation.routePatterns, ['/checkout/:cartId']);
+      expect($CheckoutModuleFederation.routeTransitions, {'/checkout/:cartId': MicroTransition.native});
+    });
+
+    test('onRegister owns StartCheckoutIntent and OneClickBuyIntent', () async {
+      federation.registerOnBus(bus);
+      final payments = <PaymentAuthorized>[];
+      bus.on<PaymentAuthorized>().listen(payments.add);
+
+      final started = await bus.dispatch<StartCheckoutIntent, CartModifiedResult>(
+        StartCheckoutIntent(cartId: 'cart_1'),
+      );
+      expect(started, isA<MicroCompleted<CartModifiedResult>>());
+      expect((started as MicroCompleted<CartModifiedResult>).result.cartId, 'cart_1');
+
+      final bought = await bus.dispatch<OneClickBuyIntent, CartModifiedResult>(
+        OneClickBuyIntent(productId: 'sku-9'),
+      );
+      expect((bought as MicroCompleted<CartModifiedResult>).result.cartId, 'cart_instant_sku-9');
+
+      await Future<void>.delayed(Duration.zero);
+      expect(payments, hasLength(1));
+      expect(payments.single.transactionId, startsWith('oneclick_sku-9_'));
+    });
+
+    testWidgets('renders checkout page with semantic design tokens and fires PaymentAuthorized on authorize', (tester) async {
+      final payments = <PaymentAuthorized>[];
+      bus.on<PaymentAuthorized>().listen(payments.add);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(
-            extensions: [MfeDesignTokens.baseline()],
-          ),
+        host(
           home: Builder(
-            builder: (context) {
-              return federation.handleRoute('/checkout/cart_999', context)!;
-            },
+            builder: (context) => federation.handleRoute('/checkout/cart_999', context)!,
           ),
         ),
       );
@@ -31,20 +76,14 @@ void main() {
       await tester.tap(find.text('Authorize Payment (\$173.42)'));
       await tester.pumpAndSettle();
 
-      await scope.dispose();
-      bus.dispose();
+      expect(payments, hasLength(1));
+      expect(payments.single.transactionId, startsWith('tx_cart_999_'));
     });
 
     testWidgets('onGenerateRoute routes to checkout page inside MicroBoundary', (tester) async {
-      final bus = MicroContractBus();
-      final scope = DefaultMicroScope(bus: bus);
-      final federation = $CheckoutModuleFederation(scope);
-
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(
-            extensions: [MfeDesignTokens.baseline()],
-          ),
+          theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
           initialRoute: '/checkout/cart_abc',
           onGenerateRoute: federation.onGenerateRoute,
         ),
@@ -52,9 +91,34 @@ void main() {
 
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(find.text('Cart Identifier: cart_abc'), findsOneWidget);
+      expect(find.byType(MicroBoundary<MicroIntent, MicroResult>), findsOneWidget);
+      expect(
+        federation.onGenerateRoute(const RouteSettings(name: '/checkout/x')),
+        isA<MaterialPageRoute<dynamic>>(),
+      );
+    });
 
-      await scope.dispose();
-      bus.dispose();
+    testWidgets('?fault=true throws once and recovers through MicroBoundary retry', (tester) async {
+      await tester.pumpWidget(
+        host(
+          home: Builder(
+            builder: (context) =>
+                federation.handleRoute('/checkout/cart_flaky?fault=true', context)!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
+      expect(find.text('Checkout MFE'), findsNothing);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('Cart Identifier: cart_flaky'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

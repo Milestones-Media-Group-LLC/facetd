@@ -18,6 +18,21 @@ sealed class RadiusToken {
   const RadiusToken(this.value);
 }
 
+sealed class TypographyToken {
+  final TextStyle style;
+  const TypographyToken(this.style);
+}
+
+sealed class ElevationToken {
+  final double value;
+  const ElevationToken(this.value);
+}
+
+sealed class MotionToken {
+  final Duration duration;
+  const MotionToken(this.duration);
+}
+
 final class SurfaceBackground extends SurfaceToken {
   const SurfaceBackground(super.color);
 }
@@ -70,6 +85,50 @@ final class RadiusLarge extends RadiusToken {
   const RadiusLarge(super.value);
 }
 
+final class TypographyHeadingLg extends TypographyToken {
+  const TypographyHeadingLg(super.style);
+}
+
+final class TypographyHeadingMd extends TypographyToken {
+  const TypographyHeadingMd(super.style);
+}
+
+final class TypographyBodyMd extends TypographyToken {
+  const TypographyBodyMd(super.style);
+}
+
+final class TypographyCaption extends TypographyToken {
+  const TypographyCaption(super.style);
+}
+
+final class ElevationNone extends ElevationToken {
+  const ElevationNone(super.value);
+}
+
+final class ElevationLow extends ElevationToken {
+  const ElevationLow(super.value);
+}
+
+final class ElevationMedium extends ElevationToken {
+  const ElevationMedium(super.value);
+}
+
+final class ElevationHigh extends ElevationToken {
+  const ElevationHigh(super.value);
+}
+
+final class MotionFast extends MotionToken {
+  const MotionFast(super.duration);
+}
+
+final class MotionNormal extends MotionToken {
+  const MotionNormal(super.duration);
+}
+
+final class MotionSlow extends MotionToken {
+  const MotionSlow(super.duration);
+}
+
 class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
   final SurfaceBackground surfaceBackground;
   final SurfaceSurface surfaceSurface;
@@ -84,6 +143,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
   final RadiusSmall radiusSmall;
   final RadiusMedium radiusMedium;
   final RadiusLarge radiusLarge;
+  final TypographyHeadingLg typographyHeadingLg;
+  final TypographyHeadingMd typographyHeadingMd;
+  final TypographyBodyMd typographyBodyMd;
+  final TypographyCaption typographyCaption;
+  final ElevationNone elevationNone;
+  final ElevationLow elevationLow;
+  final ElevationMedium elevationMedium;
+  final ElevationHigh elevationHigh;
+  final MotionFast motionFast;
+  final MotionNormal motionNormal;
+  final MotionSlow motionSlow;
 
   const MfeDesignTokens({
     required this.surfaceBackground,
@@ -99,6 +169,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     required this.radiusSmall,
     required this.radiusMedium,
     required this.radiusLarge,
+    required this.typographyHeadingLg,
+    required this.typographyHeadingMd,
+    required this.typographyBodyMd,
+    required this.typographyCaption,
+    required this.elevationNone,
+    required this.elevationLow,
+    required this.elevationMedium,
+    required this.elevationHigh,
+    required this.motionFast,
+    required this.motionNormal,
+    required this.motionSlow,
   });
 
   factory MfeDesignTokens.baseline() {
@@ -116,6 +197,47 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       radiusSmall: RadiusSmall(4),
       radiusMedium: RadiusMedium(8),
       radiusLarge: RadiusLarge(16),
+      typographyHeadingLg: TypographyHeadingLg(TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
+      typographyHeadingMd: TypographyHeadingMd(TextStyle(fontSize: 20, fontWeight: FontWeight.w500, height: 1.25)),
+      typographyBodyMd: TypographyBodyMd(TextStyle(fontSize: 16, fontWeight: FontWeight.w400, height: 1.5)),
+      typographyCaption: TypographyCaption(TextStyle(fontSize: 12, fontWeight: FontWeight.w400, height: 1.4)),
+      elevationNone: ElevationNone(0),
+      elevationLow: ElevationLow(2),
+      elevationMedium: ElevationMedium(6),
+      elevationHigh: ElevationHigh(12),
+      motionFast: MotionFast(Duration(milliseconds: 100)),
+      motionNormal: MotionNormal(Duration(milliseconds: 250)),
+      motionSlow: MotionSlow(Duration(milliseconds: 400)),
+    );
+  }
+
+  /// Baseline tokens with every `semantic.dark.*` override applied.
+  factory MfeDesignTokens.dark() {
+    return const MfeDesignTokens(
+      surfaceBackground: SurfaceBackground(Color(0xFF121212)),
+      surfaceSurface: SurfaceSurface(Color(0xFF212121)),
+      surfacePrimary: SurfacePrimary(Color(0xFF90CAF9)),
+      surfaceTextPrimary: SurfaceTextPrimary(Color(0xFFFFFFFF)),
+      surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF9E9E9E)),
+      spacingNone: SpacingNone(0),
+      spacingSm: SpacingSm(8),
+      spacingMd: SpacingMd(16),
+      spacingLg: SpacingLg(24),
+      spacingXl: SpacingXl(32),
+      radiusSmall: RadiusSmall(4),
+      radiusMedium: RadiusMedium(8),
+      radiusLarge: RadiusLarge(16),
+      typographyHeadingLg: TypographyHeadingLg(TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
+      typographyHeadingMd: TypographyHeadingMd(TextStyle(fontSize: 20, fontWeight: FontWeight.w500, height: 1.25)),
+      typographyBodyMd: TypographyBodyMd(TextStyle(fontSize: 16, fontWeight: FontWeight.w400, height: 1.5)),
+      typographyCaption: TypographyCaption(TextStyle(fontSize: 12, fontWeight: FontWeight.w400, height: 1.4)),
+      elevationNone: ElevationNone(0),
+      elevationLow: ElevationLow(2),
+      elevationMedium: ElevationMedium(6),
+      elevationHigh: ElevationHigh(12),
+      motionFast: MotionFast(Duration(milliseconds: 100)),
+      motionNormal: MotionNormal(Duration(milliseconds: 250)),
+      motionSlow: MotionSlow(Duration(milliseconds: 400)),
     );
   }
 
@@ -142,6 +264,73 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
         if (d != null) return d;
       }
       return fallback;
+    }
+
+    Duration parseDuration(dynamic v, Duration fallback) {
+      if (v == null) return fallback;
+      if (v is num) return Duration(microseconds: (v * 1000).round());
+      if (v is String) {
+        final s = v.trim().toLowerCase();
+        if (s.endsWith('ms')) {
+          final d = double.tryParse(s.substring(0, s.length - 2));
+          if (d != null) return Duration(microseconds: (d * 1000).round());
+        } else if (s.endsWith('s')) {
+          final d = double.tryParse(s.substring(0, s.length - 1));
+          if (d != null) return Duration(microseconds: (d * 1000000).round());
+        } else {
+          final d = double.tryParse(s);
+          if (d != null) return Duration(microseconds: (d * 1000).round());
+        }
+      }
+      return fallback;
+    }
+
+    FontWeight? parseFontWeight(dynamic w) {
+      if (w is num) {
+        final index = (w / 100).round() - 1;
+        if (index >= 0 && index < FontWeight.values.length) return FontWeight.values[index];
+        return null;
+      }
+      if (w is String) {
+        final s = w.trim().toLowerCase();
+        const names = <String, int>{
+          'thin': 100,
+          'hairline': 100,
+          'extralight': 200,
+          'ultralight': 200,
+          'light': 300,
+          'normal': 400,
+          'regular': 400,
+          'book': 400,
+          'medium': 500,
+          'semibold': 600,
+          'demibold': 600,
+          'bold': 700,
+          'extrabold': 800,
+          'ultrabold': 800,
+          'black': 900,
+          'heavy': 900,
+        };
+        final named = names[s];
+        if (named != null) return parseFontWeight(named);
+        final n = num.tryParse(s.startsWith('w') ? s.substring(1) : s);
+        if (n != null) return parseFontWeight(n);
+      }
+      return null;
+    }
+
+    TextStyle parseTextStyle(dynamic v, TextStyle fallback) {
+      if (v is! Map<Object?, Object?>) return fallback;
+      final map = <String, dynamic>{for (final e in v.entries) e.key.toString(): e.value};
+      final heightRaw = map.containsKey('lineHeight') ? map['lineHeight'] : map['height'];
+      final family = map['fontFamily'];
+      return fallback.copyWith(
+        fontSize: map.containsKey('fontSize') ? parseDouble(map['fontSize'], fallback.fontSize ?? 14) : null,
+        fontWeight: parseFontWeight(map['fontWeight']),
+        height: heightRaw == null ? null : parseDouble(heightRaw, fallback.height ?? 1),
+        letterSpacing: map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacing ?? 0) : null,
+        fontFamily: family is String ? family : null,
+      );
     }
 
     dynamic findVal(String path) {
@@ -175,6 +364,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       radiusSmall: RadiusSmall(parseDouble(findVal('semantic.radius.small') ?? findVal('radiusSmall'), base.radiusSmall.value)),
       radiusMedium: RadiusMedium(parseDouble(findVal('semantic.radius.medium') ?? findVal('radiusMedium'), base.radiusMedium.value)),
       radiusLarge: RadiusLarge(parseDouble(findVal('semantic.radius.large') ?? findVal('radiusLarge'), base.radiusLarge.value)),
+      typographyHeadingLg: TypographyHeadingLg(parseTextStyle(findVal('semantic.typography.headingLg') ?? findVal('typographyHeadingLg'), base.typographyHeadingLg.style)),
+      typographyHeadingMd: TypographyHeadingMd(parseTextStyle(findVal('semantic.typography.headingMd') ?? findVal('typographyHeadingMd'), base.typographyHeadingMd.style)),
+      typographyBodyMd: TypographyBodyMd(parseTextStyle(findVal('semantic.typography.bodyMd') ?? findVal('typographyBodyMd'), base.typographyBodyMd.style)),
+      typographyCaption: TypographyCaption(parseTextStyle(findVal('semantic.typography.caption') ?? findVal('typographyCaption'), base.typographyCaption.style)),
+      elevationNone: ElevationNone(parseDouble(findVal('semantic.elevation.none') ?? findVal('elevationNone'), base.elevationNone.value)),
+      elevationLow: ElevationLow(parseDouble(findVal('semantic.elevation.low') ?? findVal('elevationLow'), base.elevationLow.value)),
+      elevationMedium: ElevationMedium(parseDouble(findVal('semantic.elevation.medium') ?? findVal('elevationMedium'), base.elevationMedium.value)),
+      elevationHigh: ElevationHigh(parseDouble(findVal('semantic.elevation.high') ?? findVal('elevationHigh'), base.elevationHigh.value)),
+      motionFast: MotionFast(parseDuration(findVal('semantic.motion.fast') ?? findVal('motionFast'), base.motionFast.duration)),
+      motionNormal: MotionNormal(parseDuration(findVal('semantic.motion.normal') ?? findVal('motionNormal'), base.motionNormal.duration)),
+      motionSlow: MotionSlow(parseDuration(findVal('semantic.motion.slow') ?? findVal('motionSlow'), base.motionSlow.duration)),
     );
   }
 
@@ -206,6 +406,32 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     };
   }
 
+  TextStyle resolveTypography(TypographyToken token) {
+    return switch (token) {
+      TypographyHeadingLg() => typographyHeadingLg.style,
+      TypographyHeadingMd() => typographyHeadingMd.style,
+      TypographyBodyMd() => typographyBodyMd.style,
+      TypographyCaption() => typographyCaption.style,
+    };
+  }
+
+  double resolveElevation(ElevationToken token) {
+    return switch (token) {
+      ElevationNone() => elevationNone.value,
+      ElevationLow() => elevationLow.value,
+      ElevationMedium() => elevationMedium.value,
+      ElevationHigh() => elevationHigh.value,
+    };
+  }
+
+  Duration resolveMotion(MotionToken token) {
+    return switch (token) {
+      MotionFast() => motionFast.duration,
+      MotionNormal() => motionNormal.duration,
+      MotionSlow() => motionSlow.duration,
+    };
+  }
+
   @override
   MfeDesignTokens copyWith({
     SurfaceBackground? surfaceBackground,
@@ -221,6 +447,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     RadiusSmall? radiusSmall,
     RadiusMedium? radiusMedium,
     RadiusLarge? radiusLarge,
+    TypographyHeadingLg? typographyHeadingLg,
+    TypographyHeadingMd? typographyHeadingMd,
+    TypographyBodyMd? typographyBodyMd,
+    TypographyCaption? typographyCaption,
+    ElevationNone? elevationNone,
+    ElevationLow? elevationLow,
+    ElevationMedium? elevationMedium,
+    ElevationHigh? elevationHigh,
+    MotionFast? motionFast,
+    MotionNormal? motionNormal,
+    MotionSlow? motionSlow,
   }) {
     return MfeDesignTokens(
       surfaceBackground: surfaceBackground ?? this.surfaceBackground,
@@ -236,6 +473,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       radiusSmall: radiusSmall ?? this.radiusSmall,
       radiusMedium: radiusMedium ?? this.radiusMedium,
       radiusLarge: radiusLarge ?? this.radiusLarge,
+      typographyHeadingLg: typographyHeadingLg ?? this.typographyHeadingLg,
+      typographyHeadingMd: typographyHeadingMd ?? this.typographyHeadingMd,
+      typographyBodyMd: typographyBodyMd ?? this.typographyBodyMd,
+      typographyCaption: typographyCaption ?? this.typographyCaption,
+      elevationNone: elevationNone ?? this.elevationNone,
+      elevationLow: elevationLow ?? this.elevationLow,
+      elevationMedium: elevationMedium ?? this.elevationMedium,
+      elevationHigh: elevationHigh ?? this.elevationHigh,
+      motionFast: motionFast ?? this.motionFast,
+      motionNormal: motionNormal ?? this.motionNormal,
+      motionSlow: motionSlow ?? this.motionSlow,
     );
   }
 
@@ -258,6 +506,17 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       radiusSmall: RadiusSmall(ui.lerpDouble(this.radiusSmall.value, other.radiusSmall.value, t)!),
       radiusMedium: RadiusMedium(ui.lerpDouble(this.radiusMedium.value, other.radiusMedium.value, t)!),
       radiusLarge: RadiusLarge(ui.lerpDouble(this.radiusLarge.value, other.radiusLarge.value, t)!),
+      typographyHeadingLg: TypographyHeadingLg(TextStyle.lerp(this.typographyHeadingLg.style, other.typographyHeadingLg.style, t)!),
+      typographyHeadingMd: TypographyHeadingMd(TextStyle.lerp(this.typographyHeadingMd.style, other.typographyHeadingMd.style, t)!),
+      typographyBodyMd: TypographyBodyMd(TextStyle.lerp(this.typographyBodyMd.style, other.typographyBodyMd.style, t)!),
+      typographyCaption: TypographyCaption(TextStyle.lerp(this.typographyCaption.style, other.typographyCaption.style, t)!),
+      elevationNone: ElevationNone(ui.lerpDouble(this.elevationNone.value, other.elevationNone.value, t)!),
+      elevationLow: ElevationLow(ui.lerpDouble(this.elevationLow.value, other.elevationLow.value, t)!),
+      elevationMedium: ElevationMedium(ui.lerpDouble(this.elevationMedium.value, other.elevationMedium.value, t)!),
+      elevationHigh: ElevationHigh(ui.lerpDouble(this.elevationHigh.value, other.elevationHigh.value, t)!),
+      motionFast: MotionFast(Duration(microseconds: ui.lerpDouble(this.motionFast.duration.inMicroseconds, other.motionFast.duration.inMicroseconds, t)!.round())),
+      motionNormal: MotionNormal(Duration(microseconds: ui.lerpDouble(this.motionNormal.duration.inMicroseconds, other.motionNormal.duration.inMicroseconds, t)!.round())),
+      motionSlow: MotionSlow(Duration(microseconds: ui.lerpDouble(this.motionSlow.duration.inMicroseconds, other.motionSlow.duration.inMicroseconds, t)!.round())),
     );
   }
 }

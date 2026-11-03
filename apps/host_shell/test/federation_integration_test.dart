@@ -1,92 +1,228 @@
+import 'dart:typed_data';
+
+import 'package:catalog_contract/catalog_contract.dart';
+import 'package:checkout_contract/checkout_contract.dart';
+import 'package:checkout_mfe/checkout_module.dart' show CheckoutModule;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mfe_core/mfe_core.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:checkout_contract/checkout_contract.dart';
 import 'package:host_shell/main.dart';
+import 'package:mfe_concurrency/mfe_concurrency.dart';
+import 'package:mfe_core/mfe_core.dart';
+
+/// The dashboard hosts a perpetually repeating "60fps active" spinner, so
+/// `pumpAndSettle` never settles while it is the top route. Pumping a fixed
+/// budget (longer than any route transition, max 300ms) is the reliable way to
+/// let navigation, deferred loading and post-frame callbacks complete.
+Future<void> settle(WidgetTester tester, {int frames = 8}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Hashes on the calling isolate so the receipt pipeline is deterministic
+/// under the widget tester's fake clock. The real worker pool is exercised by
+/// `host_shell_test.dart` and `mfe_concurrency`'s own suite.
+class _InlineIsolateManager extends IsolateManager {
+  int calls = 0;
+
+  @override
+  Future<String> computeSha256Checksum(Uint8List data) {
+    calls++;
+    return Future<String>.value(IsolateManager.sha256HexSync(data));
+  }
+}
 
 void main() {
   group('Federation Integration Test', () {
-    testWidgets('Host shell lazy-loads checkout_mfe, handles intent, and mounts route', (tester) async {
-      final bus = MicroContractBus();
-      PaymentAuthorized? capturedEvent;
+    late MicroContractBus bus;
+    late MicroFederationRegistry registry;
 
-      bus.on<PaymentAuthorized>().listen((event) {
-        capturedEvent = event;
-      });
+    // Deferred bundles must be fetched once with real async: under the widget
+    // tester's fake clock only the first `loadLibrary()` in an isolate
+    // completes on its own. The registry's lazy bookkeeping (`ensureLoaded`,
+    // `isLoaded`, `registerOnBusCount`) is still exercised per test.
+    setUpAll(warmUpFederatedLibraries);
 
-      bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((intent) async {
-        bus.fireEvent(PaymentAuthorized(transactionId: 'tx_${intent.cartId}'));
-        return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
-      });
+    setUp(() {
+      CheckoutModule.resetTransientFaults();
+      bus = MicroContractBus();
+    });
 
-      await tester.pumpWidget(ShowcaseHostApp(bus: bus));
+    tearDown(() async {
+      await registry.dispose();
+      bus.dispose();
+    });
+
+    testWidgets('Host shell lazy-loads checkout_mfe on intent dispatch, mounts its route and observes PaymentAuthorized', (tester) async {
+      registry = buildHostRegistry(bus);
+      final payments = <PaymentAuthorized>[];
+      bus.on<PaymentAuthorized>().listen(payments.add);
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Microfrontend Showcase'), findsOneWidget);
+      expect(registry.isLoaded('checkout'), isFalse);
 
-      // Dispatch intent
+      // Dispatching an intent owned by the (not yet loaded) checkout MFE loads it.
       final dispatchBtn = find.text('Dispatch Checkout Intent');
       await tester.ensureVisible(dispatchBtn);
       await tester.tap(dispatchBtn);
-      await tester.pump(const Duration(milliseconds: 200));
+      await settle(tester);
 
-      expect(capturedEvent, isNotNull);
-      expect(capturedEvent?.transactionId, 'tx_cart_premium_99');
+      expect(registry.isLoaded('checkout'), isTrue);
+      expect(registry.registerOnBusCount('checkout'), 1);
+      expect(find.textContaining('Intent Resolved: CartModifiedResult(cart_premium_99)'), findsOneWidget);
+      expect(find.textContaining('StartCheckoutIntent dispatched'), findsOneWidget);
 
-      // Navigate to deferred route
+      // Navigate to the federated route (already loaded → synchronous federation route).
       final mountBtn = find.text('Mount MFE Route');
       await tester.ensureVisible(mountBtn);
       await tester.tap(mountBtn);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
 
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
       expect(find.text('Authorize Payment (\$173.42)'), findsOneWidget);
 
       await tester.tap(find.text('Authorize Payment (\$173.42)'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
 
-      // Popped back to Host Shell
+      // Popped back to Host Shell with the payment broadcast on the bus.
       expect(find.text('Microfrontend Showcase'), findsOneWidget);
-
-      bus.dispose();
+      expect(payments, hasLength(1));
+      expect(payments.single.transactionId, startsWith('tx_cart_premium_99_'));
+      expect(registry.registerOnBusCount('checkout'), 1);
     });
 
-    testWidgets('Simulated MFE route crash is isolated by MicroBoundary without crashing Host Shell', (tester) async {
-      final bus = MicroContractBus();
+    testWidgets('Simulated transient MFE fault is isolated by MicroBoundary and recovers via Retry', (tester) async {
+      registry = buildHostRegistry(bus);
 
-      final originalOnError = FlutterError.onError;
-      FlutterError.onError = (details) {
-        if (details.exception.toString().contains('Simulated Checkout MFE Subtree Fault')) {
-          return;
-        }
-        originalOnError?.call(details);
-      };
-
-      await tester.pumpWidget(ShowcaseHostApp(bus: bus));
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Navigate to simulated fault route
-      final faultBtn = find.text('Simulate Fault');
+      final faultBtn = find.text('Simulate Transient Fault');
       await tester.ensureVisible(faultBtn);
       await tester.tap(faultBtn);
+      await settle(tester);
 
-      // Pump to trigger route transition and build
-      await tester.pump(const Duration(milliseconds: 300));
-      // Pump post-frame callback
-      await tester.pump(Duration.zero);
-      // Pump rebuild with error UI
-      await tester.pump(const Duration(milliseconds: 300));
-
-      FlutterError.onError = originalOnError;
-
-      // MicroBoundary should have caught the exception and displayed the fallback card
+      // MicroBoundary caught the exception and rendered the fallback card.
       expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
+      expect(find.text('Checkout MFE'), findsNothing);
+      expect(tester.takeException(), isNull);
 
-      bus.dispose();
+      // Retry remounts the subtree; the transient fault has cleared.
+      await tester.tap(find.text('Retry'));
+      await settle(tester);
+
+      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('Checkout MFE'), findsOneWidget);
+      expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
+    });
+
+    testWidgets('Route guard blocks navigation into the checkout MFE without loading it', (tester) async {
+      registry = buildHostRegistry(
+        bus,
+        checkoutGuards: [
+          CallbackRouteGuard(
+            (settings) => false,
+            rejectedBuilder: (_, settings) => Scaffold(
+              body: Center(child: Text('Guarded: ${settings.name}')),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final mountBtn = find.text('Mount MFE Route');
+      await tester.ensureVisible(mountBtn);
+      await tester.tap(mountBtn);
+      await settle(tester);
+
+      expect(find.text('Guarded: /checkout/cart_premium_99'), findsOneWidget);
+      expect(find.text('Checkout MFE'), findsNothing);
+      expect(registry.isLoaded('checkout'), isFalse);
+    });
+
+    testWidgets('Catalog → Checkout → headless Receipt pipeline with SHA-256 verification', (tester) async {
+      registry = buildHostRegistry(bus);
+      final hasher = _InlineIsolateManager();
+      final receiptService = startReceiptService(registry, isolateManager: hasher);
+      final receipts = <ReceiptGeneratedEvent>[];
+      bus.on<ReceiptGeneratedEvent>().listen(receipts.add);
+      final cartEvents = <CartUpdatedEvent>[];
+      bus.on<CartUpdatedEvent>().listen(cartEvents.add);
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry, isolateManager: hasher));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(registry.isLoaded('catalog'), isFalse);
+
+      // 1. Browse the catalog (deferred load + fade transition).
+      final browseBtn = find.text('Browse Product Catalog');
+      await tester.ensureVisible(browseBtn);
+      await tester.tap(browseBtn);
+      await settle(tester);
+
+      expect(registry.isLoaded('catalog'), isTrue);
+      expect(find.text('Catalog MFE'), findsOneWidget);
+      expect(find.text('Quantum Laptop Pro'), findsOneWidget);
+
+      // 2. Open a product (modal transition) and hand over to checkout via the bus.
+      await tester.tap(find.text('Photon Smartwatch'));
+      await settle(tester);
+      expect(find.text('Product Details'), findsOneWidget);
+
+      expect(registry.isLoaded('checkout'), isFalse);
+      await tester.tap(find.text('Checkout'));
+      await settle(tester);
+
+      expect(registry.isLoaded('checkout'), isTrue, reason: 'StartCheckoutIntent lazily loaded checkout');
+      expect(cartEvents.single.cartId, 'cart_p-watch');
+      expect(find.text('Checkout MFE'), findsOneWidget);
+      expect(find.text('Cart Identifier: cart_p-watch'), findsOneWidget);
+
+      // 3. Authorize payment → PaymentAuthorized → receipt hashed by the receipt MFE,
+      //    then independently re-hashed by the dashboard.
+      await tester.tap(find.text('Authorize Payment (\$173.42)'));
+      await settle(tester);
+
+      expect(receiptService.isBusy, isFalse);
+      expect(receipts, hasLength(1));
+      final receipt = receipts.single;
+      expect(receipt.transactionId, startsWith('tx_cart_p-watch_'));
+      expect(receipt.sha256Digest, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(hasher.calls, 2, reason: 'receipt MFE hash + dashboard re-verification');
+
+      // The envelope can be re-read repeatedly without a double-materialize error.
+      final envelope = receipt.receiptEnvelope as TransferableDataEnvelope;
+      final first = envelope.materializeBytes();
+      expect(envelope.materializeBytes(), same(first));
+      expect(envelope.materializeJson()['transactionId'], receipt.transactionId);
+      expect(receipt.byteLength, first.length);
+      expect(IsolateManager.sha256HexSync(first), receipt.sha256Digest);
+
+      // 4. Back on the dashboard, the feed shows the independently verified receipt.
+      Navigator.of(tester.element(find.text('Product Details'))).pop();
+      await settle(tester);
+      expect(find.text('Catalog MFE'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Catalog MFE'))).pop();
+      await settle(tester);
+
+      expect(find.text('Microfrontend Showcase'), findsOneWidget);
+      final feedTile = find.textContaining('${receipt.transactionId} · Verified');
+      await tester.ensureVisible(feedTile);
+      expect(feedTile, findsOneWidget);
+      expect(find.textContaining('envelope read ×2'), findsOneWidget);
+      expect(find.textContaining('ReceiptGenerated: ${receipt.transactionId}'), findsOneWidget);
+
+      // Bus handlers of both MFEs survived the route pops (only route child scopes were disposed).
+      expect(bus.hasHandler<StartCheckoutIntent>(), isTrue);
+      expect(bus.hasHandler<InspectProductIntent>(), isTrue);
+      expect(registry.registerOnBusCount('catalog'), 1);
+      expect(registry.registerOnBusCount('checkout'), 1);
     });
   });
 }

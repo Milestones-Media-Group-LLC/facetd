@@ -8,30 +8,37 @@ part of 'checkout_module.dart';
 // **************************************************************************
 
 class $CheckoutModuleFederation implements MicroAppModule {
+  /// Module-level scope shared by every route of this MFE; each mounted
+  /// route receives `scope.createChildScope()` so popping a route only
+  /// disposes route-level resources (INV-05).
   final MicroScope scope;
   $CheckoutModuleFederation(this.scope);
 
   static const String mfeId = 'checkout';
   static const List<String> routePatterns = ['/checkout/:cartId'];
+  static const Map<String, MicroTransition> routeTransitions = {
+    '/checkout/:cartId': MicroTransition.native,
+  };
 
   @override
   void registerOnBus(MicroContractBus bus) {
-    // Module registration hooks
+    CheckoutModule.onRegister(bus);
   }
 
+  @override
   Widget? handleRoute(String path, BuildContext context) {
     final uri = Uri.parse(path);
     final normalizedPath = uri.path;
 
     final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)$',
+      r'^/checkout/(?<cartId>[^/?#]+)/?$',
     ).firstMatch(normalizedPath);
     if (match0 != null) {
       final cartId = match0.namedGroup('cartId') ?? '';
       final fault =
           (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
       return MicroBoundary(
-        scope: scope,
+        scope: scope.createChildScope(),
         child: Builder(
           builder: (context) =>
               CheckoutModule.checkoutPage(context, cartId, fault: fault),
@@ -41,6 +48,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
     return null;
   }
 
+  @override
   Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final name = settings.name;
     if (name == null) return null;
@@ -48,7 +56,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
     final normalizedPath = uri.path;
 
     final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)$',
+      r'^/checkout/(?<cartId>[^/?#]+)/?$',
     ).firstMatch(normalizedPath);
     if (match0 != null) {
       final cartId = match0.namedGroup('cartId') ?? '';
@@ -57,7 +65,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
       return MaterialPageRoute<dynamic>(
         settings: settings,
         builder: (context) => MicroBoundary(
-          scope: scope,
+          scope: scope.createChildScope(),
           child: Builder(
             builder: (context) =>
                 CheckoutModule.checkoutPage(context, cartId, fault: fault),
