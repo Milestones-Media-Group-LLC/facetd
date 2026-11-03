@@ -69,5 +69,5 @@ verification_plan: "dart run melos run codegen:check"
 dart analyze --fatal-infos
 dart run melos run test:changed
 dart run melos run lint:invariants
-dart run melos run codegen:check   # once M13.1 lands
+dart run melos run codegen:check
 ```
