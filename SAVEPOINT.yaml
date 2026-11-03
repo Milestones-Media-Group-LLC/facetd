@@ -7,8 +7,8 @@
 
 project_state:
   project_name: "flutter_mfe_workspace"
-  current_phase: "Complete (M0–M12)"
-  active_milestone_id: "M12"
+  current_phase: "Planned (M13–M16)"
+  active_milestone_id: "M13"
   last_updated: "2026-11-02T06:10:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
@@ -171,7 +171,27 @@ kanban:
 
   in_progress: []
 
-  backlog: []
+  backlog:
+
+    - id: "M13"
+      title: "CI Pipeline, Codegen Drift Gate & Contract Tests"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
+      depends_on: ["M12"]
+
+    - id: "M14"
+      title: "Semantic Contract Versioning & INV-06"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
+      depends_on: ["M13"]
+
+    - id: "M15"
+      title: "Router API Deep Links & State Restoration"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
+      depends_on: ["M13", "M14"]
+
+    - id: "M16"
+      title: "Observability, Fault Reporting, Goldens & Accessibility"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
+      depends_on: ["M14", "M15"]
 
 # ------------------------------------------------------------------------------
 # BLOCKERS & DIAGNOSTIC LOG
