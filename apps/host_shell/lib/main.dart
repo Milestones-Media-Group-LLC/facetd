@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_concurrency/mfe_concurrency.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
+import 'package:receipt_mfe/receipt_module.dart';
+import 'package:catalog_mfe/catalog_module.dart' deferred as catalog_mfe;
 import 'package:checkout_mfe/checkout_module.dart' deferred as checkout_mfe;
 
 void main() {
@@ -13,37 +18,98 @@ void main() {
   };
 
   final bus = MicroContractBus();
+  final registry = buildHostRegistry(bus);
+  final receiptService = startReceiptService(registry);
+  unawaited(receiptService.onInitialize());
 
-  // Register contract handler for checkout intents
-  bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((intent) async {
-    await checkout_mfe.loadLibrary();
-    bus.fireEvent(PaymentAuthorized(transactionId: 'tx_${intent.cartId}_${DateTime.now().millisecondsSinceEpoch}'));
-    return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
-  });
+  runApp(ShowcaseHostApp(registry: registry));
+}
 
-  bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((intent) async {
-    bus.fireEvent(PaymentAuthorized(transactionId: 'oneclick_${intent.productId}_${DateTime.now().millisecondsSinceEpoch}'));
-    return MicroCompleted(CartModifiedResult(cartId: 'cart_instant_${intent.productId}'));
-  });
+/// Builds the host's [MicroFederationRegistry]: every UI MFE is described by
+/// an [MfeManifest] whose code stays behind `deferred as` until the first
+/// matching route (or owned intent) is hit.
+MicroFederationRegistry buildHostRegistry(
+  MicroContractBus bus, {
+  List<MicroRouteGuard> catalogGuards = const [],
+  List<MicroRouteGuard> checkoutGuards = const [],
+}) {
+  final registry = MicroFederationRegistry(bus: bus);
 
-  runApp(ShowcaseHostApp(bus: bus));
+  registry.registerManifest(
+    MfeManifest(
+      id: 'catalog',
+      routePrefixes: const [CatalogRoutes.catalog],
+      loadLibrary: catalog_mfe.loadLibrary,
+      builder: (scope) => catalog_mfe.$CatalogModuleFederation(scope),
+      guards: catalogGuards,
+      intents: const {BrowseCatalogIntent, InspectProductIntent},
+    ),
+  );
+
+  registry.registerManifest(
+    MfeManifest(
+      id: 'checkout',
+      routePrefixes: const [CheckoutRoutes.prefix],
+      loadLibrary: checkout_mfe.loadLibrary,
+      builder: (scope) => checkout_mfe.$CheckoutModuleFederation(scope),
+      guards: checkoutGuards,
+      intents: const {StartCheckoutIntent, OneClickBuyIntent},
+    ),
+  );
+
+  return registry;
+}
+
+/// Eagerly downloads every deferred MFE bundle without registering anything.
+///
+/// Hosts that prefer prefetching over on-demand loading can call this after
+/// first frame; the registry still performs `registerOnBus` lazily. Widget
+/// tests should await this in `setUpAll`: under `flutter test` the VM only
+/// completes a *first* `loadLibrary()` for one library per isolate inside the
+/// fake-async clock, later ones need a real event-loop turn.
+Future<void> warmUpFederatedLibraries() async {
+  await catalog_mfe.loadLibrary();
+  await checkout_mfe.loadLibrary();
+}
+
+/// Starts the headless receipt MFE in its own child scope of the registry and
+/// registers it on the shared bus.
+ReceiptServiceModule startReceiptService(
+  MicroFederationRegistry registry, {
+  IsolateManager? isolateManager,
+}) {
+  final service = ReceiptServiceModule(
+    scope: registry.rootScope.createChildScope(),
+    isolateManager: isolateManager,
+  );
+  service.registerOnBus(registry.bus);
+  return service;
 }
 
 /// Available theme presets for demonstrating dynamic design token hot-swapping.
 enum ThemePreset {
   baseline('Default Theme'),
+  dark('Dark Baseline'),
   midnightGold('Midnight Luxury'),
   cyberpunk('Cyberpunk Neon'),
   emeraldForest('Emerald Minimal');
 
   final String label;
   const ThemePreset(this.label);
+
+  bool get isDark => this == dark || this == midnightGold || this == cyberpunk;
 }
 
 class ShowcaseHostApp extends StatefulWidget {
-  final MicroContractBus bus;
+  final MicroFederationRegistry registry;
 
-  const ShowcaseHostApp({super.key, required this.bus});
+  /// Worker pool used by the dashboard for zero-copy hashing and receipt
+  /// re-verification; defaults to [IsolateManager.instance].
+  final IsolateManager? isolateManager;
+
+  const ShowcaseHostApp({super.key, required this.registry, this.isolateManager});
+
+  MicroContractBus get bus => registry.bus;
 
   @override
   State<ShowcaseHostApp> createState() => _ShowcaseHostAppState();
@@ -56,6 +122,8 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
     switch (preset) {
       case ThemePreset.baseline:
         return MfeDesignTokens.baseline();
+      case ThemePreset.dark:
+        return MfeDesignTokens.dark();
       case ThemePreset.midnightGold:
         return MfeDesignTokens.fromRemoteJson({
           'semantic.surface.primary': '#1E1E2E',
@@ -65,6 +133,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           'semantic.surface.text.secondary': '#C0C0C0',
           'semantic.spacing.md': '18px',
           'semantic.radius.medium': '14px',
+          'semantic.motion.normal': '400ms',
         });
       case ThemePreset.cyberpunk:
         return MfeDesignTokens.fromRemoteJson({
@@ -75,6 +144,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           'semantic.surface.text.secondary': '#00F0FF',
           'semantic.spacing.md': '20px',
           'semantic.radius.medium': '4px',
+          'semantic.elevation.medium': 12,
         });
       case ThemePreset.emeraldForest:
         return MfeDesignTokens.fromRemoteJson({
@@ -93,8 +163,6 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
   Widget build(BuildContext context) {
     final tokens = _resolveDesignTokens(_currentTheme);
 
-    final isDark = _currentTheme == ThemePreset.midnightGold || _currentTheme == ThemePreset.cyberpunk;
-
     return MaterialApp(
       title: 'MFE Architecture Showcase',
       debugShowCheckedModeBanner: false,
@@ -103,14 +171,15 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
         fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
           seedColor: tokens.resolveSurface(tokens.surfacePrimary),
-          brightness: isDark ? Brightness.dark : Brightness.light,
+          brightness: _currentTheme.isDark ? Brightness.dark : Brightness.light,
           surface: tokens.resolveSurface(tokens.surfaceSurface),
         ),
         scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
         extensions: [tokens],
       ),
       home: ShowcaseDashboard(
-        bus: widget.bus,
+        registry: widget.registry,
+        isolateManager: widget.isolateManager ?? IsolateManager.instance,
         currentTheme: _currentTheme,
         onThemeChanged: (preset) {
           setState(() {
@@ -118,54 +187,95 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           });
         },
       ),
-      onGenerateRoute: (settings) {
-        if (settings.name?.startsWith('/checkout') ?? false) {
-          return MaterialPageRoute<dynamic>(
-            settings: settings,
-            builder: (context) => FutureBuilder<void>(
-              future: checkout_mfe.loadLibrary(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.done) {
-                  final scope = DefaultMicroScope(bus: widget.bus);
-                  final federation = checkout_mfe.$CheckoutModuleFederation(scope);
-                  return federation.handleRoute(settings.name!, context) ??
-                      const Scaffold(body: Center(child: Text('Route not found')));
-                }
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              },
-            ),
-          );
-        }
-        return null;
-      },
+      // Every federated route (deferred loading, guards, transitions) is
+      // resolved by the registry; nothing is hardcoded in the host.
+      onGenerateRoute: widget.registry.onGenerateRoute,
     );
   }
 }
 
+/// Bus interceptor that mirrors intent and event traffic into the dashboard's
+/// telemetry log.
+class _TelemetryInterceptor extends MicroBusInterceptor {
+  final void Function(String message) log;
+
+  const _TelemetryInterceptor(this.log);
+
+  @override
+  void onIntentDispatch(MicroIntent intent) {
+    log('→ ${intent.runtimeType} dispatched');
+  }
+
+  @override
+  void onIntentResolved(
+    MicroIntent intent,
+    MicroResolution<MicroResult> resolution,
+    Duration elapsed,
+  ) {
+    final outcome = switch (resolution) {
+      MicroCompleted<MicroResult>(:final result) => 'completed → ${result.runtimeType}',
+      MicroCancelled<MicroResult>(:final reason) => 'cancelled (${reason ?? 'no reason'})',
+      MicroFaulted<MicroResult>(:final error) => 'faulted: $error',
+    };
+    log('← ${intent.runtimeType} $outcome in ${elapsed.inMilliseconds}ms');
+  }
+
+  @override
+  void onEventFired(MicroEvent event) {
+    final detail = switch (event) {
+      PaymentAuthorized(:final transactionId) => 'PaymentAuthorized: $transactionId',
+      CartUpdatedEvent(:final cartId, :final itemCount) => 'CartUpdated: $cartId ($itemCount item)',
+      ReceiptGeneratedEvent(:final transactionId, :final sha256Digest) =>
+        'ReceiptGenerated: $transactionId sha256=${sha256Digest.substring(0, 12)}…',
+      _ => 'Event: ${event.runtimeType}',
+    };
+    log('⚡ $detail');
+  }
+}
+
+/// Verification status of a receipt shown in the dashboard feed.
+enum ReceiptVerification { verifying, verified, mismatch, unreadable }
+
+class _ReceiptEntry {
+  final ReceiptGeneratedEvent event;
+  ReceiptVerification status;
+  String? recomputedDigest;
+  int readCount = 0;
+
+  _ReceiptEntry(this.event) : status = ReceiptVerification.verifying;
+}
+
 class ShowcaseDashboard extends StatefulWidget {
-  final MicroContractBus bus;
+  final MicroFederationRegistry registry;
+  final IsolateManager isolateManager;
   final ThemePreset currentTheme;
   final ValueChanged<ThemePreset> onThemeChanged;
 
   const ShowcaseDashboard({
     super.key,
-    required this.bus,
+    required this.registry,
+    required this.isolateManager,
     required this.currentTheme,
     required this.onThemeChanged,
   });
+
+  MicroContractBus get bus => registry.bus;
 
   @override
   State<ShowcaseDashboard> createState() => _ShowcaseDashboardState();
 }
 
-class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTickerProviderStateMixin {
+class _ShowcaseDashboardState extends State<ShowcaseDashboard>
+    with SingleTickerProviderStateMixin {
   final List<String> _telemetryLogs = [];
-  final TextEditingController _cartIdController = TextEditingController(text: 'cart_premium_99');
+  final List<_ReceiptEntry> _receipts = [];
+  final TextEditingController _cartIdController =
+      TextEditingController(text: 'cart_premium_99');
   bool _isProcessingConcurrency = false;
   String _concurrencyResult = '';
   late final AnimationController _animController;
+  late final BusSubscription _interceptorSubscription;
+  StreamSubscription<ReceiptGeneratedEvent>? _receiptSubscription;
 
   @override
   void initState() {
@@ -175,34 +285,23 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
       duration: const Duration(seconds: 2),
     )..repeat();
 
-    // Listen to all contract bus events live
-    widget.bus.on<MicroEvent>().listen((event) {
-      if (mounted) {
-        setState(() {
-          if (event is PaymentAuthorized) {
-            _telemetryLogs.insert(
-              0,
-              '[${DateTime.now().toIso8601String().substring(11, 19)}] PaymentAuthorized: ${event.transactionId}',
-            );
-          } else {
-            _telemetryLogs.insert(
-              0,
-              '[${DateTime.now().toIso8601String().substring(11, 19)}] Event: ${event.runtimeType}',
-            );
-          }
-        });
-      }
-    });
+    _interceptorSubscription =
+        widget.bus.addInterceptor(_TelemetryInterceptor(_log));
+    _receiptSubscription =
+        widget.bus.on<ReceiptGeneratedEvent>().listen(_onReceiptGenerated);
   }
 
   @override
   void dispose() {
+    _interceptorSubscription.cancel();
+    _receiptSubscription?.cancel();
     _animController.dispose();
     _cartIdController.dispose();
     super.dispose();
   }
 
   void _log(String message) {
+    if (!mounted) return;
     setState(() {
       _telemetryLogs.insert(
         0,
@@ -211,16 +310,54 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
     });
   }
 
+  /// Independently re-verifies each receipt: materializes the zero-copy
+  /// envelope (twice, to prove the cached read) and recomputes the SHA-256 on a
+  /// background isolate, then compares it to the digest the receipt MFE sent.
+  Future<void> _onReceiptGenerated(ReceiptGeneratedEvent event) async {
+    final entry = _ReceiptEntry(event);
+    if (!mounted) return;
+    setState(() => _receipts.insert(0, entry));
+
+    final envelope = event.receiptEnvelope;
+    if (envelope is! TransferableDataEnvelope) {
+      setState(() => entry.status = ReceiptVerification.unreadable);
+      return;
+    }
+
+    try {
+      final bytes = envelope.materializeBytes();
+      final json = envelope.materializeJson(); // second read: served from cache
+      entry.readCount = json.isEmpty ? 1 : 2;
+      final recomputed = await widget.isolateManager.computeSha256Checksum(bytes);
+      if (!mounted) return;
+      setState(() {
+        entry.recomputedDigest = recomputed;
+        entry.status = recomputed == event.sha256Digest
+            ? ReceiptVerification.verified
+            : ReceiptVerification.mismatch;
+      });
+      _log(
+        'Receipt ${event.transactionId} ${entry.status == ReceiptVerification.verified ? 'VERIFIED' : 'MISMATCH'} '
+        '(${event.byteLength} bytes, re-read ×${entry.readCount})',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => entry.status = ReceiptVerification.unreadable);
+      _log('Receipt ${event.transactionId} could not be verified: $error');
+    }
+  }
+
   Future<void> _dispatchStartCheckout() async {
     final cartId = _cartIdController.text.trim();
-    _log('Dispatching StartCheckoutIntent(cartId: "$cartId")');
+    _log('Dispatching StartCheckoutIntent(cartId: "$cartId") via registry');
 
-    final resolution = await widget.bus.dispatch<StartCheckoutIntent, CartModifiedResult>(
+    final resolution = await widget.registry.dispatch<StartCheckoutIntent, CartModifiedResult>(
       StartCheckoutIntent(cartId: cartId),
     );
 
     final msg = switch (resolution) {
-      MicroCompleted<CartModifiedResult>(:final result) => 'Intent Resolved: CartModifiedResult(${result.cartId})',
+      MicroCompleted<CartModifiedResult>(:final result) =>
+        'Intent Resolved: CartModifiedResult(${result.cartId})',
       MicroCancelled<CartModifiedResult>(:final reason) => 'Intent Cancelled: $reason',
       MicroFaulted<CartModifiedResult>(:final error) => 'Intent Faulted: $error',
     };
@@ -229,14 +366,15 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
   }
 
   Future<void> _dispatchOneClickBuy() async {
-    _log('Dispatching OneClickBuyIntent(productId: "item_laptop_pro")');
+    _log('Dispatching OneClickBuyIntent(productId: "item_laptop_pro") via registry');
 
-    final resolution = await widget.bus.dispatch<OneClickBuyIntent, CartModifiedResult>(
+    final resolution = await widget.registry.dispatch<OneClickBuyIntent, CartModifiedResult>(
       OneClickBuyIntent(productId: 'item_laptop_pro'),
     );
 
     final msg = switch (resolution) {
-      MicroCompleted<CartModifiedResult>(:final result) => '1-Click Resolved: CartModifiedResult(${result.cartId})',
+      MicroCompleted<CartModifiedResult>(:final result) =>
+        '1-Click Resolved: CartModifiedResult(${result.cartId})',
       MicroCancelled<CartModifiedResult>(:final reason) => '1-Click Cancelled: $reason',
       MicroFaulted<CartModifiedResult>(:final error) => '1-Click Faulted: $error',
     };
@@ -263,7 +401,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
       });
 
       final bytes = envelope.materializeBytes();
-      final checksum = await IsolateManager.instance.computeSha256Checksum(bytes);
+      final checksum = await widget.isolateManager.computeSha256Checksum(bytes);
 
       if (mounted) {
         setState(() {
@@ -292,13 +430,12 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
       appBar: AppBar(
         title: Text(
           'Microfrontend Showcase',
-          style: TextStyle(
+          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
             color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-            fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-        elevation: 0,
+        elevation: tokens.resolveElevation(tokens.elevationNone),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -309,7 +446,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
             _buildSectionCard(
               context,
               title: 'W3C Design Token Hot-Swapper',
-              subtitle: 'Dynamic theme switching via ThemeExtension & fromRemoteJson',
+              subtitle:
+                  'Dynamic theme switching via ThemeExtension, dark() preset & fromRemoteJson',
               child: Wrap(
                 spacing: tokens.resolveSpacing(tokens.spacingSm),
                 runSpacing: tokens.resolveSpacing(tokens.spacingSm),
@@ -333,11 +471,48 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
 
             SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
 
+            // Multi-MFE commerce flow launcher
+            _buildSectionCard(
+              context,
+              title: 'Browse Product Catalog MFE',
+              subtitle:
+                  'catalog_mfe → checkout_mfe → headless receipt_mfe, federated through MicroFederationRegistry',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'The catalog is loaded on first navigation (fade), product details open as a modal, '
+                    'and purchases hand over to checkout purely via contract intents. Every PaymentAuthorized '
+                    'event is hashed on a background isolate by the receipt MFE.',
+                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
+                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    ),
+                  ),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      _log('Navigating to deferred route: ${CatalogRoutes.catalog}');
+                      Navigator.of(context).pushNamed(CatalogRoutes.catalog);
+                    },
+                    icon: const Icon(Icons.storefront_outlined),
+                    label: const Text('Browse Product Catalog'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+                      foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+
             // Federated Routing & Lazy-Loaded MFE
             _buildSectionCard(
               context,
               title: 'Federated Route & MicroBoundary Isolation',
-              subtitle: 'Deferred module loading with compile-time regex route matching',
+              subtitle:
+                  'Deferred module loading, route guards and transient-fault retry recovery',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -359,8 +534,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
                         child: ElevatedButton.icon(
                           onPressed: () {
                             final cartId = _cartIdController.text.trim();
-                            _log('Navigating to deferred route: /checkout/$cartId');
-                            Navigator.of(context).pushNamed('/checkout/$cartId');
+                            final route = CheckoutRoutes.cart(cartId);
+                            _log('Navigating to deferred route: $route');
+                            Navigator.of(context).pushNamed(route);
                           },
                           icon: const Icon(Icons.shopping_bag_outlined),
                           label: const Text('Mount MFE Route'),
@@ -375,11 +551,12 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
                         child: ElevatedButton.icon(
                           onPressed: () {
                             final cartId = _cartIdController.text.trim();
-                            _log('Simulating route crash at: /checkout/$cartId?fault=true');
-                            Navigator.of(context).pushNamed('/checkout/$cartId?fault=true');
+                            final route = '${CheckoutRoutes.cart(cartId)}?fault=true';
+                            _log('Simulating transient route crash at: $route');
+                            Navigator.of(context).pushNamed(route);
                           },
                           icon: const Icon(Icons.bug_report_outlined),
-                          label: const Text('Simulate Fault'),
+                          label: const Text('Simulate Transient Fault'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: tokens.resolveSurface(tokens.surfaceSurface),
                             foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
@@ -398,7 +575,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
             _buildSectionCard(
               context,
               title: 'Pure Dart MicroContractBus',
-              subtitle: 'Sealed intent routing & exhaustive pattern matching',
+              subtitle:
+                  'Sealed intent routing, interceptors & lazy handler resolution through the registry',
               child: Row(
                 children: [
                   Expanded(
@@ -453,9 +631,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
                       Expanded(
                         child: Text(
                           'Smooth 60fps UI thread active',
-                          style: TextStyle(
+                          style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
                             color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                            fontSize: 13,
                           ),
                         ),
                       ),
@@ -495,11 +672,34 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
 
             SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
 
+            // Verified receipts produced by the headless receipt MFE
+            _buildSectionCard(
+              context,
+              title: 'Verified Isolate Receipts',
+              subtitle:
+                  'ReceiptGeneratedEvent feed; each SHA-256 is independently recomputed from the cached zero-copy envelope',
+              child: _receipts.isEmpty
+                  ? Text(
+                      'No receipts yet. Authorize a payment in the checkout MFE or use 1-Click Buy.',
+                      style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
+                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final entry in _receipts) _buildReceiptTile(context, entry),
+                      ],
+                    ),
+            ),
+
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+
             // Live Telemetry Log
             _buildSectionCard(
               context,
               title: 'Live Contract Bus Telemetry',
-              subtitle: 'Real-time event stream and intent audit log',
+              subtitle: 'MicroBusInterceptor stream: intents, resolutions, timings and events',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -508,8 +708,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
                     children: [
                       Text(
                         'Telemetry Events (${_telemetryLogs.length})',
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
                           fontWeight: FontWeight.bold,
                           color: tokens.resolveSurface(tokens.surfaceTextSecondary),
                         ),
@@ -540,8 +739,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
                         ? Center(
                             child: Text(
                               'No telemetry events yet. Dispatch intents or navigate routes above.',
-                              style: TextStyle(
-                                fontSize: 12,
+                              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
                                 color: tokens.resolveSurface(tokens.surfaceTextSecondary),
                               ),
                             ),
@@ -572,6 +770,57 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
     );
   }
 
+  Widget _buildReceiptTile(BuildContext context, _ReceiptEntry entry) {
+    final tokens = context.tokens;
+    final (icon, label) = switch (entry.status) {
+      ReceiptVerification.verifying => (Icons.hourglass_top, 'Verifying…'),
+      ReceiptVerification.verified => (Icons.verified_outlined, 'Verified'),
+      ReceiptVerification.mismatch => (Icons.report_outlined, 'Digest mismatch'),
+      ReceiptVerification.unreadable => (Icons.help_outline, 'Unreadable payload'),
+    };
+    final digest = entry.event.sha256Digest;
+    return Padding(
+      padding: EdgeInsets.only(bottom: tokens.resolveSpacing(tokens.spacingSm)),
+      child: Container(
+        padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
+        decoration: BoxDecoration(
+          color: tokens.resolveSurface(tokens.surfaceBackground),
+          borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusSmall)),
+          border: Border.all(color: tokens.resolveSurface(tokens.surfaceTextSecondary)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: tokens.resolveSurface(tokens.surfacePrimary)),
+            SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${entry.event.transactionId} · $label',
+                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    ),
+                  ),
+                  Text(
+                    'sha256 ${digest.substring(0, 16)}…${digest.substring(digest.length - 8)} · '
+                    '${entry.event.byteLength} bytes · envelope read ×${entry.readCount}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontFamily: 'monospace',
+                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionCard(
     BuildContext context, {
     required String title,
@@ -579,41 +828,42 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard> with SingleTicker
     required Widget child,
   }) {
     final tokens = context.tokens;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
-      decoration: BoxDecoration(
-        color: tokens.resolveSurface(tokens.surfaceSurface),
-        borderRadius: BorderRadius.circular(
-          tokens.resolveRadius(tokens.radiusMedium),
-        ),
-        border: Border.all(
-          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-          width: 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-            ),
+    return Material(
+      color: tokens.resolveSurface(tokens.surfaceSurface),
+      elevation: tokens.resolveElevation(tokens.elevationLow),
+      borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusMedium)),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(
+            tokens.resolveRadius(tokens.radiusMedium),
           ),
-          SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12,
-              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-            ),
+          border: Border.all(
+            color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+            width: 1.0,
           ),
-          SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
-          child,
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
+                color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+              ),
+            ),
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
+            Text(
+              subtitle,
+              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
+                color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+              ),
+            ),
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+            child,
+          ],
+        ),
       ),
     );
   }

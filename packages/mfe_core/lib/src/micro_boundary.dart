@@ -3,8 +3,16 @@ import 'package:mfe_annotations/mfe_annotations.dart';
 import 'micro_scope.dart';
 
 /// A fault-isolating boundary that wraps a MicroFrontend route.
-/// It catches errors that happen in its subtree and displays a fallback UI
-/// without taking down the whole application.
+///
+/// Build errors raised anywhere in the child subtree are trapped by a custom
+/// [StatelessElement] (`_FaultIsolatingElement`) for the synchronous duration
+/// of the subtree build; the global [ErrorWidget.builder] / [FlutterError.onError]
+/// hooks are swapped only inside `performRebuild` and restored in `finally`,
+/// so no persistent global state is mutated and the host shell keeps running.
+/// The boundary also installs a [MicroScopeProvider] for its [scope], supports
+/// an optional [localeOverride], and renders a fallback card with a `Retry`
+/// button that remounts the child subtree. The [scope] is disposed when the
+/// boundary is unmounted (INV-05).
 class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     extends StatefulWidget {
   final MicroScope scope;
@@ -12,6 +20,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   final WidgetBuilder? fallbackBuilder;
   final VoidCallback? onMount;
   final VoidCallback? onUnmount;
+  final Locale? localeOverride;
 
   const MicroBoundary({
     Key? key,
@@ -20,6 +29,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     this.fallbackBuilder,
     this.onMount,
     this.onUnmount,
+    this.localeOverride,
   }) : super(key: key);
 
   @override
@@ -30,6 +40,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     extends State<MicroBoundary<I, R>> {
   bool _hasError = false;
   Object? _error;
+  int _retryGeneration = 0;
 
   @override
   void initState() {
@@ -45,105 +56,180 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   }
 
   void _handleError(Object e, StackTrace s) {
-    if (!mounted) return;
-    setState(() {
-      _hasError = true;
-      _error = e;
+    _hasError = true;
+    _error = e;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_hasError) {
-      if (widget.fallbackBuilder != null) {
-        return widget.fallbackBuilder!(context);
-      }
-      return Directionality(
-        textDirection: TextDirection.ltr,
-        child: Material(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Card(
-                color: Colors.red.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
+  void _retry() {
+    if (!mounted) return;
+    setState(() {
+      _hasError = false;
+      _error = null;
+      _retryGeneration++;
+    });
+  }
+
+  Widget _buildFallback(BuildContext context, Object? error) {
+    if (widget.fallbackBuilder != null) {
+      return widget.fallbackBuilder!(context);
+    }
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Material(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Card(
+              color: Colors.red.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.red,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'MicroFrontend Error',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                         color: Colors.red,
-                        size: 48,
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'MicroFrontend Error',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _error.toString(),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      error.toString(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _retry,
+                      child: const Text('Retry'),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-      );
-    }
-
-    return _ErrorBoundary(onError: _handleError, child: widget.child);
-  }
-}
-
-class _ErrorBoundary extends StatefulWidget {
-  final Widget child;
-  final void Function(Object error, StackTrace stackTrace) onError;
-
-  const _ErrorBoundary({required this.child, required this.onError});
-
-  @override
-  State<_ErrorBoundary> createState() => _ErrorBoundaryState();
-}
-
-class _ErrorBoundaryState extends State<_ErrorBoundary> {
-  late ErrorWidgetBuilder _originalErrorBuilder;
-
-  @override
-  void initState() {
-    super.initState();
-    _originalErrorBuilder = ErrorWidget.builder;
-    ErrorWidget.builder = _customErrorBuilder;
-  }
-
-  @override
-  void dispose() {
-    if (ErrorWidget.builder == _customErrorBuilder) {
-      ErrorWidget.builder = _originalErrorBuilder;
-    }
-    super.dispose();
-  }
-
-  Widget _customErrorBuilder(FlutterErrorDetails details) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        widget.onError(details.exception, details.stack ?? StackTrace.empty);
-      }
-    });
-    return const SizedBox.shrink();
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return widget.child;
+    Widget content;
+    if (_hasError) {
+      content = _buildFallback(context, _error);
+    } else {
+      content = _FaultIsolatingBoundary(
+        key: ValueKey<int>(_retryGeneration),
+        onError: _handleError,
+        fallbackBuilder: _buildFallback,
+        child: MicroScopeProvider(scope: widget.scope, child: widget.child),
+      );
+    }
+
+    if (widget.localeOverride != null) {
+      if (Localizations.maybeLocaleOf(context) != null) {
+        content = Localizations.override(
+          context: context,
+          locale: widget.localeOverride,
+          child: content,
+        );
+      } else {
+        content = Localizations(
+          locale: widget.localeOverride!,
+          delegates: const <LocalizationsDelegate<dynamic>>[
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+          ],
+          child: content,
+        );
+      }
+    }
+
+    return content;
+  }
+}
+
+class _FaultIsolatingBoundary extends StatelessWidget {
+  final Widget child;
+  final void Function(Object error, StackTrace stackTrace) onError;
+  final Widget Function(BuildContext context, Object? error) fallbackBuilder;
+
+  const _FaultIsolatingBoundary({
+    super.key,
+    required this.child,
+    required this.onError,
+    required this.fallbackBuilder,
+  });
+
+  @override
+  StatelessElement createElement() => _FaultIsolatingElement(this);
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class _FaultIsolatingElement extends StatelessElement {
+  _FaultIsolatingElement(_FaultIsolatingBoundary super.widget);
+
+  Object? _caughtError;
+
+  @override
+  _FaultIsolatingBoundary get widget => super.widget as _FaultIsolatingBoundary;
+
+  @override
+  Widget build() {
+    if (_caughtError != null) {
+      return widget.fallbackBuilder(this, _caughtError);
+    }
+    return super.build();
+  }
+
+  @override
+  void performRebuild() {
+    Object? caughtError;
+    StackTrace? caughtStack;
+
+    final previousOnError = FlutterError.onError;
+    final previousErrorBuilder = ErrorWidget.builder;
+
+    FlutterError.onError = (FlutterErrorDetails details) {
+      caughtError ??= details.exception;
+      caughtStack ??= details.stack ?? StackTrace.empty;
+    };
+    ErrorWidget.builder = (FlutterErrorDetails details) {
+      caughtError ??= details.exception;
+      caughtStack ??= details.stack ?? StackTrace.empty;
+      return const SizedBox.shrink();
+    };
+
+    try {
+      super.performRebuild();
+    } catch (error, stackTrace) {
+      caughtError ??= error;
+      caughtStack ??= stackTrace;
+    } finally {
+      FlutterError.onError = previousOnError;
+      ErrorWidget.builder = previousErrorBuilder;
+    }
+
+    if (caughtError != null && _caughtError == null) {
+      _caughtError = caughtError;
+      widget.onError(caughtError!, caughtStack ?? StackTrace.empty);
+      super.performRebuild();
+    }
   }
 }

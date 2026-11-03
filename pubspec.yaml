@@ -11,7 +11,10 @@ workspace:
   - packages/mfe_concurrency
   - packages/mfe_lints
   - contracts/checkout_contract
+  - contracts/catalog_contract
   - features/checkout_mfe
+  - features/catalog_mfe
+  - features/receipt_mfe
 
 dev_dependencies:
   melos: ^8.0.0
@@ -27,8 +30,14 @@ melos:
       run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
       description: "Run code generation watcher across packages that depend on build_runner"
     test:changed:
-      run: melos exec -- "flutter test"
+      run: melos exec --dir-exists="test" -- "flutter test"
       description: "Run flutter tests across packages"
+    lint:invariants:
+      run: dart run packages/mfe_lints/bin/mfe_lint.dart
+      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-05 violations (exit 1 on failure)"
     sandbox:checkout:
       run: melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"
+    sandbox:catalog:
+      run: melos exec --scope="catalog_mfe" -- "flutter run -t lib/catalog_module.sandbox.g.dart"
+      description: "Launch isolated catalog MFE sandbox harness"

@@ -1,0 +1,19 @@
+name: receipt_mfe
+publish_to: "none"
+resolution: "workspace"
+
+environment:
+  sdk: "^3.9.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_core: any
+  mfe_concurrency: any
+  catalog_contract: any
+  checkout_contract: any
+
+dev_dependencies:
+  crypto: any
+  flutter_test:
+    sdk: flutter

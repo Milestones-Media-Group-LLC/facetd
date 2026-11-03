@@ -22,12 +22,28 @@
           "$value": "#9E9E9E",
           "$type": "color"
         },
+        "700": {
+          "$value": "#616161",
+          "$type": "color"
+        },
+        "800": {
+          "$value": "#424242",
+          "$type": "color"
+        },
         "900": {
           "$value": "#212121",
+          "$type": "color"
+        },
+        "950": {
+          "$value": "#121212",
           "$type": "color"
         }
       },
       "blue": {
+        "200": {
+          "$value": "#90CAF9",
+          "$type": "color"
+        },
         "500": {
           "$value": "#2196F3",
           "$type": "color"
@@ -76,6 +92,74 @@
       "full": {
         "$value": "9999px",
         "$type": "dimension"
+      }
+    },
+    "fontSize": {
+      "xs": {
+        "$value": "12px",
+        "$type": "dimension"
+      },
+      "sm": {
+        "$value": "14px",
+        "$type": "dimension"
+      },
+      "md": {
+        "$value": "16px",
+        "$type": "dimension"
+      },
+      "lg": {
+        "$value": "20px",
+        "$type": "dimension"
+      },
+      "xl": {
+        "$value": "28px",
+        "$type": "dimension"
+      }
+    },
+    "fontWeight": {
+      "regular": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "medium": {
+        "$value": 500,
+        "$type": "fontWeight"
+      },
+      "bold": {
+        "$value": 700,
+        "$type": "fontWeight"
+      }
+    },
+    "elevation": {
+      "0": {
+        "$value": 0,
+        "$type": "number"
+      },
+      "1": {
+        "$value": 2,
+        "$type": "number"
+      },
+      "2": {
+        "$value": 6,
+        "$type": "number"
+      },
+      "3": {
+        "$value": 12,
+        "$type": "number"
+      }
+    },
+    "duration": {
+      "100": {
+        "$value": "100ms",
+        "$type": "duration"
+      },
+      "250": {
+        "$value": "250ms",
+        "$type": "duration"
+      },
+      "400": {
+        "$value": "400ms",
+        "$type": "duration"
       }
     }
   },
@@ -138,6 +222,98 @@
       "large": {
         "$value": "{primitive.radius.lg}",
         "$type": "dimension"
+      }
+    },
+    "typography": {
+      "headingLg": {
+        "$value": {
+          "fontSize": "{primitive.fontSize.xl}",
+          "fontWeight": "{primitive.fontWeight.bold}",
+          "lineHeight": 1.2
+        },
+        "$type": "typography"
+      },
+      "headingMd": {
+        "$value": {
+          "fontSize": "{primitive.fontSize.lg}",
+          "fontWeight": "{primitive.fontWeight.medium}",
+          "lineHeight": 1.25
+        },
+        "$type": "typography"
+      },
+      "bodyMd": {
+        "$value": {
+          "fontSize": "{primitive.fontSize.md}",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.5
+        },
+        "$type": "typography"
+      },
+      "caption": {
+        "$value": {
+          "fontSize": "{primitive.fontSize.xs}",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.4
+        },
+        "$type": "typography"
+      }
+    },
+    "elevation": {
+      "none": {
+        "$value": "{primitive.elevation.0}",
+        "$type": "number"
+      },
+      "low": {
+        "$value": "{primitive.elevation.1}",
+        "$type": "number"
+      },
+      "medium": {
+        "$value": "{primitive.elevation.2}",
+        "$type": "number"
+      },
+      "high": {
+        "$value": "{primitive.elevation.3}",
+        "$type": "number"
+      }
+    },
+    "motion": {
+      "fast": {
+        "$value": "{primitive.duration.100}",
+        "$type": "duration"
+      },
+      "normal": {
+        "$value": "{primitive.duration.250}",
+        "$type": "duration"
+      },
+      "slow": {
+        "$value": "{primitive.duration.400}",
+        "$type": "duration"
+      }
+    },
+    "dark": {
+      "surface": {
+        "background": {
+          "$value": "{primitive.color.gray.950}",
+          "$type": "color"
+        },
+        "surface": {
+          "$value": "{primitive.color.gray.900}",
+          "$type": "color"
+        },
+        "primary": {
+          "$value": "{primitive.color.blue.200}",
+          "$type": "color"
+        },
+        "text": {
+          "primary": {
+            "$value": "{primitive.color.white}",
+            "$type": "color"
+          },
+          "secondary": {
+            "$value": "{primitive.color.gray.500}",
+            "$type": "color"
+          }
+        }
       }
     }
   }

@@ -3,6 +3,7 @@ import 'package:source_gen/source_gen.dart';
 import 'src/mfe_module_generator.dart';
 import 'src/mfe_sandbox_generator.dart';
 
+export 'src/mfe_federation_emitter.dart';
 export 'src/mfe_module_generator.dart';
 export 'src/mfe_sandbox_generator.dart';
 

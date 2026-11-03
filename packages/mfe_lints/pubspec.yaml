@@ -5,6 +5,9 @@ resolution: "workspace"
 environment:
   sdk: "^3.9.0"
 
+executables:
+  mfe_lint: mfe_lint
+
 dependencies:
   analyzer: ^8.4.1
 
