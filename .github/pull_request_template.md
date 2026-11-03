@@ -2,6 +2,7 @@
 - **Task ID:** `M__.__`
 - **Closes:** #
 - **Agent ID:** `{user}-{provider}-{model}-{compute}`
+- **Base:** `integration` (work branches) · `main` only for `integration` / `{user}/promote/*` / `{user}/hotfix/*`
 
 ---
 

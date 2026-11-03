@@ -19,12 +19,28 @@ Adapted from the RIVET work-item bus. **GitHub is the source of truth** for what
 - **Type:** `type:epic`, `type:task`.
 - **Area:** `area:core`, `area:codegen`, `area:tokens`, `area:lints`, `area:annotations`, `area:concurrency`, `area:contracts`, `area:features`, `area:host`, `area:ci`.
 
+## Branch model
+
+Adapted from RIVET. `integration` is the default branch and working trunk; `main` is the release branch.
+
+```
+{user}/{type}/{slug}  ──PR──▶  integration  ──PR──▶  main
+{user}/hotfix/{slug}  ──PR──────────────────────▶  main
+```
+
+- `{type}` is one of `feature`, `fix`, `chore`, `refactor`, `docs`, `test`, `perf`, `ci`, `spike`.
+- `integration` accepts only `{user}/{type}/{slug}` PRs. `main` accepts only `integration`, `{user}/promote/{slug}` (a snapshot of integration for a partial promotion) or `{user}/hotfix/{slug}`. Enforced by the required check **Validate PR Promotion Source** (`.github/workflows/pr-policy.yml`).
+- **Never backmerge** `main` into `integration` or a work branch. Rebase instead: `gh pr update-branch <n> --rebase` (or "Update branch → Rebase" in the UI), or locally `git rebase origin/integration && git push --force-with-lease`. Rebases done this way re-trigger the required checks; pushes by a `GITHUB_TOKEN` bot would not, which is why there is no RIVET-style rebaser bot here.
+- Both trunks are protected by repository rulesets: no deletion, no force-push, linear history, PR required with resolved review threads, required status checks must be up to date. `main` merges by rebase or squash only; **squash-merge promotions** (`integration` → `main`) so each promotion is one release commit and later promotions don't replay already-promoted commits. Work PRs into `integration` use rebase-merge. Merged work branches are deleted automatically (`integration` is protected from deletion).
+- **Stacked PRs** (a work branch based on another open work branch) are fine. They skip the policy check until retargeted; after the parent merges, retarget the child to `integration` and rebase it.
+- **After a hotfix lands on `main`**, rebase `integration` work onto it via a `{user}/fix/{slug}` PR that cherry-picks the hotfix into `integration`. `integration` itself is never force-pushed.
+
 ## Agent loop
 
 1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`.
 2. **Claim** by posting a CLAIM handoff and swapping labels (`state:ready` → `state:in-progress`, self-assign). The first accepted CLAIM owns the issue; later claims are ignored.
-3. **Branch** `{user}/{type}/{slug}` (e.g. `jlambright/feature/m13-codegen-check`), implement, and run the issue's verification command plus the standard gate.
-4. **Open a PR** using the template with `Closes #N`, set `state:code-review`, and post a CODE_REVIEW_REQUEST handoff.
+3. **Branch** `{user}/{type}/{slug}` off `integration` (e.g. `jlambright/feature/m13-codegen-check`), implement, and run the issue's verification command plus the standard gate.
+4. **Open a PR into `integration`** using the template with `Closes #N`, set `state:code-review`, and post a CODE_REVIEW_REQUEST handoff.
 5. **On merge**, set `state:done`, then move any issue whose blockers are now all closed to `state:ready`. When every sub-issue of an epic is done and the gate passes, close the epic and update `SAVEPOINT.yaml`.
 6. **If blocked**, set `state:blocked` and post a BLOCKER handoff with the exact analyzer/compiler output.
 
