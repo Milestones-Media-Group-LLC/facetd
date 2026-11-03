@@ -30,7 +30,7 @@ dart run melos run sandbox:catalog    # same for the catalog MFE
 # Single package / single test
 cd packages/mfe_core && flutter test test/mfe_core_test.dart
 cd packages/mfe_core && flutter test --plain-name "MicroBoundary"
-cd packages/mfe_annotations && dart test   # pure-Dart packages (mfe_annotations, mfe_codegen, mfe_lints) use package:test
+cd packages/mfe_annotations && dart test   # pure-Dart packages (mfe_annotations, mfe_codegen, mfe_lints, contracts/*) use package:test
 ```
 
 Codegen for a single package: `cd features/checkout_mfe && dart run build_runner build --delete-conflicting-outputs`. Generated files (`*.mfe.g.dart`, `*.sandbox.g.dart`, `*.tokens.g.dart`) are `build_to: source` and committed — regenerate them after changing annotations, generators, or token JSON; never hand-edit. Regenerate `design_tokens` first when token categories change, then every `features/*_mfe`.

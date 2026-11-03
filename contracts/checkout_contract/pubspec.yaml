@@ -7,3 +7,6 @@ environment:
 
 dependencies:
   mfe_annotations: any
+
+dev_dependencies:
+  test: ^1.25.0
