@@ -1,0 +1,24 @@
+### Work Item
+- **Task ID:** `M__.__`
+- **Closes:** #
+- **Agent ID:** `{user}-{provider}-{model}-{compute}`
+
+---
+
+### Invariant Checklist
+- [ ] **INV-01** No `features/*_mfe` imports another feature MFE; cross-MFE traffic goes through `contracts/*` over `MicroContractBus`.
+- [ ] **INV-02** `mfe_annotations` and `contracts/*` stay pure Dart (no `flutter` / `dart:ui`).
+- [ ] **INV-03** Intents, results, `MicroResolution` and generated tokens are `sealed`; contract leaves are `final`.
+- [ ] **INV-04** No `Color(0x...)` / `Colors.*` in feature MFEs, their tests or sandboxes.
+- [ ] **INV-05** Every mounted MFE route is wrapped in `MicroBoundary`; child scopes dispose on pop.
+- [ ] Generated files (`*.mfe.g.dart`, `*.sandbox.g.dart`, `*.tokens.g.dart`) regenerated, never hand-edited.
+- [ ] `SAVEPOINT.yaml` mirror updated if a milestone changed state.
+
+---
+
+### Verification Output
+```bash
+# dart analyze --fatal-infos
+# dart run melos run test:changed
+# dart run melos run lint:invariants
+```
