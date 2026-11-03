@@ -1,0 +1,51 @@
+name: "PR Branch Promotion Policy"
+
+# Branch model (docs/agent-workflow.md):
+#   {user}/{type}/{slug}  --PR-->  integration  --PR-->  main
+#   {user}/hotfix/{slug}  --PR-->  main  (then rebase integration work onto main)
+# Backmerges into integration are forbidden; rebase instead.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches: [main, integration]
+
+permissions:
+  contents: read
+
+jobs:
+  enforce-branch-policy:
+    name: "Validate PR Promotion Source"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Evaluate PR target and source branch"
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const base = pr.base.ref;
+            const head = pr.head.ref;
+            const sameRepo = pr.head.repo?.full_name === pr.base.repo.full_name;
+            const hotfix = /^[a-zA-Z0-9._-]+\/hotfix\/[a-zA-Z0-9._-]+$/;
+            const promote = /^[a-zA-Z0-9._-]+\/promote\/[a-zA-Z0-9._-]+$/;
+            const work = /^[a-zA-Z0-9._-]+\/(feature|fix|chore|refactor|docs|test|perf|ci|spike)\/[a-zA-Z0-9._-]+$/;
+
+            if (base === 'main') {
+              if (!sameRepo || !(head === 'integration' || hotfix.test(head) || promote.test(head))) {
+                core.setFailed(`main accepts only same-repository 'integration', '{user}/promote/{slug}' or '{user}/hotfix/{slug}'; got '${head}'.`);
+                return;
+              }
+            } else if (base === 'integration') {
+              if (head === 'main' || head === 'master') {
+                core.setFailed("Backmerges from main into integration are forbidden; rebase integration work onto main instead.");
+                return;
+              }
+              if (!work.test(head)) {
+                core.setFailed(`integration accepts only '{user}/{type}/{slug}' branches (type: feature|fix|chore|refactor|docs|test|perf|ci|spike); got '${head}'.`);
+                return;
+              }
+            } else {
+              core.setFailed(`Unexpected target branch '${base}'.`);
+              return;
+            }
+            core.info(`OK: '${head}' -> '${base}'`);
