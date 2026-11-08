@@ -92,6 +92,7 @@ class MfeFederationEmitter {
     required String mfeId,
     required List<MfeRouteSpec> routes,
     required bool hasOnRegisterHook,
+    Map<String, String> requires = const {},
   }) {
     final buffer = StringBuffer();
     final federationClassName = '\$${className}Federation';
@@ -104,6 +105,13 @@ class MfeFederationEmitter {
     buffer.writeln('  $federationClassName(this.scope);');
     buffer.writeln();
     buffer.writeln("  static const String mfeId = '$mfeId';");
+    final requiresEntries = requires.entries
+        .map((e) => "'${e.key}': '${e.value}'")
+        .join(', ');
+    buffer.writeln(
+      '  static const Map<String, String> contractRequirements = '
+      '{$requiresEntries};',
+    );
     final routeList = routes.map((r) => "'${r.path}'").join(', ');
     buffer.writeln('  static const List<String> routePatterns = [$routeList];');
     final transitionList = routes

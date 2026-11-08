@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:pub_semver/pub_semver.dart';
 
 import 'micro_contract_bus.dart';
 import 'micro_scope.dart';
@@ -85,6 +86,16 @@ class MfeManifest {
   /// Lets [MicroFederationRegistry.dispatch] lazily load the owning MFE.
   final Set<Type> intents;
 
+  /// Contract name → semver constraint known up front (before loading), e.g.
+  /// `{'checkout': '^1.0.0'}`. Checked by [MicroFederationRegistry] before
+  /// [loadLibrary], so an incompatible MFE is never downloaded or mounted.
+  final Map<String, String> requires;
+
+  /// Requirements only readable once the deferred library is loaded, usually
+  /// the generated `$<Class>Federation.contractRequirements`. Checked after
+  /// [loadLibrary] and before [builder].
+  final Map<String, String> Function()? loadedRequires;
+
   const MfeManifest({
     required this.id,
     required this.routePrefixes,
@@ -92,6 +103,8 @@ class MfeManifest {
     required this.builder,
     this.guards = const [],
     this.intents = const {},
+    this.requires = const {},
+    this.loadedRequires,
   });
 
   /// Whether [routeName] (path only, query ignored) belongs to this MFE.
@@ -119,6 +132,32 @@ class UnknownMfeException implements Exception {
       'UnknownMfeException: no MfeManifest registered for "$mfeId".';
 }
 
+/// Thrown when an MFE's contract requirements are not satisfied by the
+/// registry's [MicroFederationRegistry.providedContracts].
+class MfeIncompatibleContractException implements Exception {
+  final String mfeId;
+
+  /// Contract name, e.g. `checkout`.
+  final String contract;
+
+  /// The unsatisfied semver constraint, e.g. `^2.0.0`.
+  final String requiredVersion;
+
+  /// The version the host provides, or `null` when it provides none.
+  final String? providedVersion;
+
+  const MfeIncompatibleContractException(
+    this.mfeId,
+    this.contract,
+    this.requiredVersion,
+    this.providedVersion,
+  );
+
+  @override
+  String toString() =>
+      'MfeIncompatibleContractException: "$mfeId" requires "$contract" $requiredVersion, but ${providedVersion ?? "none"} is provided.';
+}
+
 /// Host-side registry that lazily loads deferred MFE bundles, initializes each
 /// federation on the shared [MicroContractBus] exactly once, evaluates
 /// [MicroRouteGuard]s and exposes a single [onGenerateRoute] for the host
@@ -139,6 +178,11 @@ class MicroFederationRegistry {
   final Widget Function(BuildContext context, RouteSettings settings)?
   notFoundBuilder;
 
+  /// Contract name → version linked into the host (e.g. `checkoutContractVersion`).
+  /// Every manifest's `requires` must be satisfied by these before its MFE
+  /// is loaded.
+  final Map<String, String> providedContracts;
+
   final Map<String, MfeManifest> _manifests = <String, MfeManifest>{};
   final Map<String, MicroAppModule> _modules = <String, MicroAppModule>{};
   final Map<String, MicroScope> _moduleScopes = <String, MicroScope>{};
@@ -156,6 +200,7 @@ class MicroFederationRegistry {
     MicroScope? rootScope,
     this.loadingBuilder,
     this.notFoundBuilder,
+    this.providedContracts = const {},
     bool installLazyHandlerResolver = true,
   }) : rootScope = rootScope ?? DefaultMicroScope(bus: bus) {
     if (installLazyHandlerResolver) {
@@ -213,6 +258,22 @@ class MicroFederationRegistry {
   /// The loaded federation for [mfeId], or `null` if not loaded yet.
   MicroAppModule? moduleFor(String mfeId) => _modules[mfeId];
 
+  void _validateContracts(String mfeId, Map<String, String> requires) {
+    for (final entry in requires.entries) {
+      final contract = entry.key;
+      final constraint = VersionConstraint.parse(entry.value);
+      final provided = providedContracts[contract];
+      if (provided == null || !constraint.allows(Version.parse(provided))) {
+        throw MfeIncompatibleContractException(
+          mfeId,
+          contract,
+          entry.value,
+          provided,
+        );
+      }
+    }
+  }
+
   /// Loads the deferred library for [mfeId] (if needed), constructs the
   /// federation inside a child scope and calls `registerOnBus` exactly once.
   /// Concurrent callers share the same in-flight future.
@@ -229,6 +290,12 @@ class MicroFederationRegistry {
       return Future<MicroAppModule>.error(UnknownMfeException(mfeId));
     }
 
+    try {
+      _validateContracts(manifest.id, manifest.requires);
+    } on MfeIncompatibleContractException catch (e) {
+      return Future<MicroAppModule>.error(e);
+    }
+
     final future = _load(manifest);
     _pendingLoads[mfeId] = future;
     return future.whenComplete(() => _pendingLoads.remove(mfeId));
@@ -237,6 +304,10 @@ class MicroFederationRegistry {
   Future<MicroAppModule> _load(MfeManifest manifest) async {
     await manifest.loadLibrary();
     _ensureNotDisposed();
+    final loadedRequires = manifest.loadedRequires;
+    if (loadedRequires != null) {
+      _validateContracts(manifest.id, loadedRequires());
+    }
     final scope = rootScope.createChildScope();
     final module = manifest.builder(scope);
     module.registerOnBus(bus);
@@ -281,6 +352,15 @@ class MicroFederationRegistry {
     if (name == null) return null;
     final manifest = manifestForRoute(name);
     if (manifest == null) return null;
+
+    try {
+      _validateContracts(manifest.id, manifest.requires);
+    } on MfeIncompatibleContractException catch (e) {
+      return MaterialPageRoute<dynamic>(
+        settings: settings,
+        builder: (context) => _IncompatibleMfePage(error: e),
+      );
+    }
 
     final syncDecision = _evaluateGuardsSync(manifest, settings);
     if (syncDecision is _GuardRejected) {
@@ -428,6 +508,10 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
     return FutureBuilder<_DeferredOutcome>(
       future: _outcome,
       builder: (context, snapshot) {
+        final error = snapshot.error;
+        if (error is MfeIncompatibleContractException) {
+          return _IncompatibleMfePage(error: error);
+        }
         if (snapshot.hasError) {
           return _DefaultMessagePage(
             icon: Icons.error_outline,
@@ -465,6 +549,19 @@ final class _DeferredReady extends _DeferredOutcome {
 final class _DeferredRejected extends _DeferredOutcome {
   final MicroRouteGuard guard;
   const _DeferredRejected(this.guard);
+}
+
+class _IncompatibleMfePage extends StatelessWidget {
+  final MfeIncompatibleContractException error;
+
+  const _IncompatibleMfePage({required this.error});
+
+  @override
+  Widget build(BuildContext context) => _DefaultMessagePage(
+    icon: Icons.warning_amber_rounded,
+    title: 'Incompatible MicroFrontend',
+    message: error.toString(),
+  );
 }
 
 class _DefaultMessagePage extends StatelessWidget {

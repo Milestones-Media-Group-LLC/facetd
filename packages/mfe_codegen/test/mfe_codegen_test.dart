@@ -120,6 +120,31 @@ void main() {
       expect(source, contains('No `static void onRegister(MicroContractBus bus)` hook declared on Plain.'));
     });
 
+    test('emits contractRequirements from MicroFrontend.requires', () {
+      final source = emitter.emit(
+        className: 'CatalogModule',
+        mfeId: 'catalog',
+        routes: const [listRoute],
+        hasOnRegisterHook: false,
+        requires: const {'checkout': '^1.0.0', 'pricing': '>=2.1.0 <4.0.0'},
+      );
+      expect(
+        source,
+        contains(
+          'static const Map<String, String> contractRequirements = '
+          "{'checkout': '^1.0.0', 'pricing': '>=2.1.0 <4.0.0'};",
+        ),
+      );
+
+      final plain = emitter.emit(
+        className: 'Plain',
+        mfeId: 'plain',
+        routes: const [listRoute],
+        hasOnRegisterHook: false,
+      );
+      expect(plain, contains('static const Map<String, String> contractRequirements = {};'));
+    });
+
     test('wraps every mounted route in MicroBoundary with a per-route child scope', () {
       final source = emitAll();
       final boundaries = 'MicroBoundary('.allMatches(source).length;

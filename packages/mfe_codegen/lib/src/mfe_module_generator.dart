@@ -31,6 +31,18 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
     final className = element.name ?? '';
     final mfeId = annotation.read('id').stringValue;
 
+    final requiresMap = <String, String>{};
+    final requiresReader = annotation.read('requires');
+    if (requiresReader.isMap) {
+      for (final entry in requiresReader.mapValue.entries) {
+        final key = entry.key?.toStringValue();
+        final value = entry.value?.toStringValue();
+        if (key != null && value != null) {
+          requiresMap[key] = value;
+        }
+      }
+    }
+
     final routeChecker = const TypeChecker.any([
       TypeChecker.fromUrl('package:mfe_annotations/src/annotations.dart#MicroRoute'),
       TypeChecker.fromUrl('package:mfe_annotations/mfe_annotations.dart#MicroRoute'),
@@ -152,6 +164,7 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
       mfeId: mfeId,
       routes: routes,
       hasOnRegisterHook: hasOnRegisterHook,
+      requires: requiresMap,
     );
   }
 

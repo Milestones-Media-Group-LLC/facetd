@@ -722,6 +722,136 @@ void main() {
       plainBus.dispose();
     });
 
+    group('contract requirements', () {
+      late MicroFederationRegistry versioned;
+
+      MfeManifest requiring({
+        Map<String, String> requires = const {},
+        Map<String, String> Function()? loadedRequires,
+      }) => MfeManifest(
+        id: 'fake',
+        routePrefixes: const ['/fake'],
+        loadLibrary: () async {
+          loadCalls++;
+          await Future<void>.value();
+        },
+        builder: (scope) => built = _FakeFederation(scope),
+        requires: requires,
+        loadedRequires: loadedRequires,
+      );
+
+      setUp(() {
+        versioned = MicroFederationRegistry(
+          bus: MicroContractBus(),
+          providedContracts: const {'checkout': '1.2.0'},
+          installLazyHandlerResolver: false,
+        );
+      });
+
+      tearDown(() async {
+        final versionedBus = versioned.bus;
+        await versioned.dispose();
+        versionedBus.dispose();
+      });
+
+      test('satisfied requirements load normally', () async {
+        versioned.registerManifest(
+          requiring(
+            requires: const {'checkout': '^1.0.0'},
+            loadedRequires: () => const {'checkout': '>=1.2.0 <2.0.0'},
+          ),
+        );
+
+        await versioned.ensureLoaded('fake');
+        expect(versioned.isLoaded('fake'), isTrue);
+      });
+
+      test('unsatisfied manifest requirements are refused before loading', () async {
+        versioned.registerManifest(
+          requiring(requires: const {'checkout': '^2.0.0'}),
+        );
+
+        await expectLater(
+          versioned.ensureLoaded('fake'),
+          throwsA(
+            isA<MfeIncompatibleContractException>()
+                .having((e) => e.contract, 'contract', 'checkout')
+                .having((e) => e.requiredVersion, 'requiredVersion', '^2.0.0')
+                .having((e) => e.providedVersion, 'providedVersion', '1.2.0'),
+          ),
+        );
+        expect(loadCalls, 0);
+        expect(built, isNull);
+        expect(versioned.isLoaded('fake'), isFalse);
+      });
+
+      test('missing contracts are refused', () async {
+        versioned.registerManifest(
+          requiring(requires: const {'catalog': '^1.0.0'}),
+        );
+
+        await expectLater(
+          versioned.ensureLoaded('fake'),
+          throwsA(
+            isA<MfeIncompatibleContractException>().having(
+              (e) => e.toString(),
+              'message',
+              contains('but none is provided'),
+            ),
+          ),
+        );
+      });
+
+      test('generated requirements are checked after loadLibrary, before builder', () async {
+        versioned.registerManifest(
+          requiring(loadedRequires: () => const {'checkout': '^1.3.0'}),
+        );
+
+        await expectLater(
+          versioned.ensureLoaded('fake'),
+          throwsA(isA<MfeIncompatibleContractException>()),
+        );
+        expect(loadCalls, 1);
+        expect(built, isNull);
+        expect(versioned.isLoaded('fake'), isFalse);
+      });
+
+      testWidgets('onGenerateRoute renders the incompatibility page', (tester) async {
+        versioned.registerManifest(
+          requiring(requires: const {'checkout': '^2.0.0'}),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: versioned.onGenerateRoute,
+            initialRoute: '/fake/1',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+        expect(find.textContaining('requires "checkout" ^2.0.0'), findsOneWidget);
+        expect(loadCalls, 0);
+      });
+
+      testWidgets('a generated requirement failing on deferred load renders the incompatibility page', (tester) async {
+        versioned.registerManifest(
+          requiring(loadedRequires: () => const {'checkout': '^1.3.0'}),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: versioned.onGenerateRoute,
+            initialRoute: '/fake/1',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+        expect(built, isNull);
+      });
+    });
+
     test('onGenerateRoute returns null for routes no manifest claims', () {
       registry.registerManifest(manifest());
       expect(registry.onGenerateRoute(const RouteSettings(name: '/nope')), isNull);

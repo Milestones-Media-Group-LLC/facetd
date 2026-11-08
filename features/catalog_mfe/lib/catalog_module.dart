@@ -90,7 +90,7 @@ class CatalogRepository {
 /// Catalog MFE: browses products and hands purchases over to the checkout MFE
 /// exclusively through `checkout_contract` intents on the [MicroContractBus]
 /// (INV-01) while styling everything via `context.tokens` (INV-04).
-@MicroFrontend('catalog')
+@MicroFrontend('catalog', requires: {'checkout': '^1.0.0'})
 class CatalogModule {
   /// Registers the catalog's own contract handlers.
   static void onRegister(MicroContractBus bus) {

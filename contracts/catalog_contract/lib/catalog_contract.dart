@@ -1,8 +1,12 @@
 /// Pure Dart contract shared by the catalog MFE, the headless receipt MFE and
 /// the host shell (INV-02: no Flutter / dart:ui; INV-03: sealed hierarchies).
+@MicroContract('catalog', version: '1.0.0')
 library catalog_contract;
 
 import 'package:mfe_annotations/mfe_annotations.dart';
+
+/// Version of this contract; must match `@MicroContract` (checked by INV-06).
+const String catalogContractVersion = '1.0.0';
 
 // --- Routes ---
 

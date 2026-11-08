@@ -1,0 +1,30 @@
+{
+  "name": "checkout",
+  "version": "1.0.0",
+  "sealedRoots": {
+    "CheckoutIntent": [
+      "OneClickBuyIntent",
+      "StartCheckoutIntent"
+    ],
+    "CheckoutResult": [
+      "CartModifiedResult"
+    ]
+  },
+  "leaves": {
+    "CartModifiedResult": [
+      "{required String cartId}"
+    ],
+    "OneClickBuyIntent": [
+      "{required String productId}"
+    ],
+    "PaymentAuthorized": [
+      "{required String transactionId}"
+    ],
+    "StartCheckoutIntent": [
+      "{required String cartId}"
+    ]
+  },
+  "routes": {
+    "CheckoutRoutes.prefix": "/checkout"
+  }
+}
