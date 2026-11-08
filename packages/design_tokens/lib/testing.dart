@@ -59,17 +59,11 @@ Directory _testFontsDir() {
   }
 }
 
-/// The host-equivalent theme for [tokens]: Material defaults derive from the
-/// token palette, as in `ShowcaseHostApp`.
-ThemeData tokenTheme(MfeDesignTokens tokens, {required bool dark}) => ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: tokens.resolveSurface(tokens.surfacePrimary),
-    brightness: dark ? Brightness.dark : Brightness.light,
-    surface: tokens.resolveSurface(tokens.surfaceSurface),
-  ),
-  scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
-  extensions: [tokens],
-);
+/// The host-equivalent theme for [tokens]: `tokens.toThemeData()` (MD3
+/// ColorScheme, type scale and the token extension). [dark] is implied by
+/// the tokens and kept for call-site readability.
+ThemeData tokenTheme(MfeDesignTokens tokens, {required bool dark}) =>
+    tokens.toThemeData(fontFamily: 'Roboto');
 
 /// Baseline and dark palettes, named for golden file names.
 final List<(String, MfeDesignTokens, bool)> goldenThemes = [
