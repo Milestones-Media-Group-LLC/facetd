@@ -33,7 +33,9 @@ void main() {
 
 /// Builds the host's [MicroFederationRegistry]: every UI MFE is described by
 /// an [MfeManifest] whose code stays behind `deferred as` until the first
-/// matching route (or owned intent) is hit.
+/// matching route (or owned intent) is hit. Also installs bus tracing and
+/// fault reporting; the [InMemoryTelemetrySink] and [InMemoryFaultReporter]
+/// are available from `registry.rootScope`.
 MicroFederationRegistry buildHostRegistry(
   MicroContractBus bus, {
   List<MicroRouteGuard> catalogGuards = const [],
@@ -45,6 +47,22 @@ MicroFederationRegistry buildHostRegistry(
       'checkout': checkoutContractVersion,
       'catalog': catalogContractVersion,
     },
+  );
+
+  // Observability: every dispatch becomes a trace span (in-memory for the
+  // dashboard, Timeline/postEvent for DevTools) and every MicroBoundary fault
+  // is reported to the root-scope reporter that all route scopes inherit.
+  final traceSink = InMemoryTelemetrySink();
+  final faultReporter = InMemoryFaultReporter();
+  registry.rootScope
+    ..registerSingleton<InMemoryTelemetrySink>(traceSink)
+    ..registerSingleton<InMemoryFaultReporter>(faultReporter)
+    ..registerSingleton<MicroFaultReporter>(faultReporter);
+  bus.addInterceptor(
+    MicroTraceInterceptor(
+      sinks: [traceSink, const DeveloperTimelineSink()],
+      ownerOf: registry.ownerOfIntent,
+    ),
   );
 
   registry.registerManifest(
@@ -284,44 +302,35 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
   }
 }
 
-/// Bus interceptor that mirrors intent and event traffic into the dashboard's
-/// telemetry log.
-class _TelemetryInterceptor extends MicroBusInterceptor {
-  final void Function(String message) log;
+/// One-line log text for a fired [event].
+String describeEvent(MicroEvent event) => switch (event) {
+  PaymentAuthorized(:final transactionId) => 'PaymentAuthorized: $transactionId',
+  CartUpdatedEvent(:final cartId, :final itemCount) =>
+    'CartUpdated: $cartId ($itemCount item)',
+  ReceiptGeneratedEvent(:final transactionId, :final sha256Digest) =>
+    'ReceiptGenerated: $transactionId sha256=${sha256Digest.substring(0, 12)}…',
+  _ => 'Event: ${event.runtimeType}',
+};
 
-  const _TelemetryInterceptor(this.log);
-
-  @override
-  void onIntentDispatch(MicroIntent intent) {
-    log('→ ${intent.runtimeType} dispatched');
-  }
-
-  @override
-  void onIntentResolved(
-    MicroIntent intent,
-    MicroResolution<MicroResult> resolution,
-    Duration elapsed,
-  ) {
-    final outcome = switch (resolution) {
-      MicroCompleted<MicroResult>(:final result) => 'completed → ${result.runtimeType}',
-      MicroCancelled<MicroResult>(:final reason) => 'cancelled (${reason ?? 'no reason'})',
-      MicroFaulted<MicroResult>(:final error) => 'faulted: $error',
-    };
-    log('← ${intent.runtimeType} $outcome in ${elapsed.inMilliseconds}ms');
-  }
-
-  @override
-  void onEventFired(MicroEvent event) {
-    final detail = switch (event) {
-      PaymentAuthorized(:final transactionId) => 'PaymentAuthorized: $transactionId',
-      CartUpdatedEvent(:final cartId, :final itemCount) => 'CartUpdated: $cartId ($itemCount item)',
-      ReceiptGeneratedEvent(:final transactionId, :final sha256Digest) =>
-        'ReceiptGenerated: $transactionId sha256=${sha256Digest.substring(0, 12)}…',
-      _ => 'Event: ${event.runtimeType}',
-    };
-    log('⚡ $detail');
-  }
+/// One-line log text for a dispatch [span].
+String describeSpan(MicroTraceSpan span) {
+  final outcome = switch (span.outcome) {
+    MicroSpanOutcome.completed => 'completed → ${span.resultType}',
+    MicroSpanOutcome.cancelled => 'cancelled (${span.detail ?? 'no reason'})',
+    MicroSpanOutcome.faulted => 'faulted: ${span.detail}',
+    MicroSpanOutcome.timedOut => 'timed out',
+  };
+  final owner = span.ownerMfe == null ? '' : ' @${span.ownerMfe}';
+  return '⇄ ${span.intentType} dispatched → $outcome in '
+      '${span.duration.inMilliseconds}ms$owner';
 }
+
+/// Formats a latency for the dashboard (`—` when there is no data yet).
+String formatLatency(Duration? latency) => latency == null
+    ? '—'
+    : latency.inMilliseconds >= 1
+    ? '${latency.inMilliseconds}ms'
+    : '${latency.inMicroseconds}µs';
 
 /// Verification status of a receipt shown in the dashboard feed.
 enum ReceiptVerification { verifying, verified, mismatch, unreadable }
@@ -364,8 +373,11 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   bool _isProcessingConcurrency = false;
   String _concurrencyResult = '';
   late final AnimationController _animController;
-  late final BusSubscription _interceptorSubscription;
+  StreamSubscription<MicroEvent>? _eventSubscription;
   StreamSubscription<ReceiptGeneratedEvent>? _receiptSubscription;
+  InMemoryTelemetrySink? _traceSink;
+  InMemoryFaultReporter? _faultReporter;
+  MicroTraceSpan? _lastLoggedSpan;
 
   @override
   void initState() {
@@ -375,19 +387,44 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       duration: const Duration(seconds: 2),
     )..repeat();
 
-    _interceptorSubscription =
-        widget.bus.addInterceptor(_TelemetryInterceptor(_log));
+    final rootScope = widget.registry.rootScope;
+    _traceSink = rootScope.maybeGet<InMemoryTelemetrySink>()
+      ?..addListener(_onTrace);
+    _faultReporter = rootScope.maybeGet<InMemoryFaultReporter>()
+      ?..addListener(_onFault);
+    _eventSubscription = widget.bus.on<MicroEvent>().listen(
+      (event) => _log('⚡ ${describeEvent(event)}'),
+    );
     _receiptSubscription =
         widget.bus.on<ReceiptGeneratedEvent>().listen(_onReceiptGenerated);
   }
 
   @override
   void dispose() {
-    _interceptorSubscription.cancel();
+    _traceSink?.removeListener(_onTrace);
+    _faultReporter?.removeListener(_onFault);
+    _eventSubscription?.cancel();
     _receiptSubscription?.cancel();
     _animController.dispose();
     _cartIdController.dispose();
     super.dispose();
+  }
+
+  /// Logs the newest span (the sink also notifies for events, which the
+  /// bus listener logs with their payload).
+  void _onTrace() {
+    final spans = _traceSink!.spans;
+    final latest = spans.isEmpty ? null : spans.last;
+    if (latest == null || identical(latest, _lastLoggedSpan)) {
+      if (mounted) setState(() {});
+      return;
+    }
+    _lastLoggedSpan = latest;
+    _log(describeSpan(latest));
+  }
+
+  void _onFault() {
+    if (mounted) setState(() {});
   }
 
   void _log(String message) {
@@ -789,7 +826,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Live Contract Bus Telemetry',
-              subtitle: 'MicroBusInterceptor stream: intents, resolutions, timings and events',
+              subtitle: 'MicroTraceInterceptor spans, dispatch latency, events and MicroBoundary fault reports',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -813,6 +850,10 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       ),
                     ],
                   ),
+                  _buildLatencyRow(context),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
+                  _buildFaultFeed(context),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                   Container(
                     height: 140,
                     padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
@@ -857,6 +898,76 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLatencyRow(BuildContext context) {
+    final tokens = context.tokens;
+    final sink = _traceSink;
+    final style = tokens.resolveTypography(tokens.typographyCaption).copyWith(
+      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+    );
+    if (sink == null) {
+      return Text('Tracing disabled', style: style);
+    }
+    final outcomes = sink.outcomeCounts;
+    return Wrap(
+      spacing: tokens.resolveSpacing(tokens.spacingMd),
+      runSpacing: tokens.resolveSpacing(tokens.spacingSm),
+      children: [
+        Text('Dispatch latency p50 ${formatLatency(sink.p50)}', style: style),
+        Text('p95 ${formatLatency(sink.p95)}', style: style),
+        Text('Spans ${sink.spans.length}', style: style),
+        Text(
+          'completed ${outcomes[MicroSpanOutcome.completed]} · '
+          'cancelled ${outcomes[MicroSpanOutcome.cancelled]} · '
+          'faulted ${outcomes[MicroSpanOutcome.faulted]} · '
+          'timed out ${outcomes[MicroSpanOutcome.timedOut]}',
+          style: style,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFaultFeed(BuildContext context) {
+    final tokens = context.tokens;
+    final reports = _faultReporter?.reports ?? const <MicroFaultReport>[];
+    final captionStyle = tokens.resolveTypography(tokens.typographyCaption).copyWith(
+      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Fault Reports (${reports.length})',
+          style: captionStyle.copyWith(fontWeight: FontWeight.bold),
+        ),
+        if (reports.isEmpty)
+          Text('No MicroBoundary faults reported.', style: captionStyle)
+        else
+          for (final report in reports.reversed.take(5))
+            Row(
+              children: [
+                Icon(
+                  Icons.report_gmailerrorred_outlined,
+                  size: 16,
+                  color: tokens.resolveSurface(tokens.surfacePrimary),
+                ),
+                SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
+                Expanded(
+                  child: Text(
+                    '${report.mfeId ?? '?'} · ${report.route ?? report.location ?? '?'} · '
+                    'retry ${report.retryCount} · ${report.error}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
+                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+      ],
     );
   }
 

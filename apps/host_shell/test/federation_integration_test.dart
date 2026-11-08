@@ -123,8 +123,7 @@ void main() {
 
     testWidgets('A transient checkout fault is reported once per mount with mfeId, route and retryCount', (tester) async {
       registry = buildHostRegistry(bus);
-      final reporter = InMemoryFaultReporter();
-      registry.rootScope.registerSingleton<MicroFaultReporter>(reporter);
+      final reporter = registry.rootScope.get<InMemoryFaultReporter>();
 
       await tester.pumpWidget(ShowcaseHostApp(registry: registry));
       await tester.pump(const Duration(milliseconds: 200));
@@ -146,6 +145,50 @@ void main() {
       await settle(tester);
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(reporter.reports, hasLength(1), reason: 'the retried build succeeded');
+    });
+
+    testWidgets('Dashboard shows traced dispatch latency and the MicroBoundary fault feed', (tester) async {
+      registry = buildHostRegistry(bus);
+      final traces = registry.rootScope.get<InMemoryTelemetrySink>();
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final latency = find.textContaining('Dispatch latency p50');
+      await tester.ensureVisible(latency);
+      expect(find.text('Dispatch latency p50 —'), findsOneWidget);
+      expect(find.text('Fault Reports (0)'), findsOneWidget);
+
+      final dispatchBtn = find.text('Dispatch Checkout Intent');
+      await tester.ensureVisible(dispatchBtn);
+      await tester.tap(dispatchBtn);
+      await settle(tester);
+
+      expect(traces.spans.single.ownerMfe, 'checkout');
+      expect(traces.spans.single.outcome, MicroSpanOutcome.completed);
+      await tester.ensureVisible(latency);
+      expect(find.text('Dispatch latency p50 —'), findsNothing);
+      expect(latency, findsOneWidget);
+      expect(find.textContaining('Spans 1'), findsOneWidget);
+      expect(find.textContaining('completed 1 · cancelled 0 · faulted 0 · timed out 0'), findsOneWidget);
+      expect(find.textContaining('@checkout'), findsOneWidget);
+
+      // Fault inside the checkout MFE, then back to the dashboard.
+      final faultBtn = find.text('Simulate Transient Fault');
+      await tester.ensureVisible(faultBtn);
+      await tester.tap(faultBtn);
+      await settle(tester);
+      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      Navigator.of(tester.element(find.text('MicroFrontend Error'))).pop();
+      await settle(tester);
+
+      final feed = find.text('Fault Reports (1)');
+      await tester.ensureVisible(feed);
+      expect(feed, findsOneWidget);
+      expect(
+        find.textContaining('checkout · /checkout/:cartId · retry 0 · Bad state: Simulated Checkout MFE Subtree Fault'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Route guard blocks navigation into the checkout MFE without loading it', (tester) async {
