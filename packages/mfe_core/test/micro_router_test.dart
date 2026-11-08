@@ -142,7 +142,7 @@ void main() {
       if (location.path != '/') return const Text('host-not-found');
       return Scaffold(
         body: TextButton(
-          onPressed: () => MicroNavigation.push<String>(context, '/shop/1'),
+          onPressed: () => MicroNavigation.of(context).push<String>('/shop/1'),
           child: const Text('Home'),
         ),
       );
@@ -296,7 +296,7 @@ void main() {
             onGenerateRoute: registry.onGenerateRoute,
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () => MicroNavigation.push<void>(context, '/shop/3'),
+                onPressed: () => MicroNavigation.of(context).push<void>('/shop/3'),
                 child: const Text('go'),
               ),
             ),
