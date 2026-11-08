@@ -32,7 +32,8 @@ abstract class MicroRouteGuard {
     return _DefaultMessagePage(
       icon: Icons.lock_outline,
       title: 'Route blocked',
-      message: 'Navigation to "${settings.name}" was rejected by a route guard.',
+      message:
+          'Navigation to "${settings.name}" was rejected by a route guard.',
     );
   }
 }
@@ -225,7 +226,9 @@ class MicroFederationRegistry {
   void registerManifest(MfeManifest manifest) {
     _ensureNotDisposed();
     if (_manifests.containsKey(manifest.id)) {
-      throw StateError('An MfeManifest with id "${manifest.id}" already exists.');
+      throw StateError(
+        'An MfeManifest with id "${manifest.id}" already exists.',
+      );
     }
     _manifests[manifest.id] = manifest;
   }
@@ -328,10 +331,10 @@ class MicroFederationRegistry {
   /// Dispatches [intent] over the bus, first lazily loading the MFE whose
   /// manifest declares a handler for [I] (if any and not yet loaded). Works
   /// even when the registry was created with `installLazyHandlerResolver: false`.
-  Future<MicroResolution<R>> dispatch<I extends MicroIntent, R extends MicroResult>(
-    I intent, {
-    Duration? timeout,
-  }) async {
+  Future<MicroResolution<R>> dispatch<
+    I extends MicroIntent,
+    R extends MicroResult
+  >(I intent, {Duration? timeout}) async {
     if (!bus.hasHandler<I>()) {
       await resolveIntentOwner(I);
     }
@@ -380,7 +383,7 @@ class MicroFederationRegistry {
           settings: settings,
           builder: (context) =>
               module.handleRoute(name, context) ??
-              _buildNotFound(context, settings),
+              buildNotFound(context, settings),
         );
       }
     }
@@ -388,6 +391,63 @@ class MicroFederationRegistry {
     return MaterialPageRoute<dynamic>(
       settings: settings,
       builder: (context) => _DeferredMfeRoute(
+        registry: this,
+        manifest: manifest,
+        settings: settings,
+      ),
+    );
+  }
+
+  /// Page-API counterpart of [onGenerateRoute] used by `MicroRouterDelegate`:
+  /// returns `null` when no manifest claims [settings], otherwise a [Page]
+  /// that renders the incompatibility page, a synchronous guard rejection,
+  /// the already-loaded MFE route, or a deferred route that awaits guards and
+  /// the bundle (showing [loadingBuilder] meanwhile).
+  ///
+  /// The page type for a given [key] must stay stable while the page is on
+  /// the stack, so callers should build each page once and reuse it.
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final name = settings.name;
+    if (name == null) return null;
+    final manifest = manifestForRoute(name);
+    if (manifest == null) return null;
+
+    MaterialPage<Object?> page(WidgetBuilder builder) => MaterialPage<Object?>(
+      key: key,
+      name: name,
+      arguments: settings.arguments,
+      restorationId: restorationId,
+      child: Builder(builder: builder),
+    );
+
+    try {
+      _validateContracts(manifest.id, manifest.requires);
+    } on MfeIncompatibleContractException catch (e) {
+      return page((context) => _IncompatibleMfePage(error: e));
+    }
+
+    final syncDecision = _evaluateGuardsSync(manifest, settings);
+    if (syncDecision is _GuardRejected) {
+      return page(
+        (context) => syncDecision.guard.buildRejected(context, settings),
+      );
+    }
+
+    final module = _modules[manifest.id];
+    if (syncDecision is _GuardAllowed && module != null) {
+      return page(
+        (context) =>
+            module.handleRoute(name, context) ??
+            buildNotFound(context, settings),
+      );
+    }
+
+    return page(
+      (context) => _DeferredMfeRoute(
         registry: this,
         manifest: manifest,
         settings: settings,
@@ -446,7 +506,8 @@ class MicroFederationRegistry {
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 
-  Widget _buildNotFound(BuildContext context, RouteSettings settings) {
+  /// Renders [notFoundBuilder] (or a default page) for [settings].
+  Widget buildNotFound(BuildContext context, RouteSettings settings) {
     final builder = notFoundBuilder;
     if (builder != null) return builder(context, settings);
     return _DefaultMessagePage(
@@ -530,7 +591,7 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           ),
           _DeferredReady(:final module) =>
             module.handleRoute(widget.settings.name!, context) ??
-                widget.registry._buildNotFound(context, widget.settings),
+                widget.registry.buildNotFound(context, widget.settings),
         };
       },
     );
