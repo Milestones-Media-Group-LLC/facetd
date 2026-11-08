@@ -566,10 +566,11 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
         title: Text(
           'Microfrontend Showcase',
           style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
           ),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
         elevation: tokens.resolveElevation(tokens.elevationNone),
       ),
       body: SingleChildScrollView(
@@ -595,7 +596,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     selectedColor: tokens.resolveSurface(tokens.surfacePrimary),
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? tokens.resolveSurface(tokens.surfaceTextPrimary)
+                          ? tokens.resolveSurface(tokens.surfaceOnPrimary)
                           : tokens.resolveSurface(tokens.surfaceTextSecondary),
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
@@ -633,7 +634,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     label: const Text('Browse Product Catalog'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                     ),
                   ),
                 ],
@@ -677,7 +678,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                           label: const Text('Mount MFE Route'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                            foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                            foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                           ),
                         ),
                       ),
@@ -721,7 +722,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       label: const Text('Dispatch Checkout Intent'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                       ),
                     ),
                   ),
@@ -775,7 +776,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         onPressed: _isProcessingConcurrency ? null : _runZeroCopyIsolateTask,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                          foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                          foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                         ),
                         child: const Text('Run Isolate Task'),
                       ),

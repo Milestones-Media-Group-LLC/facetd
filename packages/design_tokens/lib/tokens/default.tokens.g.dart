@@ -45,6 +45,10 @@ final class SurfacePrimary extends SurfaceToken {
   const SurfacePrimary(super.color);
 }
 
+final class SurfaceOnPrimary extends SurfaceToken {
+  const SurfaceOnPrimary(super.color);
+}
+
 final class SurfaceTextPrimary extends SurfaceToken {
   const SurfaceTextPrimary(super.color);
 }
@@ -133,6 +137,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
   final SurfaceBackground surfaceBackground;
   final SurfaceSurface surfaceSurface;
   final SurfacePrimary surfacePrimary;
+  final SurfaceOnPrimary surfaceOnPrimary;
   final SurfaceTextPrimary surfaceTextPrimary;
   final SurfaceTextSecondary surfaceTextSecondary;
   final SpacingNone spacingNone;
@@ -159,6 +164,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     required this.surfaceBackground,
     required this.surfaceSurface,
     required this.surfacePrimary,
+    required this.surfaceOnPrimary,
     required this.surfaceTextPrimary,
     required this.surfaceTextSecondary,
     required this.spacingNone,
@@ -187,8 +193,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceBackground: SurfaceBackground(Color(0xFFFFFFFF)),
       surfaceSurface: SurfaceSurface(Color(0xFFFFFFFF)),
       surfacePrimary: SurfacePrimary(Color(0xFF2196F3)),
+      surfaceOnPrimary: SurfaceOnPrimary(Color(0xFF212121)),
       surfaceTextPrimary: SurfaceTextPrimary(Color(0xFF212121)),
-      surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF9E9E9E)),
+      surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF616161)),
       spacingNone: SpacingNone(0),
       spacingSm: SpacingSm(8),
       spacingMd: SpacingMd(16),
@@ -217,6 +224,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceBackground: SurfaceBackground(Color(0xFF121212)),
       surfaceSurface: SurfaceSurface(Color(0xFF212121)),
       surfacePrimary: SurfacePrimary(Color(0xFF90CAF9)),
+      surfaceOnPrimary: SurfaceOnPrimary(Color(0xFF212121)),
       surfaceTextPrimary: SurfaceTextPrimary(Color(0xFFFFFFFF)),
       surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF9E9E9E)),
       spacingNone: SpacingNone(0),
@@ -354,6 +362,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceBackground: SurfaceBackground(parseColor(findVal('semantic.surface.background') ?? findVal('surfaceBackground'), base.surfaceBackground.color)),
       surfaceSurface: SurfaceSurface(parseColor(findVal('semantic.surface.surface') ?? findVal('surfaceSurface'), base.surfaceSurface.color)),
       surfacePrimary: SurfacePrimary(parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color)),
+      surfaceOnPrimary: SurfaceOnPrimary(parseColor(findVal('semantic.surface.onPrimary') ?? findVal('surfaceOnPrimary'), base.surfaceOnPrimary.color)),
       surfaceTextPrimary: SurfaceTextPrimary(parseColor(findVal('semantic.surface.text.primary') ?? findVal('surfaceTextPrimary'), base.surfaceTextPrimary.color)),
       surfaceTextSecondary: SurfaceTextSecondary(parseColor(findVal('semantic.surface.text.secondary') ?? findVal('surfaceTextSecondary'), base.surfaceTextSecondary.color)),
       spacingNone: SpacingNone(parseDouble(findVal('semantic.spacing.none') ?? findVal('spacingNone'), base.spacingNone.value)),
@@ -383,6 +392,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       SurfaceBackground() => surfaceBackground.color,
       SurfaceSurface() => surfaceSurface.color,
       SurfacePrimary() => surfacePrimary.color,
+      SurfaceOnPrimary() => surfaceOnPrimary.color,
       SurfaceTextPrimary() => surfaceTextPrimary.color,
       SurfaceTextSecondary() => surfaceTextSecondary.color,
     };
@@ -437,6 +447,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     SurfaceBackground? surfaceBackground,
     SurfaceSurface? surfaceSurface,
     SurfacePrimary? surfacePrimary,
+    SurfaceOnPrimary? surfaceOnPrimary,
     SurfaceTextPrimary? surfaceTextPrimary,
     SurfaceTextSecondary? surfaceTextSecondary,
     SpacingNone? spacingNone,
@@ -463,6 +474,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceBackground: surfaceBackground ?? this.surfaceBackground,
       surfaceSurface: surfaceSurface ?? this.surfaceSurface,
       surfacePrimary: surfacePrimary ?? this.surfacePrimary,
+      surfaceOnPrimary: surfaceOnPrimary ?? this.surfaceOnPrimary,
       surfaceTextPrimary: surfaceTextPrimary ?? this.surfaceTextPrimary,
       surfaceTextSecondary: surfaceTextSecondary ?? this.surfaceTextSecondary,
       spacingNone: spacingNone ?? this.spacingNone,
@@ -496,6 +508,7 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceBackground: SurfaceBackground(Color.lerp(this.surfaceBackground.color, other.surfaceBackground.color, t)!),
       surfaceSurface: SurfaceSurface(Color.lerp(this.surfaceSurface.color, other.surfaceSurface.color, t)!),
       surfacePrimary: SurfacePrimary(Color.lerp(this.surfacePrimary.color, other.surfacePrimary.color, t)!),
+      surfaceOnPrimary: SurfaceOnPrimary(Color.lerp(this.surfaceOnPrimary.color, other.surfaceOnPrimary.color, t)!),
       surfaceTextPrimary: SurfaceTextPrimary(Color.lerp(this.surfaceTextPrimary.color, other.surfaceTextPrimary.color, t)!),
       surfaceTextSecondary: SurfaceTextSecondary(Color.lerp(this.surfaceTextSecondary.color, other.surfaceTextSecondary.color, t)!),
       spacingNone: SpacingNone(ui.lerpDouble(this.spacingNone.value, other.spacingNone.value, t)!),
