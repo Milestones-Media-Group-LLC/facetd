@@ -4,16 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_core/mfe_core.dart';
 
-/// Mirrors the host theme: Material defaults derive from the token palette.
-ThemeData _themeFor(MfeDesignTokens tokens, {required bool dark}) => ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: tokens.resolveSurface(tokens.surfacePrimary),
-    brightness: dark ? Brightness.dark : Brightness.light,
-    surface: tokens.resolveSurface(tokens.surfaceSurface),
-  ),
-  scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
-  extensions: [tokens],
-);
+/// The host theme: everything (ColorScheme, TextTheme, extension) from tokens.
+ThemeData _themeFor(MfeDesignTokens tokens, {required bool dark}) =>
+    tokens.toThemeData();
 
 Future<void> _expectAccessible(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(textContrastGuideline));

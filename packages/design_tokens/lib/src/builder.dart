@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:build/build.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
 
 Builder w3cDesignTokenBuilder(BuilderOptions options) => W3cDesignTokenBuilder();
 
@@ -20,13 +21,155 @@ class _Category {
 }
 
 const _categories = <_Category>[
-  _Category('surface', 'color', 'Color'),
+  _Category('color', 'color', 'Color'),
   _Category('spacing', 'value', 'double'),
-  _Category('radius', 'value', 'double'),
+  _Category('shape', 'value', 'double'),
   _Category('typography', 'style', 'TextStyle'),
   _Category('elevation', 'value', 'double'),
   _Category('motion', 'duration', 'Duration'),
+  _Category('easing', 'curve', 'Curve'),
 ];
+
+/// Material Design 3 color roles generated from `md3.seed`, in Flutter
+/// `ColorScheme` order, mapped to their `MaterialDynamicColors` getter.
+const _md3ColorRoles = <String, String>{
+  'primary': 'primary',
+  'onPrimary': 'onPrimary',
+  'primaryContainer': 'primaryContainer',
+  'onPrimaryContainer': 'onPrimaryContainer',
+  'primaryFixed': 'primaryFixed',
+  'primaryFixedDim': 'primaryFixedDim',
+  'onPrimaryFixed': 'onPrimaryFixed',
+  'onPrimaryFixedVariant': 'onPrimaryFixedVariant',
+  'secondary': 'secondary',
+  'onSecondary': 'onSecondary',
+  'secondaryContainer': 'secondaryContainer',
+  'onSecondaryContainer': 'onSecondaryContainer',
+  'secondaryFixed': 'secondaryFixed',
+  'secondaryFixedDim': 'secondaryFixedDim',
+  'onSecondaryFixed': 'onSecondaryFixed',
+  'onSecondaryFixedVariant': 'onSecondaryFixedVariant',
+  'tertiary': 'tertiary',
+  'onTertiary': 'onTertiary',
+  'tertiaryContainer': 'tertiaryContainer',
+  'onTertiaryContainer': 'onTertiaryContainer',
+  'tertiaryFixed': 'tertiaryFixed',
+  'tertiaryFixedDim': 'tertiaryFixedDim',
+  'onTertiaryFixed': 'onTertiaryFixed',
+  'onTertiaryFixedVariant': 'onTertiaryFixedVariant',
+  'error': 'error',
+  'onError': 'onError',
+  'errorContainer': 'errorContainer',
+  'onErrorContainer': 'onErrorContainer',
+  'surface': 'surface',
+  'onSurface': 'onSurface',
+  'surfaceDim': 'surfaceDim',
+  'surfaceBright': 'surfaceBright',
+  'surfaceContainerLowest': 'surfaceContainerLowest',
+  'surfaceContainerLow': 'surfaceContainerLow',
+  'surfaceContainer': 'surfaceContainer',
+  'surfaceContainerHigh': 'surfaceContainerHigh',
+  'surfaceContainerHighest': 'surfaceContainerHighest',
+  'onSurfaceVariant': 'onSurfaceVariant',
+  'outline': 'outline',
+  'outlineVariant': 'outlineVariant',
+  'shadow': 'shadow',
+  'scrim': 'scrim',
+  'inverseSurface': 'inverseSurface',
+  'onInverseSurface': 'inverseOnSurface',
+  'inversePrimary': 'inversePrimary',
+  // MD3 (and ColorScheme.fromSeed): the surface tint is the primary color.
+  'surfaceTint': 'primary',
+};
+
+/// MD3 type scale names that map 1:1 onto `TextTheme` fields.
+const _md3TextThemeFields = <String>[
+  'displayLarge', 'displayMedium', 'displaySmall',
+  'headlineLarge', 'headlineMedium', 'headlineSmall',
+  'titleLarge', 'titleMedium', 'titleSmall',
+  'bodyLarge', 'bodyMedium', 'bodySmall',
+  'labelLarge', 'labelMedium', 'labelSmall',
+];
+
+/// `DynamicSchemeVariant` names (Flutter) → material_color_utilities scheme.
+DynamicScheme _md3Scheme(String variant, Hct source, bool isDark, double contrast) =>
+    switch (variant) {
+      'tonalSpot' => SchemeTonalSpot(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'fidelity' => SchemeFidelity(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'monochrome' => SchemeMonochrome(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'neutral' => SchemeNeutral(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'vibrant' => SchemeVibrant(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'expressive' => SchemeExpressive(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'content' => SchemeContent(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'rainbow' => SchemeRainbow(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      'fruitSalad' => SchemeFruitSalad(sourceColorHct: source, isDark: isDark, contrastLevel: contrast),
+      _ => throw Exception('Unknown md3.variant "$variant"'),
+    };
+
+int _md3RoleArgb(String getter, DynamicScheme scheme) => switch (getter) {
+      'primary' => MaterialDynamicColors.primary,
+      'onPrimary' => MaterialDynamicColors.onPrimary,
+      'primaryContainer' => MaterialDynamicColors.primaryContainer,
+      'onPrimaryContainer' => MaterialDynamicColors.onPrimaryContainer,
+      'primaryFixed' => MaterialDynamicColors.primaryFixed,
+      'primaryFixedDim' => MaterialDynamicColors.primaryFixedDim,
+      'onPrimaryFixed' => MaterialDynamicColors.onPrimaryFixed,
+      'onPrimaryFixedVariant' => MaterialDynamicColors.onPrimaryFixedVariant,
+      'secondary' => MaterialDynamicColors.secondary,
+      'onSecondary' => MaterialDynamicColors.onSecondary,
+      'secondaryContainer' => MaterialDynamicColors.secondaryContainer,
+      'onSecondaryContainer' => MaterialDynamicColors.onSecondaryContainer,
+      'secondaryFixed' => MaterialDynamicColors.secondaryFixed,
+      'secondaryFixedDim' => MaterialDynamicColors.secondaryFixedDim,
+      'onSecondaryFixed' => MaterialDynamicColors.onSecondaryFixed,
+      'onSecondaryFixedVariant' => MaterialDynamicColors.onSecondaryFixedVariant,
+      'tertiary' => MaterialDynamicColors.tertiary,
+      'onTertiary' => MaterialDynamicColors.onTertiary,
+      'tertiaryContainer' => MaterialDynamicColors.tertiaryContainer,
+      'onTertiaryContainer' => MaterialDynamicColors.onTertiaryContainer,
+      'tertiaryFixed' => MaterialDynamicColors.tertiaryFixed,
+      'tertiaryFixedDim' => MaterialDynamicColors.tertiaryFixedDim,
+      'onTertiaryFixed' => MaterialDynamicColors.onTertiaryFixed,
+      'onTertiaryFixedVariant' => MaterialDynamicColors.onTertiaryFixedVariant,
+      'error' => MaterialDynamicColors.error,
+      'onError' => MaterialDynamicColors.onError,
+      'errorContainer' => MaterialDynamicColors.errorContainer,
+      'onErrorContainer' => MaterialDynamicColors.onErrorContainer,
+      'surface' => MaterialDynamicColors.surface,
+      'onSurface' => MaterialDynamicColors.onSurface,
+      'surfaceDim' => MaterialDynamicColors.surfaceDim,
+      'surfaceBright' => MaterialDynamicColors.surfaceBright,
+      'surfaceContainerLowest' => MaterialDynamicColors.surfaceContainerLowest,
+      'surfaceContainerLow' => MaterialDynamicColors.surfaceContainerLow,
+      'surfaceContainer' => MaterialDynamicColors.surfaceContainer,
+      'surfaceContainerHigh' => MaterialDynamicColors.surfaceContainerHigh,
+      'surfaceContainerHighest' => MaterialDynamicColors.surfaceContainerHighest,
+      'onSurfaceVariant' => MaterialDynamicColors.onSurfaceVariant,
+      'outline' => MaterialDynamicColors.outline,
+      'outlineVariant' => MaterialDynamicColors.outlineVariant,
+      'shadow' => MaterialDynamicColors.shadow,
+      'scrim' => MaterialDynamicColors.scrim,
+      'inverseSurface' => MaterialDynamicColors.inverseSurface,
+      'inverseOnSurface' => MaterialDynamicColors.inverseOnSurface,
+      'inversePrimary' => MaterialDynamicColors.inversePrimary,
+      'surfaceTint' => MaterialDynamicColors.surfaceTint,
+      _ => throw Exception('Unknown MD3 color role getter "$getter"'),
+    }.getArgb(scheme);
+
+/// Seed configuration read from the `md3` group of the token file.
+class _Md3Config {
+  final String seedHex;
+  final String variant;
+  final double contrastLevel;
+
+  const _Md3Config(this.seedHex, this.variant, this.contrastLevel);
+
+  int get seedArgb {
+    var hex = seedHex.substring(1);
+    if (hex.length == 6) hex = 'FF$hex';
+    return int.parse(hex, radix: 16);
+  }
+}
 
 /// A `semantic.<category>.<path...>` token after alias resolution.
 class _SemanticToken {
@@ -73,7 +216,8 @@ class W3cDesignTokenBuilder implements Builder {
     final json = jsonDecode(content) as Map<String, dynamic>;
 
     final flatTokens = _flattenTokens(json);
-    final resolvedTokens = _resolveAliases(flatTokens);
+    final md3 = _readMd3Config(json);
+    final resolvedTokens = _withMd3ColorRoles(_resolveAliases(flatTokens), md3);
     final semanticTokens = _collectSemanticTokens(resolvedTokens);
     final darkOverrides = _collectDarkOverrides(resolvedTokens, semanticTokens);
 
@@ -82,13 +226,68 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln();
     buffer.writeln("import 'dart:ui' as ui;");
     buffer.writeln("import 'package:flutter/material.dart';");
+    buffer.writeln(
+      "import 'package:material_color_utilities/material_color_utilities.dart' as mcu;",
+    );
     buffer.writeln();
 
     _generateSealedClasses(buffer, semanticTokens);
-    _generateThemeExtension(buffer, semanticTokens, darkOverrides);
+    _generateThemeExtension(buffer, semanticTokens, darkOverrides, md3);
 
     final outputId = inputId.changeExtension('.g.dart');
     await buildStep.writeAsString(outputId, buffer.toString());
+  }
+
+  _Md3Config _readMd3Config(Map<String, dynamic> json) {
+    final md3 = json['md3'];
+    if (md3 is! Map<String, dynamic>) {
+      throw Exception('Token file needs an "md3" group with a "seed" color.');
+    }
+    dynamic value(String key) {
+      final v = md3[key];
+      return v is Map<String, dynamic> ? v['\$value'] : v;
+    }
+
+    final seed = value('seed');
+    if (seed is! String || !seed.startsWith('#')) {
+      throw Exception('md3.seed must be a #RRGGBB color, got: $seed');
+    }
+    return _Md3Config(
+      seed,
+      (value('variant') ?? 'tonalSpot').toString(),
+      (value('contrastLevel') as num? ?? 0).toDouble(),
+    );
+  }
+
+  /// Prepends every MD3 color role as `semantic.color.<role>` (light) and
+  /// `semantic.dark.color.<role>` (dark), computed from the seed with the
+  /// MD3 dynamic color algorithm. Explicit tokens with the same key in the
+  /// file win, so brands can pin individual roles.
+  Map<String, Map<String, dynamic>> _withMd3ColorRoles(
+    Map<String, Map<String, dynamic>> tokens,
+    _Md3Config md3,
+  ) {
+    final source = Hct.fromInt(md3.seedArgb);
+    final light = _md3Scheme(md3.variant, source, false, md3.contrastLevel);
+    final dark = _md3Scheme(md3.variant, source, true, md3.contrastLevel);
+    String hex(int argb) =>
+        '#${argb.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+    final result = <String, Map<String, dynamic>>{};
+    for (final MapEntry(key: role, value: getter) in _md3ColorRoles.entries) {
+      final lightKey = 'semantic.color.$role';
+      result[lightKey] = tokens[lightKey] ??
+          {'\$value': hex(_md3RoleArgb(getter, light)), '\$type': 'color'};
+    }
+    for (final MapEntry(key: role, value: getter) in _md3ColorRoles.entries) {
+      final darkKey = 'semantic.dark.color.$role';
+      result[darkKey] = tokens[darkKey] ??
+          {'\$value': hex(_md3RoleArgb(getter, dark)), '\$type': 'color'};
+    }
+    for (final entry in tokens.entries) {
+      result.putIfAbsent(entry.key, () => entry.value);
+    }
+    return result;
   }
 
   Map<String, Map<String, dynamic>> _flattenTokens(Map<String, dynamic> json, [String prefix = '']) {
@@ -194,6 +393,16 @@ class W3cDesignTokenBuilder implements Builder {
       buffer.writeln('sealed class ${category.sealedName} {');
       buffer.writeln('  final ${category.dartType} ${category.member};');
       buffer.writeln('  const ${category.sealedName}(this.${category.member});');
+      buffer.writeln();
+      buffer.writeln('  /// Value equality: same token (runtime type) with the same value.');
+      buffer.writeln('  @override');
+      buffer.writeln('  bool operator ==(Object other) =>');
+      buffer.writeln('      other.runtimeType == runtimeType &&');
+      buffer.writeln('      other is ${category.sealedName} &&');
+      buffer.writeln('      other.${category.member} == ${category.member};');
+      buffer.writeln();
+      buffer.writeln('  @override');
+      buffer.writeln('  int get hashCode => Object.hash(runtimeType, ${category.member});');
       buffer.writeln('}');
       buffer.writeln();
     }
@@ -210,8 +419,16 @@ class W3cDesignTokenBuilder implements Builder {
     StringBuffer buffer,
     List<_SemanticToken> tokens,
     Map<String, dynamic> darkOverrides,
+    _Md3Config md3,
   ) {
+    buffer.writeln('/// Material Design 3 tokens: color roles generated from [seedColor]');
+    buffer.writeln('/// ([defaultVariant]) plus the MD3 type, shape, elevation and motion scales.');
     buffer.writeln('class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {');
+    buffer.writeln('  /// The `md3.seed` every generated color role derives from.');
+    buffer.writeln('  static const Color seedColor = ${_parseColor(md3.seedHex)};');
+    buffer.writeln('  static const DynamicSchemeVariant defaultVariant = DynamicSchemeVariant.${md3.variant};');
+    buffer.writeln('  static const double defaultContrastLevel = ${md3.contrastLevel};');
+    buffer.writeln();
 
     for (final token in tokens) {
       buffer.writeln('  final ${token.className} ${token.fieldName};');
@@ -234,7 +451,7 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('  }');
     buffer.writeln();
 
-    buffer.writeln('  /// Baseline tokens with every `semantic.dark.*` override applied.');
+    buffer.writeln('  /// The MD3 dark scheme for [seedColor] (plus any `semantic.dark.*` overrides).');
     buffer.writeln('  factory MfeDesignTokens.dark() {');
     buffer.writeln('    return const MfeDesignTokens(');
     for (final token in tokens) {
@@ -245,6 +462,7 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('  }');
     buffer.writeln();
 
+    _generateMd3Api(buffer, tokens);
     _generateFromRemoteJson(buffer, tokens);
 
     for (final category in _categories) {
@@ -293,9 +511,96 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('}');
   }
 
+  void _generateMd3Api(StringBuffer buffer, List<_SemanticToken> tokens) {
+    final colors = tokens.where((t) => t.category.key == 'color').toList();
+    final roleOf = {for (final t in colors) t.fieldName: t.name[0].toLowerCase() + t.name.substring(1)};
+
+    buffer.writeln('  /// Every MD3 color role for [seed] with the MD3 dynamic color algorithm');
+    buffer.writeln('  /// (identical to `ColorScheme.fromSeed`); non-color tokens come from [base]');
+    buffer.writeln('  /// (default [MfeDesignTokens.baseline]).');
+    buffer.writeln('  factory MfeDesignTokens.fromSeed(');
+    buffer.writeln('    Color seed, {');
+    buffer.writeln('    Brightness brightness = Brightness.light,');
+    buffer.writeln('    DynamicSchemeVariant variant = defaultVariant,');
+    buffer.writeln('    double contrastLevel = defaultContrastLevel,');
+    buffer.writeln('    MfeDesignTokens? base,');
+    buffer.writeln('  }) {');
+    buffer.writeln('    final scheme = _dynamicScheme(seed, brightness == Brightness.dark, variant, contrastLevel);');
+    buffer.writeln('    Color role(mcu.DynamicColor color) => Color(color.getArgb(scheme));');
+    buffer.writeln('    return (base ?? MfeDesignTokens.baseline()).copyWith(');
+    for (final t in colors) {
+      final getter = _md3ColorRoles[roleOf[t.fieldName]];
+      if (getter == null) continue;
+      buffer.writeln('      ${t.fieldName}: ${t.className}(role(mcu.MaterialDynamicColors.$getter)),');
+    }
+    buffer.writeln('    );');
+    buffer.writeln('  }');
+    buffer.writeln();
+    buffer.writeln('  static mcu.DynamicScheme _dynamicScheme(Color seed, bool isDark, DynamicSchemeVariant variant, double contrastLevel) {');
+    buffer.writeln('    final source = mcu.Hct.fromInt(seed.toARGB32());');
+    buffer.writeln('    return switch (variant) {');
+    for (final (name, cls) in [
+      ('tonalSpot', 'SchemeTonalSpot'), ('fidelity', 'SchemeFidelity'), ('monochrome', 'SchemeMonochrome'),
+      ('neutral', 'SchemeNeutral'), ('vibrant', 'SchemeVibrant'), ('expressive', 'SchemeExpressive'),
+      ('content', 'SchemeContent'), ('rainbow', 'SchemeRainbow'), ('fruitSalad', 'SchemeFruitSalad'),
+    ]) {
+      buffer.writeln('      DynamicSchemeVariant.$name => mcu.$cls(sourceColorHct: source, isDark: isDark, contrastLevel: contrastLevel),');
+    }
+    buffer.writeln('    };');
+    buffer.writeln('  }');
+    buffer.writeln();
+
+    final schemeFields = [for (final t in colors) if (_md3ColorRoles.containsKey(roleOf[t.fieldName])) t];
+    if (schemeFields.isNotEmpty) {
+      buffer.writeln('  /// Brightness implied by the surface role.');
+      buffer.writeln('  Brightness get brightness => ThemeData.estimateBrightnessForColor(colorSurface.color);');
+      buffer.writeln();
+      buffer.writeln('  /// The Material [ColorScheme] for these tokens, so Material widgets and');
+      buffer.writeln('  /// token-styled widgets share one source of truth.');
+      buffer.writeln('  ColorScheme toColorScheme() => ColorScheme(');
+      buffer.writeln('    brightness: brightness,');
+      for (final t in schemeFields) {
+        buffer.writeln('    ${roleOf[t.fieldName]}: ${t.fieldName}.color,');
+      }
+      buffer.writeln('  );');
+      buffer.writeln();
+    }
+
+    final typeByName = {
+      for (final t in tokens)
+        if (t.category.key == 'typography') t.name[0].toLowerCase() + t.name.substring(1): t,
+    };
+    final textFields = [for (final f in _md3TextThemeFields) if (typeByName[f] != null) f];
+    if (textFields.isNotEmpty) {
+      buffer.writeln('  /// The MD3 type scale as a [TextTheme] (colors come from the theme).');
+      buffer.writeln('  TextTheme toTextTheme() => TextTheme(');
+      for (final f in textFields) {
+        buffer.writeln('    $f: ${typeByName[f]!.fieldName}.style,');
+      }
+      buffer.writeln('  );');
+      buffer.writeln();
+    }
+
+    buffer.writeln('  /// A Material 3 [ThemeData] built entirely from these tokens (color');
+    buffer.writeln('  /// scheme, type scale and this extension).');
+    buffer.writeln('  ThemeData toThemeData({String? fontFamily}) => ThemeData(');
+    buffer.writeln('    useMaterial3: true,');
+    buffer.writeln('    fontFamily: fontFamily,');
+    if (schemeFields.isNotEmpty) {
+      buffer.writeln('    colorScheme: toColorScheme(),');
+      buffer.writeln('    scaffoldBackgroundColor: colorSurface.color,');
+    }
+    if (textFields.isNotEmpty) buffer.writeln('    textTheme: toTextTheme(),');
+    buffer.writeln('    extensions: [this],');
+    buffer.writeln('  );');
+    buffer.writeln();
+  }
+
   void _generateFromRemoteJson(StringBuffer buffer, List<_SemanticToken> tokens) {
+    buffer.writeln('  /// Remote theme: optional `seed` (+ `brightness`, `variant`, `contrastLevel`,');
+    buffer.writeln('  /// also accepted under `md3.`) generates every MD3 color role; individual');
+    buffer.writeln('  /// tokens (`semantic.<category>.<name>` or camelCase field names) override it.');
     buffer.writeln('  factory MfeDesignTokens.fromRemoteJson(Map<String, dynamic> json) {');
-    buffer.writeln('    final base = MfeDesignTokens.baseline();');
     buffer.writeln('    Color parseColor(dynamic v, Color fallback) {');
     buffer.writeln('      if (v == null) return fallback;');
     buffer.writeln('      if (v is int) return Color(v);');
@@ -390,6 +695,29 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('      return cur;');
     buffer.writeln('    }');
     buffer.writeln();
+    buffer.writeln('    Curve parseCurve(dynamic v, Curve fallback) {');
+    buffer.writeln('      if (v is List && v.length == 4 && v.every((e) => e is num)) {');
+    buffer.writeln('        final p = [for (final e in v) (e as num).toDouble()];');
+    buffer.writeln('        return Cubic(p[0], p[1], p[2], p[3]);');
+    buffer.writeln('      }');
+    buffer.writeln('      return fallback;');
+    buffer.writeln('    }');
+    buffer.writeln();
+    buffer.writeln("    final isDark = (findVal('brightness') ?? findVal('md3.brightness')) == 'dark';");
+    buffer.writeln("    final seed = findVal('seed') ?? findVal('md3.seed');");
+    buffer.writeln("    final variantName = findVal('variant') ?? findVal('md3.variant');");
+    buffer.writeln('    final base = seed == null');
+    buffer.writeln('        ? (isDark ? MfeDesignTokens.dark() : MfeDesignTokens.baseline())');
+    buffer.writeln('        : MfeDesignTokens.fromSeed(');
+    buffer.writeln('            parseColor(seed, seedColor),');
+    buffer.writeln('            brightness: isDark ? Brightness.dark : Brightness.light,');
+    buffer.writeln('            variant: DynamicSchemeVariant.values');
+    buffer.writeln('                    .where((v) => v.name == variantName)');
+    buffer.writeln('                    .firstOrNull ??');
+    buffer.writeln('                defaultVariant,');
+    buffer.writeln("            contrastLevel: parseDouble(findVal('contrastLevel') ?? findVal('md3.contrastLevel'), defaultContrastLevel),");
+    buffer.writeln('          );');
+    buffer.writeln();
     String remoteLookup(_SemanticToken token) =>
         "findVal('${token.key}') ?? findVal('${token.fieldName}')";
 
@@ -397,30 +725,29 @@ class W3cDesignTokenBuilder implements Builder {
     // omits are derived from the remote `<name>`, so overriding e.g. `primary`
     // alone can never leave baseline text on an unrelated background.
     final byField = {for (final t in tokens) t.fieldName: t};
-    final darkText = byField['surfaceTextPrimary'];
-    final lightText = byField['surfaceBackground'];
+    final darkText = byField['colorOnSurface'];
+    final lightText = byField['colorSurface'];
     final onPairs = <_SemanticToken, _SemanticToken>{
       if (darkText != null && lightText != null)
         for (final t in tokens)
-          if (t.category.key == 'surface' && t.name.startsWith('On'))
-            if (byField['surface${t.name.substring(2)}'] case final pair?) t: pair,
+          if (t.category.key == 'color' && t.name.startsWith('On'))
+            if (byField['color${t.name.substring(2)}'] case final pair?) t: pair,
     };
     if (onPairs.isNotEmpty) {
       buffer.writeln('    /// Whichever palette text color contrasts more with [background].');
       buffer.writeln('    Color contrastingOn(Color background) {');
-      buffer.writeln('      final dark = base.${darkText!.fieldName}.color;');
-      buffer.writeln('      final light = base.${lightText!.fieldName}.color;');
+      buffer.writeln('      final light = MfeDesignTokens.baseline();');
+      buffer.writeln('      final dark = light.${darkText!.fieldName}.color;');
+      buffer.writeln('      final bright = light.${lightText!.fieldName}.color;');
       buffer.writeln('      double ratio(Color a, Color b) {');
       buffer.writeln('        final la = a.computeLuminance(), lb = b.computeLuminance();');
       buffer.writeln('        return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);');
       buffer.writeln('      }');
-      buffer.writeln('      return ratio(dark, background) >= ratio(light, background) ? dark : light;');
+      buffer.writeln('      return ratio(dark, background) >= ratio(bright, background) ? dark : bright;');
       buffer.writeln('    }');
       buffer.writeln();
       for (final pair in onPairs.values.toSet()) {
-        buffer.writeln(
-          '    final ${pair.fieldName}Remote = parseColor(${remoteLookup(pair)}, base.${pair.fieldName}.color);',
-        );
+        buffer.writeln('    final ${pair.fieldName}Remote = ${remoteLookup(pair)};');
       }
       buffer.writeln();
     }
@@ -430,8 +757,9 @@ class W3cDesignTokenBuilder implements Builder {
       final parser = _remoteParser(token.category);
       final member = token.category.member;
       final pair = onPairs[token];
+      // Derive an on-color only when its pair role was overridden without it.
       final fallback = pair != null
-          ? 'contrastingOn(${pair.fieldName}Remote)'
+          ? '${pair.fieldName}Remote == null ? base.${token.fieldName}.$member : contrastingOn(parseColor(${pair.fieldName}Remote, base.${pair.fieldName}.color))'
           : 'base.${token.fieldName}.$member';
       buffer.writeln(
         "      ${token.fieldName}: ${token.className}($parser(${remoteLookup(token)}, $fallback)),",
@@ -444,12 +772,14 @@ class W3cDesignTokenBuilder implements Builder {
 
   String _remoteParser(_Category category) {
     switch (category.key) {
-      case 'surface':
+      case 'color':
         return 'parseColor';
       case 'typography':
         return 'parseTextStyle';
       case 'motion':
         return 'parseDuration';
+      case 'easing':
+        return 'parseCurve';
       default:
         return 'parseDouble';
     }
@@ -459,8 +789,10 @@ class W3cDesignTokenBuilder implements Builder {
     final f = token.fieldName;
     final m = token.category.member;
     switch (token.category.key) {
-      case 'surface':
+      case 'color':
         return 'Color.lerp(this.$f.$m, other.$f.$m, t)!';
+      case 'easing':
+        return 't < 0.5 ? this.$f.$m : other.$f.$m';
       case 'typography':
         return 'TextStyle.lerp(this.$f.$m, other.$f.$m, t)!';
       case 'motion':
@@ -473,10 +805,12 @@ class W3cDesignTokenBuilder implements Builder {
   /// Lowers a resolved token value to a Dart constant expression.
   String _literal(_Category category, dynamic value) {
     switch (category.key) {
-      case 'surface':
+      case 'color':
         return _parseColor(value.toString());
+      case 'easing':
+        return _cubicLiteral(value);
       case 'spacing':
-      case 'radius':
+      case 'shape':
       case 'elevation':
         return _parseDimension(value.toString());
       case 'typography':
@@ -510,6 +844,13 @@ class W3cDesignTokenBuilder implements Builder {
       args.add('height: ${_parseDimension(lineHeight.toString())}');
     }
     return 'TextStyle(${args.join(', ')})';
+  }
+
+  String _cubicLiteral(dynamic value) {
+    if (value is! List || value.length != 4 || !value.every((e) => e is num)) {
+      throw Exception('cubicBezier token value must be [x1, y1, x2, y2], got: $value');
+    }
+    return 'Cubic(${value.map((e) => (e as num).toDouble()).join(', ')})';
   }
 
   String _fontWeightLiteral(dynamic value) {

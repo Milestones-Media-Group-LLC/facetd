@@ -1,3 +1,4 @@
+import 'package:design_tokens/tokens/default.tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_core/mfe_core.dart';
@@ -34,7 +35,7 @@ void main() {
     final darkChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Dark Baseline'));
     expect(darkChip.selected, isTrue);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, const Color(0xFF121212));
+    expect(scaffold.backgroundColor, MfeDesignTokens.dark().colorSurface.color);
 
     // Test zero-copy isolate task execution
     final isolateButton = find.widgetWithText(ElevatedButton, 'Run Isolate Task');
