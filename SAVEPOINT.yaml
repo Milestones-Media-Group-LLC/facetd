@@ -8,9 +8,9 @@
 
 project_state:
   project_name: "flutter_mfe_workspace"
-  current_phase: "Planned (M13–M16)"
+  current_phase: "Code review (M13–M16)"
   active_milestone_id: "M13"
-  last_updated: "2026-11-02T06:10:00Z"
+  last_updated: "2026-11-08T16:00:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------
@@ -170,33 +170,46 @@ kanban:
         - "[x] host_shell: MicroFederationRegistry with deferred manifests, ReceiptServiceModule, Browse Product Catalog launcher, Verified Isolate Receipts feed (independent SHA-256 re-verification), MicroBusInterceptor telemetry, Dark Baseline preset; 5 tests incl. catalog→checkout→receipt pipeline, retry recovery and route guard"
         - "[x] Root workspace registers catalog_contract / catalog_mfe / receipt_mfe; Melos scripts lint:invariants + sandbox:catalog"
 
-  in_progress: []
-
-  backlog:
+  # All M13–M16 PRs are open and awaiting review; none merged as of last_updated.
+  # PR stack: #34 (integration) → #35 → #36 → #37 → #38 → #39 → #40 → #41 → #42 → #43 → #44.
+  in_progress:
 
     - id: "M13"
       title: "CI Pipeline, Codegen Drift Gate & Contract Tests"
       github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/5"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
       depends_on: ["M12"]
+      checklist:
+        - "[x] M13.1 #9 merged (#29), M13.2 #10 merged (#30)"
+        - "[~] M13.3 #11 PR #33 (CI green: Analyze, Invariants, Test, Codegen drift, Web build); job names still to be added to the rulesets"
+        - "[ ] M13.4 #12 and M13.5 #32 backlog"
 
     - id: "M14"
       title: "Semantic Contract Versioning & INV-06"
       github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
       depends_on: ["M13"]
+      checklist:
+        - "[~] M14.1–M14.5 #13–#17 PR #34"
 
     - id: "M15"
       title: "Router API Deep Links & State Restoration"
       github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
       depends_on: ["M13", "M14"]
+      checklist:
+        - "[~] M15.1 #18 PR #35, M15.2 #19 PR #36, M15.3 #20 PR #37, M15.4 #21 PR #38, M15.5 #22 PR #39"
 
     - id: "M16"
       title: "Observability, Fault Reporting, Goldens & Accessibility"
       github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
       depends_on: ["M14", "M15"]
+      checklist:
+        - "[~] M16.1 #23 PR #40, M16.2 #24 PR #41, M16.5 #27 PR #42, M16.4 #26 PR #43, M16.3 #25 PR #44"
+        - "[ ] Goldens workflow not yet run on CI macOS (stacked PRs don't target integration)"
+
+  backlog: []
 
 # ------------------------------------------------------------------------------
 # BLOCKERS & DIAGNOSTIC LOG
