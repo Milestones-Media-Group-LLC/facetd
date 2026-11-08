@@ -1,4 +1,10 @@
+@MicroContract('checkout', version: '1.0.0')
+library checkout_contract;
+
 import 'package:mfe_annotations/mfe_annotations.dart';
+
+/// Version of this contract; must match `@MicroContract` (checked by INV-06).
+const String checkoutContractVersion = '1.0.0';
 
 // --- Routes ---
 

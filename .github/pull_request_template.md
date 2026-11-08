@@ -12,6 +12,7 @@
 - [ ] **INV-03** Intents, results, `MicroResolution` and generated tokens are `sealed`; contract leaves are `final`.
 - [ ] **INV-04** No `Color(0x...)` / `Colors.*` in feature MFEs, their tests or sandboxes.
 - [ ] **INV-05** Every mounted MFE route is wrapped in `MicroBoundary`; child scopes dispose on pop.
+- [ ] **INV-06** Contract surface changes bump `@MicroContract` (major = breaking, minor = additive) and `contract.lock.json` is regenerated.
 - [ ] Generated files (`*.mfe.g.dart`, `*.sandbox.g.dart`, `*.tokens.g.dart`) regenerated, never hand-edited.
 - [ ] `SAVEPOINT.yaml` mirror updated if a milestone changed state.
 

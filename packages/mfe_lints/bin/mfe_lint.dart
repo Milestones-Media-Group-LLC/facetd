@@ -4,7 +4,11 @@
 ///
 /// ```sh
 /// dart run packages/mfe_lints/bin/mfe_lint.dart [root-dir] [--quiet]
+/// dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
 /// ```
+///
+/// `--update-contract-locks` rewrites `contracts/*/contract.lock.json` from
+/// the current contract sources (INV-06 baseline) instead of linting.
 ///
 /// Exit codes: `0` when the workspace is clean, `1` when violations exist,
 /// `2` when the workspace root cannot be located.
@@ -20,10 +24,13 @@ const int exitNoRoot = 2;
 
 void main(List<String> arguments) {
   final quiet = arguments.contains('--quiet');
+  final updateLocks = arguments.contains('--update-contract-locks');
   final positional = arguments.where((a) => !a.startsWith('--')).toList();
 
   if (positional.length > 1) {
-    stderr.writeln('Usage: mfe_lint [root-dir] [--quiet]');
+    stderr.writeln(
+      'Usage: mfe_lint [root-dir] [--quiet] [--update-contract-locks]',
+    );
     exit(exitNoRoot);
   }
 
@@ -52,6 +59,13 @@ void main(List<String> arguments) {
       '${MfeWorkspaceScanner.defaultRoots.join(', ')}.',
     );
     exit(exitNoRoot);
+  }
+
+  if (updateLocks) {
+    for (final path in MfeWorkspaceScanner.updateContractLocks(root)) {
+      if (!quiet) stdout.writeln('Updated $path/$contractLockFileName');
+    }
+    exit(exitClean);
   }
 
   final report = MfeWorkspaceScanner.scan(root);

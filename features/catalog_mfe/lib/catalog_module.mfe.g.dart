@@ -15,6 +15,9 @@ class $CatalogModuleFederation implements MicroAppModule {
   $CatalogModuleFederation(this.scope);
 
   static const String mfeId = 'catalog';
+  static const Map<String, String> contractRequirements = {
+    'checkout': '^1.0.0',
+  };
   static const List<String> routePatterns = [
     '/catalog',
     '/catalog/product/:productId',

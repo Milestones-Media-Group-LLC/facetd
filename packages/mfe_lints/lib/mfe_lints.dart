@@ -1,9 +1,10 @@
 /// Architectural lint rules and workspace scanner for the MFE monorepo.
 ///
-/// See [MfeLinter] for the invariants (INV-01..INV-05) and
+/// See [MfeLinter] for the invariants (INV-01..INV-06) and
 /// [MfeWorkspaceScanner] for workspace-wide scanning. The `mfe_lint`
 /// executable in `bin/` wraps the scanner as a CLI.
 library;
 
 export 'src/lint_rules.dart';
 export 'src/workspace_scanner.dart';
+export 'src/contract_surface.dart';

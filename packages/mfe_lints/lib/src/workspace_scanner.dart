@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'contract_surface.dart';
 import 'lint_rules.dart';
 
 /// Lint results for a single file that contains at least one violation.
@@ -34,34 +35,45 @@ class MfeLintReport {
     required this.elapsed,
   });
 
-  /// Violation counts keyed by rule id. Always contains every rule in
-  /// [MfeLinter.ruleIds] (with `0` when a rule produced no violations).
+  /// Violation counts (warnings excluded) keyed by rule id. Always contains
+  /// every rule in [MfeLinter.ruleIds] (with `0` when a rule produced none).
   Map<String, int> get countsByRule {
     final counts = <String, int>{for (final id in MfeLinter.ruleIds) id: 0};
     for (final file in files) {
       for (final violation in file.violations) {
+        if (violation.isWarning) continue;
         counts.update(violation.ruleId, (n) => n + 1, ifAbsent: () => 1);
       }
     }
     return counts;
   }
 
-  /// Total number of violations across all files.
-  int get totalViolations =>
-      files.fold(0, (sum, file) => sum + file.violations.length);
+  /// Total number of violations (warnings excluded) across all files.
+  int get totalViolations => files.fold(
+    0,
+    (sum, file) => sum + file.violations.where((v) => !v.isWarning).length,
+  );
+
+  /// Total number of warnings across all files; they never fail the scan.
+  int get totalWarnings => files.fold(
+    0,
+    (sum, file) => sum + file.violations.where((v) => v.isWarning).length,
+  );
 
   /// Whether the scan produced zero violations.
   bool get isClean => totalViolations == 0;
 
-  /// Renders every violation as `<path>:<line> [INV-0X] <message>`, one per
-  /// line, in file order.
+  /// Renders every violation as `<path>:<line> [INV-0X] <message>` (warnings
+  /// as `[INV-0X warning]`), one per line, in file order.
   String renderViolations() {
     final buffer = StringBuffer();
     for (final file in files) {
       for (final violation in file.violations) {
+        final tag = violation.isWarning
+            ? '${violation.ruleId} warning'
+            : violation.ruleId;
         buffer.writeln(
-          '${file.path}:${violation.line} '
-          '[${violation.ruleId}] ${violation.message}',
+          '${file.path}:${violation.line} [$tag] ${violation.message}',
         );
       }
     }
@@ -75,12 +87,14 @@ class MfeLintReport {
     const countHeader = 'Violations';
     final counts = countsByRule;
 
-    final ruleWidth = [ruleHeader, ...counts.keys]
-        .map((s) => s.length)
-        .reduce((a, b) => a > b ? a : b);
-    final countWidth = [countHeader, ...counts.values.map((v) => '$v')]
-        .map((s) => s.length)
-        .reduce((a, b) => a > b ? a : b);
+    final ruleWidth = [
+      ruleHeader,
+      ...counts.keys,
+    ].map((s) => s.length).reduce((a, b) => a > b ? a : b);
+    final countWidth = [
+      countHeader,
+      ...counts.values.map((v) => '$v'),
+    ].map((s) => s.length).reduce((a, b) => a > b ? a : b);
 
     String row(String rule, String count) =>
         '${rule.padRight(ruleWidth)} | ${count.padLeft(countWidth)}';
@@ -93,7 +107,9 @@ class MfeLintReport {
     }
     buffer
       ..writeln('${'-' * ruleWidth}-+-${'-' * countWidth}')
-      ..writeln(row('Total', '$totalViolations'))
+      ..writeln(row('Total', '$totalViolations'));
+    if (totalWarnings > 0) buffer.writeln(row('Warnings', '$totalWarnings'));
+    buffer
       ..writeln()
       ..writeln(
         'Files scanned: $filesScanned  Elapsed: ${elapsed.inMilliseconds}ms',
@@ -142,9 +158,9 @@ class MfeWorkspaceScanner {
   static bool _isWorkspaceRoot(Directory dir) {
     final pubspec = File('${dir.path}${Platform.pathSeparator}pubspec.yaml');
     if (pubspec.existsSync()) {
-      final hasWorkspaceKey = pubspec
-          .readAsLinesSync()
-          .any((line) => RegExp(r'^workspace\s*:').hasMatch(line));
+      final hasWorkspaceKey = pubspec.readAsLinesSync().any(
+        (line) => RegExp(r'^workspace\s*:').hasMatch(line),
+      );
       if (hasWorkspaceKey) return true;
     }
     final sep = Platform.pathSeparator;
@@ -167,7 +183,9 @@ class MfeWorkspaceScanner {
     final results = <MfeLintFileResult>[];
 
     for (final rootName in roots) {
-      final dir = Directory('${absoluteRoot.path}${Platform.pathSeparator}$rootName');
+      final dir = Directory(
+        '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
+      );
       if (!dir.existsSync()) continue;
 
       for (final file in _dartFiles(dir)) {
@@ -185,6 +203,30 @@ class MfeWorkspaceScanner {
       }
     }
 
+    if (roots.contains('contracts')) {
+      final contractsDir = Directory(
+        '${absoluteRoot.path}${Platform.pathSeparator}contracts',
+      );
+      if (contractsDir.existsSync()) {
+        final packages = contractsDir.listSync().whereType<Directory>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+        for (final package in packages) {
+          final violations = checkContractPackage(package);
+          if (violations.isNotEmpty) {
+            results.add(
+              MfeLintFileResult(
+                path: _relativePath(
+                  '${package.path}${Platform.pathSeparator}$contractLockFileName',
+                  rootPrefix,
+                ),
+                violations: violations,
+              ),
+            );
+          }
+        }
+      }
+    }
+
     results.sort((a, b) => a.path.compareTo(b.path));
     stopwatch.stop();
 
@@ -194,6 +236,68 @@ class MfeWorkspaceScanner {
       files: results,
       elapsed: stopwatch.elapsed,
     );
+  }
+
+  /// INV-06 for one `contracts/*` package: diffs its current surface against
+  /// `contract.lock.json`. Unversioned packages (no `@MicroContract`) are
+  /// skipped; a versioned package without a lock is a violation.
+  static List<MfeLintViolation> checkContractPackage(Directory package) {
+    final current = ContractSurface.extract(package);
+    if (!current.isVersioned) return const [];
+
+    MfeLintViolation violation(String message, {bool isWarning = false}) =>
+        MfeLintViolation(
+          ruleId: 'INV-06',
+          message: message,
+          offset: 0,
+          line: 1,
+          isWarning: isWarning,
+        );
+
+    final lock = ContractSurface.readLock(package);
+    if (lock == null) {
+      return [
+        violation(
+          'Contract "${current.name}" has no $contractLockFileName; run '
+          '`mfe_lint --update-contract-locks` and commit it.',
+        ),
+      ];
+    }
+
+    final diff = ContractDiff.compare(lock, current);
+    return [
+      for (final problem in current.problems) violation(problem),
+      for (final change in diff.unversionedBreaking)
+        violation(
+          '$change Breaking change to "${current.name}" requires a major '
+          'version bump (lock: ${lock.version}, now: ${current.version}).',
+        ),
+      for (final change in diff.unversionedAdditive)
+        violation(
+          '$change Additive change to "${current.name}" should bump the minor '
+          'version (lock: ${lock.version}, now: ${current.version}).',
+          isWarning: true,
+        ),
+    ];
+  }
+
+  /// Rewrites `contract.lock.json` for every versioned `contracts/*` package
+  /// under [root] and returns the paths of the packages that were written.
+  static List<String> updateContractLocks(Directory root) {
+    final contractsDir = Directory(
+      '${root.absolute.path}${Platform.pathSeparator}contracts',
+    );
+    if (!contractsDir.existsSync()) return const [];
+    final written = <String>[];
+    final packages = contractsDir.listSync().whereType<Directory>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (final package in packages) {
+      final surface = ContractSurface.extract(package);
+      if (!surface.isVersioned) continue;
+      surface.writeLock(package);
+      written.add(package.path);
+    }
+    return written;
   }
 
   /// Depth-first listing of `.dart` files, pruning skipped directories.
@@ -218,8 +322,8 @@ class MfeWorkspaceScanner {
 
   static String _withTrailingSeparator(String path) =>
       path.endsWith(Platform.pathSeparator)
-          ? path
-          : '$path${Platform.pathSeparator}';
+      ? path
+      : '$path${Platform.pathSeparator}';
 
   static String _relativePath(String absolutePath, String rootPrefix) {
     final relative = absolutePath.startsWith(rootPrefix)

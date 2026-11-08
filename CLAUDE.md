@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`AGENTS.md` is the authoritative spec for architectural invariants (INV-01..INV-05) and milestone definitions; this file summarizes what you need to work productively. Where they disagree on file paths, trust the code (e.g. the sandbox lives at `features/checkout_mfe/lib/checkout_module.sandbox.g.dart`, not under `lib/src/`).
+`AGENTS.md` is the authoritative spec for architectural invariants (INV-01..INV-06) and milestone definitions; this file summarizes what you need to work productively. Where they disagree on file paths, trust the code (e.g. the sandbox lives at `features/checkout_mfe/lib/checkout_module.sandbox.g.dart`, not under `lib/src/`).
 
 ## Workflow protocol
 
@@ -22,8 +22,9 @@ dart run melos run codegen:watch
 dart run melos run codegen:check      # codegen, then exit 1 if any *.g.dart is modified/untracked (commit regenerated files first)
 dart analyze --fatal-infos            # strict-casts / strict-inference / strict-raw-types enabled
 dart run melos run test:changed       # flutter test in every package
-dart run melos run lint:invariants    # mfe_lint CLI: INV-01..INV-05 over apps/ packages/ contracts/ features/ (exit 1 on violations)
+dart run melos run lint:invariants    # mfe_lint CLI: INV-01..INV-06 over apps/ packages/ contracts/ features/ (exit 1 on violations)
 dart run packages/mfe_lints/bin/mfe_lint.dart [root] [--quiet]   # same without melos
+dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks  # rewrite contracts/*/contract.lock.json after a deliberate contract change + version bump
 dart run melos run sandbox:checkout   # run the generated standalone checkout MFE workbench
 dart run melos run sandbox:catalog    # same for the catalog MFE
 
@@ -49,7 +50,7 @@ Compile-time federated, runtime-isolated microfrontends. Dependency DAG:
 - `packages/design_tokens` — `W3cDesignTokenBuilder` compiles `lib/tokens/default.tokens.json` (W3C DTCG `$value`/`$type`, `{primitive.*}` aliases incl. inside composite values, cycle detection) into `default.tokens.g.dart`: sealed `SurfaceToken` / `SpacingToken` / `RadiusToken` / `TypographyToken` / `ElevationToken` / `MotionToken`, `MfeDesignTokens extends ThemeExtension` (`baseline()`, `dark()` from `semantic.dark.*`, `fromRemoteJson()`, `resolve*()`, `copyWith`, `lerp`) and the `context.tokens` extension.
 - `packages/mfe_codegen` — `source_gen` builders applied to dependents. `MicroModuleGenerator` analyzes `@MicroFrontend` classes and delegates emission to `MfeFederationEmitter` (pure string emitter, unit-tested without build_runner): `$<Class>Federation` as a `part` (`.mfe.g.dart`) with `registerOnBus` (calls the module's static `onRegister(bus)`), `routePatterns` / `routeTransitions`, regex path/query extraction, every route wrapped in `MicroBoundary(scope: scope.createChildScope())`, and transition-aware routes. `MicroSandboxGenerator` emits a standalone `main()` workbench (`.sandbox.g.dart`) with baseline/dark toggle, quick-launch chips per route and bus telemetry.
 - `packages/mfe_concurrency` — `IsolateManager` (publicly constructible; `instance` default; `computeSha256Checksum`, `sha256HexSync`), `TransferableDataEnvelope` zero-copy payloads with cached re-reads (and web fallback), `HeadlessMicroModule extends MicroAppModule` for non-UI background MFEs.
-- `packages/mfe_lints` — `MfeLinter` AST visitor (unresolved AST) enforcing INV-01..INV-05, `MfeWorkspaceScanner` / `MfeLintReport`, and the `bin/mfe_lint.dart` CLI.
+- `packages/mfe_lints` — `MfeLinter` AST visitor (unresolved AST) enforcing INV-01..INV-05, `ContractSurface` / `ContractDiff` for INV-06, `MfeWorkspaceScanner` / `MfeLintReport`, and the `bin/mfe_lint.dart` CLI.
 - `features/checkout_mfe` — `@MicroFrontend('checkout')`; owns `StartCheckoutIntent` and `OneClickBuyIntent` handlers in `onRegister`, fires `PaymentAuthorized` when the user authorizes; `?fault=true` throws once per cart to demo `MicroBoundary` retry (`CheckoutModule.resetTransientFaults()` in tests).
 - `features/catalog_mfe` — `@MicroFrontend('catalog')`; `/catalog` (fade) and `/catalog/product/:productId` (modal); resolves `CatalogRepository` via `MicroScopeProvider` DI (host override) or demo data; dispatches checkout intents over the bus and navigates via `CheckoutRoutes`.
 - `features/receipt_mfe` — headless `ReceiptServiceModule extends HeadlessMicroModule`: `PaymentAuthorized` → JSON `TransferableDataEnvelope` → SHA-256 on `IsolateManager` → `ReceiptGeneratedEvent`; `drain()` awaits in-flight receipts.
@@ -62,6 +63,7 @@ Compile-time federated, runtime-isolated microfrontends. Dependency DAG:
 - **INV-03** Intents, results, `MicroResolution<R>`, and generated semantic tokens are `sealed` hierarchies so switches are exhaustive; contract leaf classes are `final`.
 - **INV-04** Feature MFEs (including their tests and generated sandboxes) never use `Color(0x...)` / `Colors.*`; resolve visuals via `context.tokens.resolve*(...)`.
 - **INV-05** Every mounted MFE route is wrapped in `MicroBoundary` (generated `handleRoute` / `onGenerateRoute`), and its child `MicroScope` is disposed on route pop while the module scope survives.
+- **INV-06** Each `contracts/*` library carries `@MicroContract(name, version:)` (mirrored by a `*ContractVersion` const) and a committed `contract.lock.json`. Breaking surface changes (removed/renamed leaf, changed or new required constructor param, new sealed case, removed/changed route constant) need a major bump; additive ones need a minor bump (warning). MFEs declare `@MicroFrontend(requires: {'checkout': '^1.0.0'})`; `MicroFederationRegistry(providedContracts:)` refuses to load an MFE whose `MfeManifest.requires` / `loadedRequires` (the generated `contractRequirements`) are unsatisfied and shows an incompatibility page instead.
 
 Adding a new package means registering it in the root `pubspec.yaml` `workspace:` list and giving it `resolution: workspace`.
 
