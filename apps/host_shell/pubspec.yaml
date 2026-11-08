@@ -8,6 +8,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   mfe_core: any
   mfe_annotations: any
   mfe_concurrency: any
