@@ -6,97 +6,88 @@ import 'package:design_tokens/tokens/default.tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// One sheet per palette: every surface token, typography token on the
-/// background, and elevation token as a card.
+/// One sheet per palette: the MD3 color role pairs, the full type scale, the
+/// shape (corner) scale and the elevation levels.
 class _TokenSpecimen extends StatelessWidget {
   const _TokenSpecimen();
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final text = tokens.resolveSurface(tokens.surfaceTextPrimary);
-    final gap = SizedBox(height: tokens.resolveSpacing(tokens.spacingMd));
+    final t = context.tokens;
+    final onSurface = t.resolveColor(t.colorOnSurface);
+    final label = t.resolveTypography(t.typographyLabelSmall);
+    final gap = SizedBox(height: t.resolveSpacing(t.spacingMd));
 
-    Widget swatch(String name, SurfaceToken token, SurfaceToken onToken) =>
+    Widget swatch(String name, ColorToken background, ColorToken foreground) =>
         Container(
-          width: 112,
-          height: 56,
+          width: 128,
+          height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: tokens.resolveSurface(token),
-            borderRadius: BorderRadius.circular(
-              tokens.resolveRadius(tokens.radiusSmall),
-            ),
-            border: Border.all(
-              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-            ),
+            color: t.resolveColor(background),
+            borderRadius: BorderRadius.circular(t.resolveShape(t.shapeExtraSmall)),
+            border: Border.all(color: t.resolveColor(t.colorOutlineVariant)),
           ),
-          child: Text(
-            name,
-            style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-              color: tokens.resolveSurface(onToken),
-            ),
-          ),
+          child: Text(name, style: label.copyWith(color: t.resolveColor(foreground))),
         );
 
     return Scaffold(
       body: Padding(
-        padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
+        padding: EdgeInsets.all(t.resolveSpacing(t.spacingMd)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
-              spacing: tokens.resolveSpacing(tokens.spacingSm),
-              runSpacing: tokens.resolveSpacing(tokens.spacingSm),
+              spacing: t.resolveSpacing(t.spacingSm),
+              runSpacing: t.resolveSpacing(t.spacingSm),
               children: [
-                swatch('background', tokens.surfaceBackground, tokens.surfaceTextPrimary),
-                swatch('surface', tokens.surfaceSurface, tokens.surfaceTextPrimary),
-                swatch('primary', tokens.surfacePrimary, tokens.surfaceOnPrimary),
-                swatch('onPrimary', tokens.surfaceOnPrimary, tokens.surfacePrimary),
-                swatch('textPrimary', tokens.surfaceTextPrimary, tokens.surfaceBackground),
-                swatch('textSecondary', tokens.surfaceTextSecondary, tokens.surfaceBackground),
+                swatch('primary', t.colorPrimary, t.colorOnPrimary),
+                swatch('primaryContainer', t.colorPrimaryContainer, t.colorOnPrimaryContainer),
+                swatch('secondary', t.colorSecondary, t.colorOnSecondary),
+                swatch('secondaryContainer', t.colorSecondaryContainer, t.colorOnSecondaryContainer),
+                swatch('tertiary', t.colorTertiary, t.colorOnTertiary),
+                swatch('tertiaryContainer', t.colorTertiaryContainer, t.colorOnTertiaryContainer),
+                swatch('error', t.colorError, t.colorOnError),
+                swatch('errorContainer', t.colorErrorContainer, t.colorOnErrorContainer),
+                swatch('surface', t.colorSurface, t.colorOnSurface),
+                swatch('containerLow', t.colorSurfaceContainerLow, t.colorOnSurface),
+                swatch('containerHigh', t.colorSurfaceContainerHigh, t.colorOnSurfaceVariant),
+                swatch('inverseSurface', t.colorInverseSurface, t.colorOnInverseSurface),
               ],
             ),
             gap,
             for (final (name, token) in [
-              ('Heading Lg', tokens.typographyHeadingLg),
-              ('Heading Md', tokens.typographyHeadingMd),
-              ('Body Md', tokens.typographyBodyMd),
-              ('Caption', tokens.typographyCaption),
+              ('Display Small', t.typographyDisplaySmall),
+              ('Headline Medium', t.typographyHeadlineMedium),
+              ('Title Large', t.typographyTitleLarge),
+              ('Title Medium', t.typographyTitleMedium),
+              ('Body Large', t.typographyBodyLarge),
+              ('Body Medium', t.typographyBodyMedium),
+              ('Label Large', t.typographyLabelLarge),
+              ('Body Small', t.typographyBodySmall),
             ])
-              Text(
-                '$name · The quick brown fox',
-                style: tokens.resolveTypography(token).copyWith(color: text),
-              ),
+              Text(name, style: t.resolveTypography(token).copyWith(color: onSurface)),
             gap,
             Row(
               children: [
-                for (final (name, token) in [
-                  ('none', tokens.elevationNone),
-                  ('low', tokens.elevationLow),
-                  ('medium', tokens.elevationMedium),
-                  ('high', tokens.elevationHigh),
+                for (final (name, shape, elevation) in [
+                  ('xs · 1', t.shapeExtraSmall, t.elevationLevel1),
+                  ('sm · 2', t.shapeSmall, t.elevationLevel2),
+                  ('md · 3', t.shapeMedium, t.elevationLevel3),
+                  ('lg · 4', t.shapeLarge, t.elevationLevel4),
+                  ('xl · 5', t.shapeExtraLarge, t.elevationLevel5),
                 ])
                   Padding(
-                    padding: EdgeInsets.only(
-                      right: tokens.resolveSpacing(tokens.spacingMd),
-                    ),
+                    padding: EdgeInsets.only(right: t.resolveSpacing(t.spacingMd)),
                     child: Material(
-                      color: tokens.resolveSurface(tokens.surfaceSurface),
-                      elevation: tokens.resolveElevation(token),
-                      borderRadius: BorderRadius.circular(
-                        tokens.resolveRadius(tokens.radiusMedium),
-                      ),
+                      color: t.resolveColor(t.colorSurfaceContainerLow),
+                      elevation: t.resolveElevation(elevation),
+                      borderRadius: BorderRadius.circular(t.resolveShape(shape)),
                       child: SizedBox(
                         width: 72,
                         height: 56,
                         child: Center(
-                          child: Text(
-                            name,
-                            style: tokens
-                                .resolveTypography(tokens.typographyCaption)
-                                .copyWith(color: text),
-                          ),
+                          child: Text(name, style: label.copyWith(color: onSurface)),
                         ),
                       ),
                     ),
@@ -114,8 +105,8 @@ void main() {
   setUpAll(loadGoldenFonts);
 
   for (final (name, tokens, dark) in goldenThemes) {
-    testWidgets('token specimen ($name)', (tester) async {
-      tester.view.physicalSize = const Size(420, 420);
+    testWidgets('MD3 token specimen ($name)', (tester) async {
+      tester.view.physicalSize = const Size(480, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
