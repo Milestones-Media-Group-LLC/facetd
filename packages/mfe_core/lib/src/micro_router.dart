@@ -288,38 +288,48 @@ class _EntryObserver extends NavigatorObserver {
 
 /// Bundles a [MicroRouteInformationParser] and [MicroRouterDelegate] for
 /// `MaterialApp.router(routerConfig: ...)`.
+///
+/// [initialLocation] is the home location at the bottom of default stacks;
+/// [initialRoute] overrides the platform's initial route (deep link) and
+/// defaults to `PlatformDispatcher.defaultRouteName`, falling back to
+/// [initialLocation] when the platform reports `/`.
 class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
-  MicroRouterConfig({
+  factory MicroRouterConfig({
     required MicroFederationRegistry registry,
     MicroHostPageBuilder? hostPageBuilder,
     String initialLocation = '/',
+    String? initialRoute,
     MicroStackBuilder? stackBuilder,
     String? restorationScopeId,
     List<NavigatorObserver> observers = const [],
-  }) : this._(
-         MicroRouterDelegate(
-           registry: registry,
-           hostPageBuilder: hostPageBuilder,
-           initialLocation: initialLocation,
-           stackBuilder: stackBuilder,
-           restorationScopeId: restorationScopeId,
-           observers: observers,
-         ),
-         initialLocation,
-       );
+  }) {
+    final platformRoute =
+        WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    final route =
+        initialRoute ??
+        (platformRoute == Navigator.defaultRouteName
+            ? initialLocation
+            : platformRoute);
+    return MicroRouterConfig._(
+      MicroRouterDelegate(
+        registry: registry,
+        hostPageBuilder: hostPageBuilder,
+        initialLocation: initialLocation,
+        stackBuilder: stackBuilder,
+        restorationScopeId: restorationScopeId,
+        observers: observers,
+      ),
+      route,
+    );
+  }
 
-  MicroRouterConfig._(MicroRouterDelegate delegate, String initialLocation)
+  MicroRouterConfig._(MicroRouterDelegate delegate, String initialRoute)
     : super(
         routerDelegate: delegate,
         routeInformationParser: const MicroRouteInformationParser(),
         routeInformationProvider: PlatformRouteInformationProvider(
           initialRouteInformation: RouteInformation(
-            uri: Uri.parse(
-              WidgetsBinding.instance.platformDispatcher.defaultRouteName ==
-                      Navigator.defaultRouteName
-                  ? initialLocation
-                  : WidgetsBinding.instance.platformDispatcher.defaultRouteName,
-            ),
+            uri: Uri.parse(initialRoute),
           ),
         ),
         backButtonDispatcher: RootBackButtonDispatcher(),
@@ -327,25 +337,51 @@ class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
 
   /// The typed delegate, for imperative [MicroRouterDelegate.push] / [go].
   MicroRouterDelegate get delegate => routerDelegate as MicroRouterDelegate;
+
+  /// Disposes the delegate and the route information provider.
+  void dispose() {
+    delegate.dispose();
+    (routeInformationProvider! as PlatformRouteInformationProvider).dispose();
+  }
 }
 
-/// Router-aware navigation for MFEs and the host: uses the enclosing
-/// [MicroRouterDelegate] when the app runs on `MaterialApp.router` (so the
-/// URL updates), otherwise falls back to `Navigator.pushNamed`.
-abstract final class MicroNavigation {
+/// Router-aware navigation for MFEs and the host: pushes through the
+/// enclosing [MicroRouterDelegate] when the app runs on `MaterialApp.router`
+/// (so the URL updates), otherwise through `Navigator.pushNamed`.
+///
+/// Obtain it before any `await` (like `Navigator.of`):
+/// `final navigation = MicroNavigation.of(context);`.
+final class MicroNavigation {
+  final MicroRouterDelegate? _delegate;
+  final NavigatorState? _navigator;
+
+  const MicroNavigation._(this._delegate, this._navigator);
+
+  factory MicroNavigation.of(BuildContext context) {
+    final delegate = maybeDelegateOf(context);
+    return MicroNavigation._(
+      delegate,
+      delegate == null ? Navigator.of(context) : null,
+    );
+  }
+
   /// The enclosing [MicroRouterDelegate], if any.
   static MicroRouterDelegate? maybeDelegateOf(BuildContext context) {
     final delegate = Router.maybeOf(context)?.routerDelegate;
     return delegate is MicroRouterDelegate ? delegate : null;
   }
 
+  /// Whether pushes go through a [MicroRouterDelegate].
+  bool get usesRouter => _delegate != null;
+
   /// Pushes [location] and completes with its pop result.
-  static Future<T?> push<T extends Object?>(
-    BuildContext context,
-    String location,
-  ) {
-    final delegate = maybeDelegateOf(context);
+  Future<T?> push<T extends Object?>(String location) {
+    final delegate = _delegate;
     if (delegate != null) return delegate.push<T>(location);
-    return Navigator.of(context).pushNamed<T>(location);
+    // Untyped like the registry's `Route<dynamic>`s; a typed `pushNamed<T>`
+    // would fail the route cast.
+    return _navigator!
+        .pushNamed<Object?>(location)
+        .then((value) => value as T?);
   }
 }

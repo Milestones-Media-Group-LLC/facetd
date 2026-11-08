@@ -253,4 +253,167 @@ void main() {
       expect(registry.registerOnBusCount('checkout'), 1);
     });
   });
+
+  test('hostStackFor puts the dashboard and catalog under product links', () {
+    List<String> stack(String location) => hostStackFor(
+      MicroRouteConfiguration.parse(location),
+    ).map((c) => c.location).toList();
+
+    expect(stack('/'), ['/']);
+    expect(stack('/catalog'), ['/', '/catalog']);
+    expect(stack('/catalog/product/p-2?ref=mail'), [
+      '/',
+      '/catalog',
+      '/catalog/product/p-2?ref=mail',
+    ]);
+    expect(stack('/checkout/c-1'), ['/', '/checkout/c-1']);
+  });
+
+  group('Router deep links', () {
+    late MicroContractBus bus;
+    late MicroFederationRegistry registry;
+
+    setUpAll(warmUpFederatedLibraries);
+
+    setUp(() {
+      CheckoutModule.resetTransientFaults();
+      bus = MicroContractBus();
+    });
+
+    tearDown(() async {
+      await registry.dispose();
+      bus.dispose();
+    });
+
+    MicroRouterDelegate delegateOf(WidgetTester tester) =>
+        MicroNavigation.maybeDelegateOf(
+          tester.element(find.byType(Navigator).first),
+        )!;
+
+    List<String> stackOf(WidgetTester tester) =>
+        delegateOf(tester).stack.map((c) => c.location).toList();
+
+    testWidgets(
+      'cold start at a product URL lazily loads catalog; back returns to /catalog, then the dashboard',
+      (tester) async {
+        registry = buildHostRegistry(bus);
+        expect(registry.isLoaded('catalog'), isFalse);
+
+        await tester.pumpWidget(
+          ShowcaseHostApp(
+            registry: registry,
+            initialRoute: CatalogRoutes.product('p-watch'),
+          ),
+        );
+        await settle(tester);
+
+        expect(registry.isLoaded('catalog'), isTrue);
+        expect(registry.isLoaded('checkout'), isFalse);
+        expect(find.text('Product Details'), findsOneWidget);
+        expect(find.text('SKU: p-watch · Wearables'), findsOneWidget);
+        expect(stackOf(tester), ['/', '/catalog', '/catalog/product/p-watch']);
+
+        // Deep-linked pages are deferred on cold start, so they use the
+        // platform's default MaterialPageRoute transition (800ms fade-forwards
+        // on Android) rather than the MFE's declared one.
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        await settle(tester, frames: 12);
+        expect(find.text('Product Details'), findsNothing);
+        expect(find.text('Catalog MFE'), findsOneWidget);
+        expect(delegateOf(tester).currentConfiguration.location, '/catalog');
+
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        await settle(tester, frames: 12);
+        expect(find.text('Microfrontend Showcase'), findsOneWidget);
+        expect(delegateOf(tester).currentConfiguration.location, '/');
+
+        // Module scope and bus handlers survive; only route child scopes went (INV-05).
+        expect(bus.hasHandler<InspectProductIntent>(), isTrue);
+        expect(registry.registerOnBusCount('catalog'), 1);
+      },
+    );
+
+    testWidgets(
+      'a guarded URL shows the rejection page without loading the MFE',
+      (tester) async {
+        registry = buildHostRegistry(
+          bus,
+          checkoutGuards: [
+            CallbackRouteGuard(
+              (settings) => false,
+              rejectedBuilder: (_, settings) => Scaffold(
+                body: Center(child: Text('Guarded: ${settings.name}')),
+              ),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ShowcaseHostApp(registry: registry, initialRoute: '/checkout/c-1'),
+        );
+        await settle(tester);
+
+        expect(find.text('Guarded: /checkout/c-1'), findsOneWidget);
+        expect(registry.isLoaded('checkout'), isFalse);
+        expect(stackOf(tester), ['/', '/checkout/c-1']);
+      },
+    );
+
+    testWidgets('in-app navigation keeps the URL in sync with the top page', (
+      tester,
+    ) async {
+      registry = buildHostRegistry(bus);
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(delegateOf(tester).currentConfiguration.location, '/');
+
+      final browseBtn = find.text('Browse Product Catalog');
+      await tester.ensureVisible(browseBtn);
+      await tester.tap(browseBtn);
+      await settle(tester);
+      expect(stackOf(tester), ['/', '/catalog']);
+
+      await tester.tap(find.text('Photon Smartwatch'));
+      await settle(tester);
+      expect(stackOf(tester), ['/', '/catalog', '/catalog/product/p-watch']);
+
+      await tester.tap(find.text('Checkout'));
+      await settle(tester);
+      expect(find.text('Cart Identifier: cart_p-watch'), findsOneWidget);
+      expect(
+        delegateOf(tester).currentConfiguration.location,
+        '/checkout/cart_p-watch',
+      );
+
+      await tester.tap(find.text('Authorize Payment (\$173.42)'));
+      await settle(tester);
+      expect(
+        delegateOf(tester).currentConfiguration.location,
+        '/catalog/product/p-watch',
+      );
+    });
+
+    testWidgets('useRouter: false keeps the legacy onGenerateRoute navigator', (
+      tester,
+    ) async {
+      registry = buildHostRegistry(bus);
+      await tester.pumpWidget(
+        ShowcaseHostApp(registry: registry, useRouter: false),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        MicroNavigation.maybeDelegateOf(
+          tester.element(find.text('Microfrontend Showcase')),
+        ),
+        isNull,
+      );
+
+      final mountBtn = find.text('Mount MFE Route');
+      await tester.ensureVisible(mountBtn);
+      await tester.tap(mountBtn);
+      await settle(tester);
+      expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
+    });
+  });
 }

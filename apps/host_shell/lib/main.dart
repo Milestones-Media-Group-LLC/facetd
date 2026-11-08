@@ -117,7 +117,21 @@ class ShowcaseHostApp extends StatefulWidget {
   /// re-verification; defaults to [IsolateManager.instance].
   final IsolateManager? isolateManager;
 
-  const ShowcaseHostApp({super.key, required this.registry, this.isolateManager});
+  /// Runs on `MaterialApp.router` with URL-addressable MFE routes. `false`
+  /// keeps the legacy `onGenerateRoute` navigator (removed after M15).
+  final bool useRouter;
+
+  /// Deep link to open on start (router mode only); defaults to the
+  /// platform's initial route.
+  final String? initialRoute;
+
+  const ShowcaseHostApp({
+    super.key,
+    required this.registry,
+    this.isolateManager,
+    this.useRouter = true,
+    this.initialRoute,
+  });
 
   MicroContractBus get bus => registry.bus;
 
@@ -125,8 +139,58 @@ class ShowcaseHostApp extends StatefulWidget {
   State<ShowcaseHostApp> createState() => _ShowcaseHostAppState();
 }
 
+/// The page stack a deep link opens with, bottom first: the dashboard, then
+/// the catalog under any product, then the target itself.
+List<MicroRouteConfiguration> hostStackFor(MicroRouteConfiguration target) {
+  final home = MicroRouteConfiguration.parse('/');
+  final catalog = MicroRouteConfiguration.parse(CatalogRoutes.catalog);
+  return [
+    home,
+    if (target.path.startsWith('${CatalogRoutes.catalog}/product/')) catalog,
+    if (target != home) target,
+  ];
+}
+
 class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
-  ThemePreset _currentTheme = ThemePreset.baseline;
+  final ValueNotifier<ThemePreset> _currentTheme =
+      ValueNotifier<ThemePreset>(ThemePreset.baseline);
+  MicroRouterConfig? _routerConfig;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.useRouter) {
+      _routerConfig = MicroRouterConfig(
+        registry: widget.registry,
+        initialRoute: widget.initialRoute,
+        stackBuilder: hostStackFor,
+        hostPageBuilder: (context, location) =>
+            location.path == '/' ? _buildDashboard() : null,
+      );
+    }
+    _currentTheme.addListener(_onThemeChanged);
+  }
+
+  void _onThemeChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _currentTheme.dispose();
+    _routerConfig?.dispose();
+    super.dispose();
+  }
+
+  /// Router pages are built once per stack entry, so the dashboard listens to
+  /// the theme notifier itself instead of relying on an app rebuild.
+  Widget _buildDashboard() => ValueListenableBuilder<ThemePreset>(
+    valueListenable: _currentTheme,
+    builder: (context, preset, _) => ShowcaseDashboard(
+      registry: widget.registry,
+      isolateManager: widget.isolateManager ?? IsolateManager.instance,
+      currentTheme: preset,
+      onThemeChanged: (preset) => _currentTheme.value = preset,
+    ),
+  );
 
   MfeDesignTokens _resolveDesignTokens(ThemePreset preset) {
     switch (preset) {
@@ -171,32 +235,38 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _resolveDesignTokens(_currentTheme);
+    final preset = _currentTheme.value;
+    final tokens = _resolveDesignTokens(preset);
+    final theme = ThemeData(
+      useMaterial3: true,
+      fontFamily: 'Roboto',
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: tokens.resolveSurface(tokens.surfacePrimary),
+        brightness: preset.isDark ? Brightness.dark : Brightness.light,
+        surface: tokens.resolveSurface(tokens.surfaceSurface),
+      ),
+      scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
+      extensions: [tokens],
+    );
+
+    final routerConfig = _routerConfig;
+    if (routerConfig != null) {
+      // Every location is resolved by the delegate: `/` is the dashboard,
+      // everything else goes through the registry (contract checks, guards,
+      // deferred loading, generated transition-aware pages).
+      return MaterialApp.router(
+        title: 'MFE Architecture Showcase',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        routerConfig: routerConfig,
+      );
+    }
 
     return MaterialApp(
       title: 'MFE Architecture Showcase',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: tokens.resolveSurface(tokens.surfacePrimary),
-          brightness: _currentTheme.isDark ? Brightness.dark : Brightness.light,
-          surface: tokens.resolveSurface(tokens.surfaceSurface),
-        ),
-        scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
-        extensions: [tokens],
-      ),
-      home: ShowcaseDashboard(
-        registry: widget.registry,
-        isolateManager: widget.isolateManager ?? IsolateManager.instance,
-        currentTheme: _currentTheme,
-        onThemeChanged: (preset) {
-          setState(() {
-            _currentTheme = preset;
-          });
-        },
-      ),
+      theme: theme,
+      home: _buildDashboard(),
       // Every federated route (deferred loading, guards, transitions) is
       // resolved by the registry; nothing is hardcoded in the host.
       onGenerateRoute: widget.registry.onGenerateRoute,
@@ -502,7 +572,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                   ElevatedButton.icon(
                     onPressed: () {
                       _log('Navigating to deferred route: ${CatalogRoutes.catalog}');
-                      Navigator.of(context).pushNamed(CatalogRoutes.catalog);
+                      MicroNavigation.of(context).push<void>(CatalogRoutes.catalog);
                     },
                     icon: const Icon(Icons.storefront_outlined),
                     label: const Text('Browse Product Catalog'),
@@ -546,7 +616,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                             final cartId = _cartIdController.text.trim();
                             final route = CheckoutRoutes.cart(cartId);
                             _log('Navigating to deferred route: $route');
-                            Navigator.of(context).pushNamed(route);
+                            MicroNavigation.of(context).push<void>(route);
                           },
                           icon: const Icon(Icons.shopping_bag_outlined),
                           label: const Text('Mount MFE Route'),
@@ -563,7 +633,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                             final cartId = _cartIdController.text.trim();
                             final route = '${CheckoutRoutes.cart(cartId)}?fault=true';
                             _log('Simulating transient route crash at: $route');
-                            Navigator.of(context).pushNamed(route);
+                            MicroNavigation.of(context).push<void>(route);
                           },
                           icon: const Icon(Icons.bug_report_outlined),
                           label: const Text('Simulate Transient Fault'),

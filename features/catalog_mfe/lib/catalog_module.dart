@@ -155,7 +155,7 @@ Future<void> _buyNow(BuildContext context, CatalogProduct product) async {
 /// checkout MFE route declared by `checkout_contract`.
 Future<void> _startCheckout(BuildContext context, CatalogProduct product) async {
   final bus = MicroScopeProvider.of(context).bus;
-  final navigator = Navigator.of(context);
+  final navigation = MicroNavigation.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final cartId = 'cart_${product.id}';
   try {
@@ -165,7 +165,7 @@ Future<void> _startCheckout(BuildContext context, CatalogProduct product) async 
     switch (resolution) {
       case MicroCompleted<CartModifiedResult>(:final result):
         bus.fireEvent(CartUpdatedEvent(cartId: result.cartId, itemCount: 1));
-        await navigator.pushNamed(CheckoutRoutes.cart(result.cartId));
+        await navigation.push<Object?>(CheckoutRoutes.cart(result.cartId));
       case MicroCancelled<CartModifiedResult>(:final reason):
         messenger.showSnackBar(
           SnackBar(content: Text('Checkout cancelled: ${reason ?? 'no reason given'}')),
@@ -228,7 +228,7 @@ class _ProductCard extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: () => Navigator.of(context).pushNamed(CatalogRoutes.product(product.id)),
+        onTap: () => MicroNavigation.of(context).push<void>(CatalogRoutes.product(product.id)),
         child: Padding(
           padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
           child: Column(
