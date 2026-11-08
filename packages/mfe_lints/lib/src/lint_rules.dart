@@ -10,15 +10,21 @@ class MfeLintViolation {
   final int offset;
   final int line;
 
+  /// Warnings are reported but do not fail the scan (e.g. INV-06 additive
+  /// contract changes without a minor version bump).
+  final bool isWarning;
+
   MfeLintViolation({
     required this.ruleId,
     required this.message,
     required this.offset,
     required this.line,
+    this.isWarning = false,
   });
 
   @override
-  String toString() => '[$ruleId] Line $line: $message';
+  String toString() =>
+      '[$ruleId${isWarning ? ' warning' : ''}] Line $line: $message';
 }
 
 /// Linter engine enforcing the architectural invariants of the MFE workspace.
@@ -39,6 +45,10 @@ class MfeLintViolation {
 ///   visuals are resolved through `MfeDesignTokens`.
 /// * **INV-05** — every route builder (`handleRoute` / `onGenerateRoute`) in a
 ///   feature MFE wraps the mounted route in a `MicroBoundary`.
+/// * **INV-06** — a `contracts/*` package whose public surface diverges from
+///   its committed `contract.lock.json` must bump its `@MicroContract`
+///   version: major for breaking changes, minor for additive ones (warning).
+///   Checked per package by [MfeWorkspaceScanner], not per file.
 class MfeLinter {
   /// Rule identifiers enforced by this linter, in canonical order.
   static const List<String> ruleIds = <String>[
@@ -47,6 +57,7 @@ class MfeLinter {
     'INV-03',
     'INV-04',
     'INV-05',
+    'INV-06',
   ];
 
   /// Analyzes a Dart source file and returns any architectural violations found.
@@ -58,8 +69,10 @@ class MfeLinter {
     required String sourceCode,
   }) {
     final violations = <MfeLintViolation>[];
-    final parseResult =
-        parseString(content: sourceCode, throwIfDiagnostics: false);
+    final parseResult = parseString(
+      content: sourceCode,
+      throwIfDiagnostics: false,
+    );
     final unit = parseResult.unit;
     final lineInfo = parseResult.lineInfo;
 
@@ -127,12 +140,14 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
   final Set<String> _sealedClassNames = <String>{};
 
   void _report(String ruleId, String message, AstNode node) {
-    violations.add(MfeLintViolation(
-      ruleId: ruleId,
-      message: message,
-      offset: node.offset,
-      line: lineInfo.getLocation(node.offset).lineNumber,
-    ));
+    violations.add(
+      MfeLintViolation(
+        ruleId: ruleId,
+        message: message,
+        offset: node.offset,
+        line: lineInfo.getLocation(node.offset).lineNumber,
+      ),
+    );
   }
 
   @override
@@ -190,11 +205,16 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
           node.sealedKeyword != null || node.finalKeyword != null;
 
       if (!isSealedOrFinal) {
-        final implementsContractMarker = node.implementsClause?.interfaces
-                .any((type) => _isContractMarker(type.name.lexeme)) ??
+        final implementsContractMarker =
+            node.implementsClause?.interfaces.any(
+              (type) => _isContractMarker(type.name.lexeme),
+            ) ??
             false;
-        final extendsSealedClass = node.extendsClause != null &&
-            _sealedClassNames.contains(node.extendsClause!.superclass.name.lexeme);
+        final extendsSealedClass =
+            node.extendsClause != null &&
+            _sealedClassNames.contains(
+              node.extendsClause!.superclass.name.lexeme,
+            );
 
         if (implementsContractMarker || extendsSealedClass) {
           _report(

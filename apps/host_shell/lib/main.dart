@@ -33,7 +33,13 @@ MicroFederationRegistry buildHostRegistry(
   List<MicroRouteGuard> catalogGuards = const [],
   List<MicroRouteGuard> checkoutGuards = const [],
 }) {
-  final registry = MicroFederationRegistry(bus: bus);
+  final registry = MicroFederationRegistry(
+    bus: bus,
+    providedContracts: {
+      'checkout': checkoutContractVersion,
+      'catalog': catalogContractVersion,
+    },
+  );
 
   registry.registerManifest(
     MfeManifest(
@@ -43,6 +49,8 @@ MicroFederationRegistry buildHostRegistry(
       builder: (scope) => catalog_mfe.$CatalogModuleFederation(scope),
       guards: catalogGuards,
       intents: const {BrowseCatalogIntent, InspectProductIntent},
+      loadedRequires: () =>
+          catalog_mfe.$CatalogModuleFederation.contractRequirements,
     ),
   );
 
@@ -54,6 +62,8 @@ MicroFederationRegistry buildHostRegistry(
       builder: (scope) => checkout_mfe.$CheckoutModuleFederation(scope),
       guards: checkoutGuards,
       intents: const {StartCheckoutIntent, OneClickBuyIntent},
+      loadedRequires: () =>
+          checkout_mfe.$CheckoutModuleFederation.contractRequirements,
     ),
   );
 

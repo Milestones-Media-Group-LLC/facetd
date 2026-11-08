@@ -31,10 +31,32 @@ class MicroFrontend {
   /// classes). Override when the token package or output file differs.
   final String tokensImport;
 
+  /// Contract name → semver constraint this MFE was built against, e.g.
+  /// `{'checkout': '^1.0.0'}`. Emitted as the generated federation's
+  /// `contractRequirements`; the host refuses to load the MFE when its linked
+  /// contract versions do not satisfy them.
+  final Map<String, String> requires;
+
   const MicroFrontend(
     this.id, {
     this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+    this.requires = const {},
   });
+}
+
+/// Library-level annotation declaring a `contracts/*` package's name and
+/// semantic version. `mfe_lint` (INV-06) diffs the contract's public surface
+/// against its committed `contract.lock.json` and requires a major bump for
+/// breaking changes and a minor bump for additive ones.
+@Target({TargetKind.library})
+class MicroContract {
+  /// Contract name referenced by `MicroFrontend.requires`.
+  final String name;
+
+  /// Semantic version, mirrored by the contract's `*ContractVersion` constant.
+  final String version;
+
+  const MicroContract(this.name, {required this.version});
 }
 
 /// Annotation indicating a static method or class acts as a route within a MicroFrontend.

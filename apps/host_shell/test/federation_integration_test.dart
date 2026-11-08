@@ -147,6 +147,34 @@ void main() {
       expect(registry.isLoaded('checkout'), isFalse);
     });
 
+    testWidgets('Incompatible contract requirements block MFE route and render incompatibility page', (tester) async {
+      registry = buildHostRegistry(bus);
+
+      registry.registerManifest(
+        MfeManifest(
+          id: 'fake_incompatible',
+          routePrefixes: const ['/fake_incompatible'],
+          loadLibrary: () async {},
+          builder: (scope) => throw UnimplementedError('Should not be loaded'),
+          requires: const {'checkout': '^2.0.0'},
+        ),
+      );
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final context = tester.element(find.text('Microfrontend Showcase'));
+      Navigator.of(context).pushNamed('/fake_incompatible');
+      await settle(tester);
+
+      expect(registry.isLoaded('fake_incompatible'), isFalse);
+      expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+      expect(
+        find.textContaining('requires "checkout" ^2.0.0, but 1.0.0 is provided.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Catalog → Checkout → headless Receipt pipeline with SHA-256 verification', (tester) async {
       registry = buildHostRegistry(bus);
       final hasher = _InlineIsolateManager();

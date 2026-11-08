@@ -15,6 +15,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
   $CheckoutModuleFederation(this.scope);
 
   static const String mfeId = 'checkout';
+  static const Map<String, String> contractRequirements = {};
   static const List<String> routePatterns = ['/checkout/:cartId'];
   static const Map<String, MicroTransition> routeTransitions = {
     '/checkout/:cartId': MicroTransition.native,

@@ -33,6 +33,7 @@ All autonomous agents operating in this repository **MUST** enforce these non-ne
 * **INV-03 (Exhaustive Sealed Unions):** Every `MicroIntent`, `MicroResult`, `MicroResolution<R>`, and generated Semantic Token (`SurfaceToken`, `SpacingToken`, `RadiusToken`) **MUST** use Dart 3 `sealed class` hierarchies so switch expressions are compile-time exhaustive.
 * **INV-04 (Zero Raw Visual Literals in MFEs):** Feature MFEs **MUST NOT** hardcode `Color(0x...)` or `Colors.*`. Visual properties must project state onto sealed semantic tokens resolved via `context.tokens.resolve*(...)`.
 * **INV-05 (Subtree Crash Containment):** Every mounted MFE route **MUST** be wrapped in `MicroBoundary<I, R>` to trap build/layout exceptions inside a custom `StatelessElement` and deterministically dispose `MicroScope` on route pop.
+* **INV-06 (Contract Versioning):** Every `contracts/*` library **MUST** declare `@MicroContract(name, version:)` and commit a `contract.lock.json` (`mfe_lint --update-contract-locks`). Breaking public-surface changes **MUST** bump the major version; additive changes **SHOULD** bump the minor version. Hosts **MUST NOT** load an MFE whose `@MicroFrontend(requires:)` constraints are unsatisfied by the linked contract versions.
 
 ---
 
