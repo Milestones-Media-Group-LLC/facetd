@@ -153,6 +153,9 @@ void main() {
       expect(boundaries, 12);
       expect(childScopes, 12);
       expect(source, isNot(contains('scope: scope,')));
+      // Fault reports identify their MFE and route pattern.
+      expect('mfeId: mfeId,'.allMatches(source).length, 12);
+      expect(source, contains("routeName: '/catalog/product/:productId',"));
     });
 
     test('MicroTransition.native emits MaterialPageRoute', () {

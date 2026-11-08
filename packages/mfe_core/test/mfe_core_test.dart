@@ -513,6 +513,101 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('reports exactly one MicroFaultReport per fault with an incrementing retryCount', (tester) async {
+      final bus = MicroContractBus();
+      final reporter = InMemoryFaultReporter();
+      final root = DefaultMicroScope(bus: bus)
+        ..registerSingleton<MicroFaultReporter>(reporter);
+      var faulting = true;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          // initialRoute also generates `/` and `/shop`; only the target mounts a boundary.
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => settings.name != '/shop/7?x=1'
+                ? const SizedBox()
+                : MicroBoundary<TestIntent, TestResult>(
+              // Resolved through the child scope's parent fallback.
+              scope: root.createChildScope(),
+              mfeId: 'shop',
+              routeName: '/shop/:id',
+              child: Builder(
+                builder: (context) {
+                  if (faulting) throw StateError('shop fault');
+                  return const Text('Recovered');
+                },
+              ),
+            ),
+          ),
+          initialRoute: '/shop/7?x=1',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(reporter.reports, hasLength(1));
+      final first = reporter.reports.single;
+      expect(first.mfeId, 'shop');
+      expect(first.route, '/shop/:id');
+      expect(first.location, '/shop/7?x=1');
+      expect(first.error, isA<StateError>());
+      expect(first.retryCount, 0);
+
+      // Rebuilding the fallback does not report again.
+      await tester.pump();
+      expect(reporter.reports, hasLength(1));
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(reporter.reports.map((r) => r.retryCount), [0, 1]);
+
+      faulting = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recovered'), findsOneWidget);
+      expect(reporter.reports, hasLength(2), reason: 'no fault, no report');
+      expect(tester.takeException(), isNull);
+
+      await root.dispose();
+      bus.dispose();
+    });
+
+    testWidgets('faults without a registered reporter are only rendered', (tester) async {
+      final bus = MicroContractBus();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MicroBoundary<TestIntent, TestResult>(
+            scope: DefaultMicroScope(bus: bus),
+            child: Builder(builder: (_) => throw StateError('quiet')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      bus.dispose();
+    });
+
+    test('InMemoryFaultReporter keeps the latest reports and notifies', () {
+      final reporter = InMemoryFaultReporter(capacity: 2);
+      var notifications = 0;
+      reporter.addListener(() => notifications++);
+      for (var i = 0; i < 3; i++) {
+        reporter.report(
+          MicroFaultReport(
+            error: 'e$i',
+            stackTrace: StackTrace.empty,
+            retryCount: i,
+            timestamp: DateTime(2026),
+          ),
+        );
+      }
+
+      expect(reporter.reports.map((r) => r.error), ['e1', 'e2']);
+      expect(notifications, 3);
+    });
+
     testWidgets('uses custom fallbackBuilder when provided', (tester) async {
       final bus = MicroContractBus();
       final scope = DefaultMicroScope(bus: bus);
