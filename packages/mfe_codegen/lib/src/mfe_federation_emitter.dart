@@ -165,6 +165,37 @@ class MfeFederationEmitter {
     }
     buffer.writeln('    return null;');
     buffer.writeln('  }');
+    buffer.writeln();
+
+    // buildPage (Router API)
+    buffer.writeln('  @override');
+    buffer.writeln('  Page<Object?>? buildPage(');
+    buffer.writeln('    RouteSettings settings, {');
+    buffer.writeln('    LocalKey? key,');
+    buffer.writeln('    String? restorationId,');
+    buffer.writeln('  }) {');
+    buffer.writeln('    final name = settings.name;');
+    buffer.writeln('    if (name == null) return null;');
+    buffer.writeln('    final uri = Uri.parse(name);');
+    buffer.writeln('    final normalizedPath = uri.path;');
+    buffer.writeln();
+    for (var i = 0; i < routes.length; i++) {
+      final route = routes[i];
+      buffer.writeln("    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);");
+      buffer.writeln('    if (match$i != null) {');
+      _writeParamExtraction(buffer, route, i);
+      buffer.writeln('      return MicroPage<Object?>(');
+      buffer.writeln('        key: key,');
+      buffer.writeln('        name: name,');
+      buffer.writeln('        arguments: settings.arguments,');
+      buffer.writeln("        restorationId: restorationId ?? '$mfeId:\$name',");
+      buffer.writeln('        transition: MicroTransition.${route.transition.name},');
+      buffer.writeln('        child: ${_pageWidget(className, route, indent: 8)},');
+      buffer.writeln('      );');
+      buffer.writeln('    }');
+    }
+    buffer.writeln('    return null;');
+    buffer.writeln('  }');
     buffer.writeln('}');
 
     return buffer.toString();

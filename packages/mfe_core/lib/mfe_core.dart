@@ -4,4 +4,5 @@ export 'src/micro_contract_bus.dart';
 export 'src/micro_scope.dart';
 export 'src/micro_boundary.dart';
 export 'src/micro_federation_registry.dart';
+export 'src/micro_page.dart';
 export 'src/micro_router.dart';

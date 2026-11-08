@@ -209,4 +209,13 @@ abstract class MicroAppModule {
 
   /// Generates a [Route] for the given [settings] if matched by this module.
   Route<dynamic>? onGenerateRoute(RouteSettings settings) => null;
+
+  /// Page-API counterpart of [onGenerateRoute] used by `MicroRouterDelegate`:
+  /// a transition-aware [Page] for [settings] (keyed by [key], restorable via
+  /// [restorationId]) if matched by this module.
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) => null;
 }

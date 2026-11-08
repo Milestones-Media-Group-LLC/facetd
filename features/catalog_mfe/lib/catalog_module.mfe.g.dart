@@ -118,4 +118,53 @@ class $CatalogModuleFederation implements MicroAppModule {
     }
     return null;
   }
+
+  @override
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final name = settings.name;
+    if (name == null) return null;
+    final uri = Uri.parse(name);
+    final normalizedPath = uri.path;
+
+    final match0 = RegExp(r'^/catalog/?$').firstMatch(normalizedPath);
+    if (match0 != null) {
+      return MicroPage<Object?>(
+        key: key,
+        name: name,
+        arguments: settings.arguments,
+        restorationId: restorationId ?? 'catalog:$name',
+        transition: MicroTransition.fade,
+        child: MicroBoundary(
+          scope: scope.createChildScope(),
+          child: Builder(
+            builder: (context) => CatalogModule.catalogPage(context),
+          ),
+        ),
+      );
+    }
+    final match1 = RegExp(
+      r'^/catalog/product/(?<productId>[^/?#]+)/?$',
+    ).firstMatch(normalizedPath);
+    if (match1 != null) {
+      final productId = match1.namedGroup('productId') ?? '';
+      return MicroPage<Object?>(
+        key: key,
+        name: name,
+        arguments: settings.arguments,
+        restorationId: restorationId ?? 'catalog:$name',
+        transition: MicroTransition.modal,
+        child: MicroBoundary(
+          scope: scope.createChildScope(),
+          child: Builder(
+            builder: (context) => CatalogModule.productPage(context, productId),
+          ),
+        ),
+      );
+    }
+    return null;
+  }
 }
