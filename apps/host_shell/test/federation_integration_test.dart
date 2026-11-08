@@ -185,6 +185,17 @@ void main() {
       final feed = find.text('Fault Reports (1)');
       await tester.ensureVisible(feed);
       expect(feed, findsOneWidget);
+
+      // Symbols outside the bundled Roboto (arrows, dingbats, emoji) make
+      // Flutter web download Noto fallback fonts at runtime and render blank
+      // when that fails; the dashboard draws such glyphs as icons instead.
+      final needsFallbackFont = RegExp('[\u2190-\u2BFF\u{1F000}-\u{1FAFF}]', unicode: true);
+      final rendered = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .map((t) => t.text.toPlainText())
+          .where(needsFallbackFont.hasMatch)
+          .toList();
+      expect(rendered, isEmpty);
       expect(
         find.textContaining('checkout · /checkout/:cartId · retry 0 · Bad state: Simulated Checkout MFE Subtree Fault'),
         findsOneWidget,
