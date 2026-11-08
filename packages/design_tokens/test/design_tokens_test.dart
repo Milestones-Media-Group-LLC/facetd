@@ -321,4 +321,36 @@ void main() {
       expect(tokens.typographyCaption.style.fontWeight, FontWeight.w400);
     });
   });
+
+  group('fromRemoteJson on-color derivation', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+    }
+
+    test('derives onPrimary from a remote primary that omits it', () {
+      final midnight = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+      });
+      final onPrimary = midnight.surfaceOnPrimary.color;
+
+      expect(onPrimary, MfeDesignTokens.baseline().surfaceBackground.color);
+      expect(contrast(onPrimary, midnight.surfacePrimary.color), greaterThan(4.5));
+    });
+
+    test('keeps the baseline onPrimary when primary is not overridden', () {
+      expect(
+        MfeDesignTokens.fromRemoteJson(const {}).surfaceOnPrimary.color,
+        MfeDesignTokens.baseline().surfaceOnPrimary.color,
+      );
+    });
+
+    test('an explicit remote onPrimary always wins', () {
+      final tokens = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+        'semantic.surface.onPrimary': '#FFD700',
+      });
+      expect(tokens.surfaceOnPrimary.color, const Color(0xFFFFD700));
+    });
+  });
 }

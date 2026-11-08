@@ -390,12 +390,51 @@ class W3cDesignTokenBuilder implements Builder {
     buffer.writeln('      return cur;');
     buffer.writeln('    }');
     buffer.writeln();
+    String remoteLookup(_SemanticToken token) =>
+        "findVal('${token.key}') ?? findVal('${token.fieldName}')";
+
+    // `on<Name>` surface colors (text drawn on `<name>`) that a remote theme
+    // omits are derived from the remote `<name>`, so overriding e.g. `primary`
+    // alone can never leave baseline text on an unrelated background.
+    final byField = {for (final t in tokens) t.fieldName: t};
+    final darkText = byField['surfaceTextPrimary'];
+    final lightText = byField['surfaceBackground'];
+    final onPairs = <_SemanticToken, _SemanticToken>{
+      if (darkText != null && lightText != null)
+        for (final t in tokens)
+          if (t.category.key == 'surface' && t.name.startsWith('On'))
+            if (byField['surface${t.name.substring(2)}'] case final pair?) t: pair,
+    };
+    if (onPairs.isNotEmpty) {
+      buffer.writeln('    /// Whichever palette text color contrasts more with [background].');
+      buffer.writeln('    Color contrastingOn(Color background) {');
+      buffer.writeln('      final dark = base.${darkText!.fieldName}.color;');
+      buffer.writeln('      final light = base.${lightText!.fieldName}.color;');
+      buffer.writeln('      double ratio(Color a, Color b) {');
+      buffer.writeln('        final la = a.computeLuminance(), lb = b.computeLuminance();');
+      buffer.writeln('        return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);');
+      buffer.writeln('      }');
+      buffer.writeln('      return ratio(dark, background) >= ratio(light, background) ? dark : light;');
+      buffer.writeln('    }');
+      buffer.writeln();
+      for (final pair in onPairs.values.toSet()) {
+        buffer.writeln(
+          '    final ${pair.fieldName}Remote = parseColor(${remoteLookup(pair)}, base.${pair.fieldName}.color);',
+        );
+      }
+      buffer.writeln();
+    }
+
     buffer.writeln('    return MfeDesignTokens(');
     for (final token in tokens) {
       final parser = _remoteParser(token.category);
       final member = token.category.member;
+      final pair = onPairs[token];
+      final fallback = pair != null
+          ? 'contrastingOn(${pair.fieldName}Remote)'
+          : 'base.${token.fieldName}.$member';
       buffer.writeln(
-        "      ${token.fieldName}: ${token.className}($parser(findVal('${token.key}') ?? findVal('${token.fieldName}'), base.${token.fieldName}.$member)),",
+        "      ${token.fieldName}: ${token.className}($parser(${remoteLookup(token)}, $fallback)),",
       );
     }
     buffer.writeln('    );');

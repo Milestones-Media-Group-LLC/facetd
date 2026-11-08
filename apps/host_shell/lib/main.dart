@@ -236,8 +236,8 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
         });
       case ThemePreset.cyberpunk:
         return MfeDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#FF007F',
-          'semantic.surface.surface': '#00F0FF',
+          'semantic.surface.primary': '#FF3399',
+          'semantic.surface.surface': '#1B0A3A',
           'semantic.surface.background': '#0D0221',
           'semantic.surface.text.primary': '#FFFFFF',
           'semantic.surface.text.secondary': '#00F0FF',
@@ -251,7 +251,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           'semantic.surface.surface': '#E8F5E9',
           'semantic.surface.background': '#F1F8E9',
           'semantic.surface.text.primary': '#1B5E20',
-          'semantic.surface.text.secondary': '#388E3C',
+          'semantic.surface.text.secondary': '#256B29',
           'semantic.spacing.md': '16px',
           'semantic.radius.medium': '16px',
         });

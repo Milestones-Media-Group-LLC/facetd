@@ -358,11 +358,24 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       return cur;
     }
 
+    /// Whichever palette text color contrasts more with [background].
+    Color contrastingOn(Color background) {
+      final dark = base.surfaceTextPrimary.color;
+      final light = base.surfaceBackground.color;
+      double ratio(Color a, Color b) {
+        final la = a.computeLuminance(), lb = b.computeLuminance();
+        return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+      }
+      return ratio(dark, background) >= ratio(light, background) ? dark : light;
+    }
+
+    final surfacePrimaryRemote = parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color);
+
     return MfeDesignTokens(
       surfaceBackground: SurfaceBackground(parseColor(findVal('semantic.surface.background') ?? findVal('surfaceBackground'), base.surfaceBackground.color)),
       surfaceSurface: SurfaceSurface(parseColor(findVal('semantic.surface.surface') ?? findVal('surfaceSurface'), base.surfaceSurface.color)),
       surfacePrimary: SurfacePrimary(parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color)),
-      surfaceOnPrimary: SurfaceOnPrimary(parseColor(findVal('semantic.surface.onPrimary') ?? findVal('surfaceOnPrimary'), base.surfaceOnPrimary.color)),
+      surfaceOnPrimary: SurfaceOnPrimary(parseColor(findVal('semantic.surface.onPrimary') ?? findVal('surfaceOnPrimary'), contrastingOn(surfacePrimaryRemote))),
       surfaceTextPrimary: SurfaceTextPrimary(parseColor(findVal('semantic.surface.text.primary') ?? findVal('surfaceTextPrimary'), base.surfaceTextPrimary.color)),
       surfaceTextSecondary: SurfaceTextSecondary(parseColor(findVal('semantic.surface.text.secondary') ?? findVal('surfaceTextSecondary'), base.surfaceTextSecondary.color)),
       spacingNone: SpacingNone(parseDouble(findVal('semantic.spacing.none') ?? findVal('spacingNone'), base.spacingNone.value)),
