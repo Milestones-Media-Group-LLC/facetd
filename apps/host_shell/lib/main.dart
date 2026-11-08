@@ -315,13 +315,13 @@ String describeEvent(MicroEvent event) => switch (event) {
 /// One-line log text for a dispatch [span].
 String describeSpan(MicroTraceSpan span) {
   final outcome = switch (span.outcome) {
-    MicroSpanOutcome.completed => 'completed → ${span.resultType}',
+    MicroSpanOutcome.completed => 'completed › ${span.resultType}',
     MicroSpanOutcome.cancelled => 'cancelled (${span.detail ?? 'no reason'})',
     MicroSpanOutcome.faulted => 'faulted: ${span.detail}',
     MicroSpanOutcome.timedOut => 'timed out',
   };
   final owner = span.ownerMfe == null ? '' : ' @${span.ownerMfe}';
-  return '⇄ ${span.intentType} dispatched → $outcome in '
+  return '${span.intentType} dispatched › $outcome in '
       '${span.duration.inMilliseconds}ms$owner';
 }
 
@@ -331,6 +331,9 @@ String formatLatency(Duration? latency) => latency == null
     : latency.inMilliseconds >= 1
     ? '${latency.inMilliseconds}ms'
     : '${latency.inMicroseconds}µs';
+
+/// One telemetry log line: a kind icon plus timestamped text.
+typedef _LogEntry = ({IconData icon, String text});
 
 /// Verification status of a receipt shown in the dashboard feed.
 enum ReceiptVerification { verifying, verified, mismatch, unreadable }
@@ -366,7 +369,7 @@ class ShowcaseDashboard extends StatefulWidget {
 
 class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     with SingleTickerProviderStateMixin {
-  final List<String> _telemetryLogs = [];
+  final List<_LogEntry> _telemetryLogs = [];
   final List<_ReceiptEntry> _receipts = [];
   final TextEditingController _cartIdController =
       TextEditingController(text: 'cart_premium_99');
@@ -393,7 +396,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _faultReporter = rootScope.maybeGet<InMemoryFaultReporter>()
       ?..addListener(_onFault);
     _eventSubscription = widget.bus.on<MicroEvent>().listen(
-      (event) => _log('⚡ ${describeEvent(event)}'),
+      (event) => _log(describeEvent(event), icon: Icons.bolt),
     );
     _receiptSubscription =
         widget.bus.on<ReceiptGeneratedEvent>().listen(_onReceiptGenerated);
@@ -420,19 +423,24 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       return;
     }
     _lastLoggedSpan = latest;
-    _log(describeSpan(latest));
+    _log(describeSpan(latest), icon: Icons.swap_horiz);
   }
 
   void _onFault() {
     if (mounted) setState(() {});
   }
 
-  void _log(String message) {
+  /// Prepends a timestamped log line; [icon] marks its kind (glyphs are
+  /// drawn as icons, not text, so no web fallback font is ever fetched).
+  void _log(String message, {IconData icon = Icons.chevron_right}) {
     if (!mounted) return;
     setState(() {
       _telemetryLogs.insert(
         0,
-        '[${DateTime.now().toIso8601String().substring(11, 19)}] $message',
+        (
+          icon: icon,
+          text: '[${DateTime.now().toIso8601String().substring(11, 19)}] $message',
+        ),
       );
     });
   }
@@ -603,7 +611,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
               context,
               title: 'Browse Product Catalog MFE',
               subtitle:
-                  'catalog_mfe → checkout_mfe → headless receipt_mfe, federated through MicroFederationRegistry',
+                  'catalog_mfe › checkout_mfe › headless receipt_mfe, federated through MicroFederationRegistry',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -878,15 +886,26 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         : ListView.builder(
                             itemCount: _telemetryLogs.length,
                             itemBuilder: (context, index) {
+                              final entry = _telemetryLogs[index];
+                              final color = tokens.resolveSurface(tokens.surfaceTextPrimary);
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                child: Text(
-                                  _telemetryLogs[index],
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontFamily: 'monospace',
-                                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                                  ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(entry.icon, size: 14, color: color),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        entry.text,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontFamily: 'monospace',
+                                          color: color,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
