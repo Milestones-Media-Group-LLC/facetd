@@ -196,6 +196,21 @@ void main() {
           .where(needsFallbackFont.hasMatch)
           .toList();
       expect(rendered, isEmpty);
+
+      // Likewise, a family that is not bundled (e.g. 'monospace') has no
+      // registered font on web, so every glyph goes to the CDN fallback.
+      const bundledFamilies = {'Roboto', 'MaterialIcons'};
+      final unbundled = <String>{};
+      for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+        text.text.visitChildren((span) {
+          final family = span.style?.fontFamily;
+          if (family != null && !bundledFamilies.contains(family)) {
+            unbundled.add(family);
+          }
+          return true;
+        });
+      }
+      expect(unbundled, isEmpty);
       expect(
         find.textContaining('checkout · /checkout/:cartId · retry 0 · Bad state: Simulated Checkout MFE Subtree Fault'),
         findsOneWidget,

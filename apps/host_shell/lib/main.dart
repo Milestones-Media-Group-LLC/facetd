@@ -795,7 +795,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         _concurrencyResult,
                         style: TextStyle(
                           fontSize: 12,
-                          fontFamily: 'monospace',
+                          fontFeatures: const [FontFeature.tabularFigures()],
                           color: tokens.resolveSurface(tokens.surfaceTextPrimary),
                         ),
                       ),
@@ -900,7 +900,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                                         entry.text,
                                         style: TextStyle(
                                           fontSize: 11,
-                                          fontFamily: 'monospace',
+                                          fontFeatures: const [FontFeature.tabularFigures()],
                                           color: color,
                                         ),
                                       ),
@@ -1028,7 +1028,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     '${entry.event.byteLength} bytes · envelope read ×${entry.readCount}',
                     style: TextStyle(
                       fontSize: 11,
-                      fontFamily: 'monospace',
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       color: tokens.resolveSurface(tokens.surfaceTextSecondary),
                     ),
                   ),
