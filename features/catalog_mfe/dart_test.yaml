@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: "Pixel goldens; run on macOS via test:goldens (excluded from test:changed)."
