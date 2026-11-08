@@ -177,13 +177,18 @@
         "$value": "{primitive.color.blue.500}",
         "$type": "color"
       },
+      "onPrimary": {
+        "$value": "{primitive.color.gray.900}",
+        "$type": "color",
+        "$description": "Text and icons drawn on surface.primary (WCAG AA ≥ 4.5:1)."
+      },
       "text": {
         "primary": {
           "$value": "{primitive.color.gray.900}",
           "$type": "color"
         },
         "secondary": {
-          "$value": "{primitive.color.gray.500}",
+          "$value": "{primitive.color.gray.700}",
           "$type": "color"
         }
       }
@@ -302,6 +307,10 @@
         },
         "primary": {
           "$value": "{primitive.color.blue.200}",
+          "$type": "color"
+        },
+        "onPrimary": {
+          "$value": "{primitive.color.gray.900}",
           "$type": "color"
         },
         "text": {
