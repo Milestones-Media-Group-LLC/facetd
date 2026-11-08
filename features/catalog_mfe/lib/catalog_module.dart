@@ -153,7 +153,11 @@ Future<void> _buyNow(BuildContext context, CatalogProduct product) async {
 
 /// Dispatches [StartCheckoutIntent] and, on success, navigates into the
 /// checkout MFE route declared by `checkout_contract`.
-Future<void> _startCheckout(BuildContext context, CatalogProduct product) async {
+Future<void> _startCheckout(
+  BuildContext context,
+  CatalogProduct product, {
+  int quantity = 1,
+}) async {
   final bus = MicroScopeProvider.of(context).bus;
   final navigation = MicroNavigation.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -164,7 +168,9 @@ Future<void> _startCheckout(BuildContext context, CatalogProduct product) async 
     );
     switch (resolution) {
       case MicroCompleted<CartModifiedResult>(:final result):
-        bus.fireEvent(CartUpdatedEvent(cartId: result.cartId, itemCount: 1));
+        bus.fireEvent(
+          CartUpdatedEvent(cartId: result.cartId, itemCount: quantity),
+        );
         await navigation.push<Object?>(CheckoutRoutes.cart(result.cartId));
       case MicroCancelled<CartModifiedResult>(:final reason):
         messenger.showSnackBar(
@@ -295,13 +301,43 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
-class _ProductDetailPage extends StatelessWidget {
+class _ProductDetailPage extends StatefulWidget {
   final String productId;
 
   const _ProductDetailPage({required this.productId});
 
   @override
+  State<_ProductDetailPage> createState() => _ProductDetailPageState();
+}
+
+/// The selected quantity survives process death and route rebuilds; it is
+/// keyed by the product route, so each product restores its own quantity.
+class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
+  static const int maxQuantity = 9;
+
+  final RestorableInt _quantity = RestorableInt(1);
+
+  @override
+  String get restorationKey => 'product-detail';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_quantity, 'quantity');
+  }
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    super.dispose();
+  }
+
+  void _changeQuantity(int delta) => setState(() {
+    _quantity.value = (_quantity.value + delta).clamp(1, maxQuantity);
+  });
+
+  @override
   Widget build(BuildContext context) {
+    final productId = widget.productId;
     final tokens = context.tokens;
     final product = CatalogRepository.of(context).byId(productId);
 
@@ -373,11 +409,41 @@ class _ProductDetailPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(height: tokens.resolveSpacing(tokens.spacingLg)),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease quantity',
+                        onPressed: _quantity.value > 1
+                            ? () => _changeQuantity(-1)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                      Text(
+                        'Quantity: ${_quantity.value}',
+                        style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+                          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Increase quantity',
+                        onPressed: _quantity.value < maxQuantity
+                            ? () => _changeQuantity(1)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
                   SizedBox(
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: () => _startCheckout(context, product),
+                      onPressed: () => _startCheckout(
+                        context,
+                        product,
+                        quantity: _quantity.value,
+                      ),
                       icon: const Icon(Icons.shopping_cart_checkout),
                       label: const Text('Checkout'),
                       style: ElevatedButton.styleFrom(

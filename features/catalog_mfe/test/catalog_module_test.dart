@@ -244,4 +244,55 @@ void main() {
       expect(find.text('Quantum Laptop Pro'), findsNothing);
     });
   });
+
+  group('State restoration', () {
+    Widget restorableHost() => MaterialApp(
+      restorationScopeId: 'app',
+      theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+      home: Builder(
+        builder: (context) =>
+            federation.handleRoute(CatalogRoutes.product('p-watch'), context)!,
+      ),
+      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => Text('Host handled ${settings.name}'),
+      ),
+    );
+
+    testWidgets('the selected quantity survives restartAndRestore', (tester) async {
+      await tester.pumpWidget(restorableHost());
+      expect(find.text('Quantity: 1'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.pump();
+      expect(find.text('Quantity: 3'), findsOneWidget);
+
+      await tester.restartAndRestore();
+
+      expect(find.text('Photon Smartwatch'), findsOneWidget);
+      expect(find.text('Quantity: 3'), findsOneWidget);
+    });
+
+    testWidgets('quantity is clamped and reaches the cart as CartUpdatedEvent.itemCount', (tester) async {
+      final cartEvents = <CartUpdatedEvent>[];
+      bus.on<CartUpdatedEvent>().listen(cartEvents.add);
+      bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>(
+        (intent) async => MicroCompleted(CartModifiedResult(cartId: intent.cartId)),
+      );
+      await tester.pumpWidget(restorableHost());
+
+      await tester.tap(find.byTooltip('Decrease quantity'));
+      await tester.pump();
+      expect(find.text('Quantity: 1'), findsOneWidget, reason: 'never below 1');
+
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.pump();
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+
+      expect(cartEvents.single.itemCount, 2);
+      expect(find.text('Host handled /checkout/cart_p-watch'), findsOneWidget);
+    });
+  });
 }

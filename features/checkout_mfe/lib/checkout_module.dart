@@ -108,6 +108,8 @@ class CheckoutModule {
                 ),
               ),
             ),
+            SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+            const _OrderNoteField(),
             SizedBox(height: tokens.resolveSpacing(tokens.spacingLg)),
             SizedBox(
               width: double.infinity,
@@ -193,6 +195,53 @@ class CheckoutModule {
           Text(label, style: style),
           Text(value, style: style),
         ],
+      ),
+    );
+  }
+}
+
+/// Free-text delivery note for the cart; restored after process death and
+/// keyed by the checkout route, so each cart keeps its own draft.
+class _OrderNoteField extends StatefulWidget {
+  const _OrderNoteField();
+
+  @override
+  State<_OrderNoteField> createState() => _OrderNoteFieldState();
+}
+
+class _OrderNoteFieldState extends MicroRestorableState<_OrderNoteField> {
+  final RestorableTextEditingController _note = RestorableTextEditingController();
+
+  @override
+  String get restorationKey => 'order-note';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_note, 'note');
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return TextField(
+      controller: _note.value,
+      maxLines: 2,
+      style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+      ),
+      decoration: InputDecoration(
+        labelText: 'Order note',
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(
+            tokens.resolveRadius(tokens.radiusSmall),
+          ),
+        ),
       ),
     );
   }
