@@ -404,6 +404,8 @@ class MicroFederationRegistry {
   /// the already-loaded MFE route, or a deferred route that awaits guards and
   /// the bundle (showing [loadingBuilder] meanwhile).
   ///
+  /// Loaded MFEs supply their generated, transition-aware `buildPage`; a
+  /// deferred page uses the default material transition for its first load.
   /// The page type for a given [key] must stay stable while the page is on
   /// the stack, so callers should build each page once and reuse it.
   Page<Object?>? buildPage(
@@ -439,6 +441,12 @@ class MicroFederationRegistry {
 
     final module = _modules[manifest.id];
     if (syncDecision is _GuardAllowed && module != null) {
+      final modulePage = module.buildPage(
+        settings,
+        key: key,
+        restorationId: restorationId,
+      );
+      if (modulePage != null) return modulePage;
       return page(
         (context) =>
             module.handleRoute(name, context) ??

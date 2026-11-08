@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 
 /// Federation stand-in that records the per-route child scopes it creates so
@@ -15,6 +16,23 @@ class _RoutedFederation extends MicroAppModule {
 
   @override
   void registerOnBus(MicroContractBus bus) {}
+
+  @override
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final name = settings.name!;
+    if (!name.startsWith('/shop/modal')) return null;
+    return MicroPage<Object?>(
+      key: key,
+      name: name,
+      restorationId: restorationId,
+      transition: MicroTransition.modal,
+      child: Text('Modal $name'),
+    );
+  }
 
   @override
   Widget? handleRoute(String path, BuildContext context) {
@@ -372,6 +390,77 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Route not found'), findsWidgets);
+    });
+  });
+
+  group('MicroPage', () {
+    for (final (transition, routeType, fullscreen) in [
+      (MicroTransition.native, MaterialPageRoute<Object?>, false),
+      (MicroTransition.fade, PageRouteBuilder<Object?>, false),
+      (MicroTransition.modal, PageRouteBuilder<Object?>, true),
+      (MicroTransition.none, PageRouteBuilder<Object?>, false),
+    ]) {
+      testWidgets(
+        '${transition.name} creates a page-based ${routeType.toString().split('<').first}',
+        (tester) async {
+          late Route<Object?> route;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Builder(
+                builder: (context) {
+                  final page = MicroPage<Object?>(
+                    name: '/x',
+                    transition: transition,
+                    child: const SizedBox(),
+                  );
+                  route = page.createRoute(context);
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+
+          expect(route.runtimeType, routeType);
+          expect((route as PageRoute<Object?>).fullscreenDialog, fullscreen);
+          expect(route.settings.name, '/x');
+          if (transition == MicroTransition.none) {
+            expect((route as PageRoute<Object?>).transitionDuration, Duration.zero);
+          }
+        },
+      );
+    }
+
+    testWidgets('the router uses a loaded module\'s generated buildPage', (
+      tester,
+    ) async {
+      final bus = MicroContractBus();
+      final registry = MicroFederationRegistry(bus: bus);
+      addTearDown(() async {
+        await registry.dispose();
+        bus.dispose();
+      });
+      registry.registerManifest(
+        MfeManifest(
+          id: 'shop',
+          routePrefixes: const ['/shop'],
+          loadLibrary: () async {},
+          builder: _RoutedFederation.new,
+        ),
+      );
+      await registry.ensureLoaded('shop');
+
+      final delegate = MicroRouterDelegate(registry: registry);
+      addTearDown(delegate.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerDelegate: delegate));
+      delegate.go('/shop/modal/1');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Modal /shop/modal/1'), findsOneWidget);
+      final route = ModalRoute.of(
+        tester.element(find.text('Modal /shop/modal/1')),
+      )!;
+      expect(route.settings, isA<MicroPage<Object?>>());
+      expect((route as PageRoute<Object?>).fullscreenDialog, isTrue);
     });
   });
 }

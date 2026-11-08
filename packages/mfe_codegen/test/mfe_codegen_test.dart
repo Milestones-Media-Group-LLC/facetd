@@ -149,9 +149,9 @@ void main() {
       final source = emitAll();
       final boundaries = 'MicroBoundary('.allMatches(source).length;
       final childScopes = 'scope: scope.createChildScope(),'.allMatches(source).length;
-      // 4 routes × (handleRoute + onGenerateRoute)
-      expect(boundaries, 8);
-      expect(childScopes, 8);
+      // 4 routes × (handleRoute + onGenerateRoute + buildPage)
+      expect(boundaries, 12);
+      expect(childScopes, 12);
       expect(source, isNot(contains('scope: scope,')));
     });
 
@@ -208,6 +208,26 @@ void main() {
       expect(source, isNot(contains('transitionsBuilder')));
       // Instance route methods are invoked on a fresh module instance.
       expect(source, contains('Splash().splash()'));
+    });
+
+    test('buildPage emits a transition-aware MicroPage per route', () {
+      final source = emitAll();
+      final buildPage = source.substring(source.indexOf('Page<Object?>? buildPage('));
+
+      expect(buildPage, contains('LocalKey? key,'));
+      expect(buildPage, contains('String? restorationId,'));
+      expect('return MicroPage<Object?>('.allMatches(buildPage).length, 4);
+      for (final transition in MicroTransition.values) {
+        expect(buildPage, contains('transition: MicroTransition.${transition.name},'));
+      }
+      expect(buildPage, contains("restorationId: restorationId ?? 'catalog:\$name',"));
+      expect(buildPage, contains('arguments: settings.arguments,'));
+      // Path params are extracted exactly like onGenerateRoute.
+      expect(buildPage, contains("final productId = match1.namedGroup('productId') ?? '';"));
+      expect(buildPage, contains('CatalogModule.productPage(context, productId)'));
+      // INV-05: every page wraps its route in a fresh child-scoped boundary.
+      expect('MicroBoundary('.allMatches(buildPage).length, 4);
+      expect('scope: scope.createChildScope(),'.allMatches(buildPage).length, 4);
     });
 
     test('pathToRegex handles literals, params, optional and catch-all segments', () {
