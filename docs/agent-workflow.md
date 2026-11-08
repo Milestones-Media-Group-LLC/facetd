@@ -71,3 +71,5 @@ dart run melos run test:changed
 dart run melos run lint:invariants
 dart run melos run codegen:check
 ```
+
+CI (`.github/workflows/ci.yaml`) runs the same four commands as the jobs **Analyze**, **Invariants**, **Test** and **Codegen drift** on every PR into, and push to, `integration` and `main` (Flutter pinned via `FLUTTER_VERSION`). They are required status checks on both rulesets alongside **Validate PR Promotion Source**.
