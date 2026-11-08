@@ -121,4 +121,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('the order note survives restartAndRestore', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        restorationScopeId: 'app',
+        theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+        home: Builder(
+          builder: (context) => federation.handleRoute('/checkout/cart_42', context)!,
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Leave at the door');
+    await tester.pump();
+
+    await tester.restartAndRestore();
+
+    expect(find.text('Cart Identifier: cart_42'), findsOneWidget);
+    expect(find.text('Leave at the door'), findsOneWidget);
+  });
 }

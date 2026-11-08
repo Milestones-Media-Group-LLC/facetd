@@ -164,6 +164,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
         registry: widget.registry,
         initialRoute: widget.initialRoute,
         stackBuilder: hostStackFor,
+        restorationScopeId: 'micro-router',
         hostPageBuilder: (context, location) =>
             location.path == '/' ? _buildDashboard() : null,
       );
@@ -258,6 +259,9 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
         title: 'MFE Architecture Showcase',
         debugShowCheckedModeBanner: false,
         theme: theme,
+        // Restores the URL (and with it the page stack: selected product,
+        // cart) plus every MicroRestorableState after process death.
+        restorationScopeId: 'host',
         routerConfig: routerConfig,
       );
     }

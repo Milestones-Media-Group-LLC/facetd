@@ -5,6 +5,67 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 
+class _Counter extends StatefulWidget {
+  const _Counter();
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends MicroRestorableState<_Counter> {
+  final RestorableInt count = RestorableInt(0);
+
+  @override
+  String get restorationKey => 'counter';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(count, 'count');
+  }
+
+  @override
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => setState(() => count.value++),
+    child: Text('count ${count.value} @ $restorationId'),
+  );
+}
+
+/// Owns its [MicroRouterConfig] so `restartAndRestore` really rebuilds the
+/// router from restoration data.
+class _RestorableRouterApp extends StatefulWidget {
+  final MicroFederationRegistry registry;
+
+  const _RestorableRouterApp(this.registry);
+
+  @override
+  State<_RestorableRouterApp> createState() => _RestorableRouterAppState();
+}
+
+class _RestorableRouterAppState extends State<_RestorableRouterApp> {
+  late final MicroRouterConfig config = MicroRouterConfig(
+    registry: widget.registry,
+    restorationScopeId: 'micro-router',
+    hostPageBuilder: (context, location) =>
+        location.path == '/' ? const Text('Home') : null,
+  );
+
+  @override
+  void dispose() {
+    config.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      MaterialApp.router(restorationScopeId: 'app', routerConfig: config);
+}
+
 /// Federation stand-in that records the per-route child scopes it creates so
 /// tests can assert INV-05 disposal.
 class _RoutedFederation extends MicroAppModule {
@@ -46,6 +107,7 @@ class _RoutedFederation extends MicroAppModule {
           children: [
             Text('Shop $path'),
             Text('q=${Uri.parse(path).queryParameters['q']}'),
+            const _Counter(),
           ],
         ),
       ),
@@ -461,6 +523,62 @@ void main() {
       )!;
       expect(route.settings, isA<MicroPage<Object?>>());
       expect((route as PageRoute<Object?>).fullscreenDialog, isTrue);
+    });
+  });
+
+  group('Restoration', () {
+    testWidgets('restartAndRestore restores the router stack and per-route MicroRestorableState', (tester) async {
+      final bus = MicroContractBus();
+      final registry = MicroFederationRegistry(bus: bus);
+      addTearDown(() async {
+        await registry.dispose();
+        bus.dispose();
+      });
+      registry.registerManifest(
+        MfeManifest(
+          id: 'shop',
+          routePrefixes: const ['/shop'],
+          loadLibrary: () async {},
+          builder: _RoutedFederation.new,
+        ),
+      );
+
+      await tester.pumpWidget(_RestorableRouterApp(registry));
+      final delegate = MicroNavigation.maybeDelegateOf(
+        tester.element(find.text('Home')),
+      )!;
+      unawaited(delegate.push<void>('/shop/a'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('count 0 @ micro:/shop/a:counter'));
+      await tester.pump();
+      expect(find.text('count 1 @ micro:/shop/a:counter'), findsOneWidget);
+
+      unawaited(delegate.push<void>('/shop/b'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('count 0 @ micro:/shop/b:counter'),
+        findsOneWidget,
+        reason: 'restoration ids are keyed by route',
+      );
+      await tester.tap(find.text('count 0 @ micro:/shop/b:counter'));
+      await tester.pump();
+      await tester.tap(find.text('count 1 @ micro:/shop/b:counter'));
+      await tester.pump();
+
+      await tester.restartAndRestore();
+      await tester.pumpAndSettle();
+
+      final restored = MicroNavigation.maybeDelegateOf(
+        tester.element(find.byType(Navigator).first),
+      )!;
+      expect(restored, isNot(same(delegate)));
+      expect(restored.currentConfiguration.location, '/shop/b');
+      expect(find.text('count 2 @ micro:/shop/b:counter'), findsOneWidget);
+
+      expect(restored.pop(), isTrue);
+      await tester.pumpAndSettle();
+      expect(restored.currentConfiguration.location, '/');
+      expect(find.text('Home'), findsOneWidget);
     });
   });
 }
