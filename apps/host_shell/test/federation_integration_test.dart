@@ -121,6 +121,33 @@ void main() {
       expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
     });
 
+    testWidgets('A transient checkout fault is reported once per mount with mfeId, route and retryCount', (tester) async {
+      registry = buildHostRegistry(bus);
+      final reporter = InMemoryFaultReporter();
+      registry.rootScope.registerSingleton<MicroFaultReporter>(reporter);
+
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final faultBtn = find.text('Simulate Transient Fault');
+      await tester.ensureVisible(faultBtn);
+      await tester.tap(faultBtn);
+      await settle(tester);
+
+      expect(reporter.reports, hasLength(1));
+      final report = reporter.reports.single;
+      expect(report.mfeId, 'checkout');
+      expect(report.route, '/checkout/:cartId');
+      expect(report.location, '/checkout/cart_premium_99?fault=true');
+      expect(report.retryCount, 0);
+      expect(report.error.toString(), contains('Simulated Checkout MFE Subtree Fault'));
+
+      await tester.tap(find.text('Retry'));
+      await settle(tester);
+      expect(find.text('Checkout MFE'), findsOneWidget);
+      expect(reporter.reports, hasLength(1), reason: 'the retried build succeeded');
+    });
+
     testWidgets('Route guard blocks navigation into the checkout MFE without loading it', (tester) async {
       registry = buildHostRegistry(
         bus,

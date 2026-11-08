@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
+
+import 'micro_fault_reporter.dart';
 import 'micro_scope.dart';
 
 /// A fault-isolating boundary that wraps a MicroFrontend route.
@@ -13,6 +15,10 @@ import 'micro_scope.dart';
 /// an optional [localeOverride], and renders a fallback card with a `Retry`
 /// button that remounts the child subtree. The [scope] is disposed when the
 /// boundary is unmounted (INV-05).
+///
+/// Every trapped fault is reported once to the [MicroFaultReporter] resolved
+/// from [scope] (if any) as a [MicroFaultReport] tagged with [mfeId],
+/// [routeName], the current location and the number of retries so far.
 class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     extends StatefulWidget {
   final MicroScope scope;
@@ -22,6 +28,12 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   final VoidCallback? onUnmount;
   final Locale? localeOverride;
 
+  /// Id of the MFE this boundary isolates (set by generated routes).
+  final String? mfeId;
+
+  /// Route pattern this boundary mounts, e.g. `/catalog/product/:productId`.
+  final String? routeName;
+
   const MicroBoundary({
     Key? key,
     required this.scope,
@@ -30,6 +42,8 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     this.onMount,
     this.onUnmount,
     this.localeOverride,
+    this.mfeId,
+    this.routeName,
   }) : super(key: key);
 
   @override
@@ -41,11 +55,18 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   bool _hasError = false;
   Object? _error;
   int _retryGeneration = 0;
+  String? _location;
 
   @override
   void initState() {
     super.initState();
     widget.onMount?.call();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _location = ModalRoute.of(context)?.settings.name;
   }
 
   @override
@@ -58,7 +79,20 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   void _handleError(Object e, StackTrace s) {
     _hasError = true;
     _error = e;
+    // Resolve now (the scope is alive) but report after the frame, so a
+    // reporter that updates UI never calls setState during this build.
+    final reporter = widget.scope.maybeGet<MicroFaultReporter>();
+    final report = MicroFaultReport(
+      mfeId: widget.mfeId,
+      route: widget.routeName,
+      location: _location,
+      error: e,
+      stackTrace: s,
+      retryCount: _retryGeneration,
+      timestamp: DateTime.now(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      reporter?.report(report);
       if (mounted) {
         setState(() {});
       }

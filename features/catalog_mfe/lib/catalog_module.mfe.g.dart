@@ -41,6 +41,8 @@ class $CatalogModuleFederation implements MicroAppModule {
     if (match0 != null) {
       return MicroBoundary(
         scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/catalog',
         child: Builder(
           builder: (context) => CatalogModule.catalogPage(context),
         ),
@@ -53,6 +55,8 @@ class $CatalogModuleFederation implements MicroAppModule {
       final productId = match1.namedGroup('productId') ?? '';
       return MicroBoundary(
         scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/catalog/product/:productId',
         child: Builder(
           builder: (context) => CatalogModule.productPage(context, productId),
         ),
@@ -76,6 +80,8 @@ class $CatalogModuleFederation implements MicroAppModule {
         reverseTransitionDuration: const Duration(milliseconds: 250),
         pageBuilder: (context, animation, secondaryAnimation) => MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/catalog',
           child: Builder(
             builder: (context) => CatalogModule.catalogPage(context),
           ),
@@ -96,6 +102,8 @@ class $CatalogModuleFederation implements MicroAppModule {
         reverseTransitionDuration: const Duration(milliseconds: 250),
         pageBuilder: (context, animation, secondaryAnimation) => MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/catalog/product/:productId',
           child: Builder(
             builder: (context) => CatalogModule.productPage(context, productId),
           ),
@@ -140,6 +148,8 @@ class $CatalogModuleFederation implements MicroAppModule {
         transition: MicroTransition.fade,
         child: MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/catalog',
           child: Builder(
             builder: (context) => CatalogModule.catalogPage(context),
           ),
@@ -159,6 +169,8 @@ class $CatalogModuleFederation implements MicroAppModule {
         transition: MicroTransition.modal,
         child: MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/catalog/product/:productId',
           child: Builder(
             builder: (context) => CatalogModule.productPage(context, productId),
           ),
