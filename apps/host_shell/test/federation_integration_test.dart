@@ -393,6 +393,36 @@ void main() {
       );
     });
 
+    testWidgets('restartAndRestore restores the page stack and MFE state', (
+      tester,
+    ) async {
+      registry = buildHostRegistry(bus);
+      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final browseBtn = find.text('Browse Product Catalog');
+      await tester.ensureVisible(browseBtn);
+      await tester.tap(browseBtn);
+      await settle(tester);
+      await tester.tap(find.text('Photon Smartwatch'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.pump();
+      expect(find.text('Quantity: 3'), findsOneWidget);
+
+      await tester.restartAndRestore();
+      await settle(tester);
+
+      expect(stackOf(tester), ['/', '/catalog', '/catalog/product/p-watch']);
+      expect(find.text('Product Details'), findsOneWidget);
+      expect(find.text('Quantity: 3'), findsOneWidget);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await settle(tester);
+      expect(find.text('Catalog MFE'), findsOneWidget);
+    });
+
     testWidgets('useRouter: false keeps the legacy onGenerateRoute navigator', (
       tester,
     ) async {
