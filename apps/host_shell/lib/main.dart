@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_concurrency/mfe_concurrency.dart';
@@ -12,6 +13,11 @@ import 'package:catalog_mfe/catalog_module.dart' deferred as catalog_mfe;
 import 'package:checkout_mfe/checkout_module.dart' deferred as checkout_mfe;
 
 void main() {
+  // Web: `/catalog/product/p-watch` instead of `/#/catalog/...`, so MFE
+  // routes are real, shareable URLs (the server must fall back to
+  // index.html). No-op on other platforms.
+  usePathUrlStrategy();
+
   FlutterError.onError = (FlutterErrorDetails details) {
     debugPrint('=== FLUTTER_EXCEPTION ===: ${details.exceptionAsString()}');
     debugPrint(details.stack.toString());
