@@ -244,6 +244,10 @@ class MicroFederationRegistry {
     return null;
   }
 
+  /// Id of the MFE whose manifest declares a handler for [intentType], or
+  /// `null`. Suitable as `MicroTraceInterceptor.ownerOf`.
+  String? ownerOfIntent(Type intentType) => manifestForIntent(intentType)?.id;
+
   /// Returns the first manifest declaring a handler for [intentType].
   MfeManifest? manifestForIntent(Type intentType) {
     for (final manifest in _manifests.values) {
