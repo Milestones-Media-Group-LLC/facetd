@@ -4,7 +4,7 @@ import 'package:host_shell/main.dart';
 import 'package:mfe_core/mfe_core.dart';
 
 void main() {
-  for (final preset in [ThemePreset.baseline, ThemePreset.dark]) {
+  for (final preset in ThemePreset.values) {
     testWidgets('dashboard meets accessibility guidelines (${preset.label})', (tester) async {
       // Tall enough to lay out (and so contrast-check) every dashboard section.
       tester.view.physicalSize = const Size(1200, 6000);
