@@ -1,0 +1,82 @@
+name: CI
+
+# Standard gate (docs/agent-workflow.md): analyze, invariants, tests and
+# generated-code drift. Job names are referenced by the Integration and Main
+# rulesets as required status checks; rename them only together with the rulesets.
+
+on:
+  pull_request:
+    branches: [integration, main]
+  push:
+    branches: [integration, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.38.3"
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+
+  lint:
+    name: Invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - run: dart run melos run lint:invariants
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - run: dart run melos run test:changed
+
+  codegen:
+    name: Codegen drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - run: dart run melos run codegen:check
