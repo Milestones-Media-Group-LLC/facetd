@@ -246,11 +246,15 @@ class MfeFederationEmitter {
     return '$callTarget($callArgs)';
   }
 
-  /// The `MicroBoundary`-wrapped page widget for [route].
+  /// The `MicroBoundary`-wrapped page widget for [route]; the boundary is
+  /// tagged with the federation's `mfeId` and the route pattern so fault
+  /// reports identify their origin.
   String _pageWidget(String className, MfeRouteSpec route, {required int indent}) {
     final pad = ' ' * indent;
     return 'MicroBoundary(\n'
         '$pad  scope: scope.createChildScope(),\n'
+        '$pad  mfeId: mfeId,\n'
+        "$pad  routeName: '${route.path}',\n"
         '$pad  child: Builder(builder: (context) => ${_callExpression(className, route)}),\n'
         '$pad)';
   }

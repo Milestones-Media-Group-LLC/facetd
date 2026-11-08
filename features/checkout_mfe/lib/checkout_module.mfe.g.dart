@@ -40,6 +40,8 @@ class $CheckoutModuleFederation implements MicroAppModule {
           (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
       return MicroBoundary(
         scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/checkout/:cartId',
         child: Builder(
           builder: (context) =>
               CheckoutModule.checkoutPage(context, cartId, fault: fault),
@@ -67,6 +69,8 @@ class $CheckoutModuleFederation implements MicroAppModule {
         settings: settings,
         builder: (context) => MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/checkout/:cartId',
           child: Builder(
             builder: (context) =>
                 CheckoutModule.checkoutPage(context, cartId, fault: fault),
@@ -103,6 +107,8 @@ class $CheckoutModuleFederation implements MicroAppModule {
         transition: MicroTransition.native,
         child: MicroBoundary(
           scope: scope.createChildScope(),
+          mfeId: mfeId,
+          routeName: '/checkout/:cartId',
           child: Builder(
             builder: (context) =>
                 CheckoutModule.checkoutPage(context, cartId, fault: fault),
