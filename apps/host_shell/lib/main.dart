@@ -223,37 +223,31 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
         return MfeDesignTokens.baseline();
       case ThemePreset.dark:
         return MfeDesignTokens.dark();
+      // Remote themes: one MD3 seed (+ brightness / variant) generates every
+      // color role; individual non-color tokens can still be overridden.
       case ThemePreset.midnightGold:
         return MfeDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#1E1E2E',
-          'semantic.surface.surface': '#2D2D44',
-          'semantic.surface.background': '#12121A',
-          'semantic.surface.text.primary': '#FFD700',
-          'semantic.surface.text.secondary': '#C0C0C0',
+          'seed': '#FFD700',
+          'brightness': 'dark',
+          'variant': 'fidelity',
           'semantic.spacing.md': '18px',
-          'semantic.radius.medium': '14px',
-          'semantic.motion.normal': '400ms',
+          'semantic.shape.medium': '14px',
         });
       case ThemePreset.cyberpunk:
         return MfeDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#FF3399',
-          'semantic.surface.surface': '#1B0A3A',
-          'semantic.surface.background': '#0D0221',
-          'semantic.surface.text.primary': '#FFFFFF',
-          'semantic.surface.text.secondary': '#00F0FF',
+          'seed': '#FF007F',
+          'brightness': 'dark',
+          'variant': 'vibrant',
           'semantic.spacing.md': '20px',
-          'semantic.radius.medium': '4px',
-          'semantic.elevation.medium': 12,
+          'semantic.shape.medium': '4px',
+          'semantic.elevation.level2': 12,
         });
       case ThemePreset.emeraldForest:
         return MfeDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#2E7D32',
-          'semantic.surface.surface': '#E8F5E9',
-          'semantic.surface.background': '#F1F8E9',
-          'semantic.surface.text.primary': '#1B5E20',
-          'semantic.surface.text.secondary': '#256B29',
+          'seed': '#2E7D32',
+          'variant': 'tonalSpot',
           'semantic.spacing.md': '16px',
-          'semantic.radius.medium': '16px',
+          'semantic.shape.medium': '16px',
         });
     }
   }
@@ -262,17 +256,9 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
   Widget build(BuildContext context) {
     final preset = _currentTheme.value;
     final tokens = _resolveDesignTokens(preset);
-    final theme = ThemeData(
-      useMaterial3: true,
-      fontFamily: 'Roboto',
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: tokens.resolveSurface(tokens.surfacePrimary),
-        brightness: preset.isDark ? Brightness.dark : Brightness.light,
-        surface: tokens.resolveSurface(tokens.surfaceSurface),
-      ),
-      scaffoldBackgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
-      extensions: [tokens],
-    );
+    // ColorScheme, TextTheme and the token extension all come from the MD3
+    // tokens, so Material widgets and token-styled widgets never disagree.
+    final theme = tokens.toThemeData(fontFamily: 'Roboto');
 
     final routerConfig = _routerConfig;
     if (routerConfig != null) {
@@ -561,17 +547,17 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     final tokens = context.tokens;
 
     return Scaffold(
-      backgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
+      backgroundColor: tokens.resolveColor(tokens.colorSurface),
       appBar: AppBar(
         title: Text(
           'Microfrontend Showcase',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+          style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+            color: tokens.resolveColor(tokens.colorOnPrimary),
           ),
         ),
-        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
-        elevation: tokens.resolveElevation(tokens.elevationNone),
+        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
+        elevation: tokens.resolveElevation(tokens.elevationLevel0),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -593,11 +579,11 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     label: Text(preset.label),
                     selected: isSelected,
                     onSelected: (_) => widget.onThemeChanged(preset),
-                    selectedColor: tokens.resolveSurface(tokens.surfacePrimary),
+                    selectedColor: tokens.resolveColor(tokens.colorPrimary),
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? tokens.resolveSurface(tokens.surfaceOnPrimary)
-                          : tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          ? tokens.resolveColor(tokens.colorOnPrimary)
+                          : tokens.resolveColor(tokens.colorOnSurfaceVariant),
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                   );
@@ -620,8 +606,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     'The catalog is loaded on first navigation (fade), product details open as a modal, '
                     'and purchases hand over to checkout purely via contract intents. Every PaymentAuthorized '
                     'event is hashed on a background isolate by the receipt MFE.',
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                      color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                     ),
                   ),
                   SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
@@ -633,8 +619,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     icon: const Icon(Icons.storefront_outlined),
                     label: const Text('Browse Product Catalog'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                      backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                      foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                     ),
                   ),
                 ],
@@ -658,7 +644,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       labelText: 'Cart Parameter',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(
-                          tokens.resolveRadius(tokens.radiusSmall),
+                          tokens.resolveShape(tokens.shapeSmall),
                         ),
                       ),
                     ),
@@ -677,8 +663,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                           icon: const Icon(Icons.shopping_bag_outlined),
                           label: const Text('Mount MFE Route'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                            foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                            backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                            foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                           ),
                         ),
                       ),
@@ -694,8 +680,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                           icon: const Icon(Icons.bug_report_outlined),
                           label: const Text('Simulate Transient Fault'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: tokens.resolveSurface(tokens.surfaceSurface),
-                            foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                            backgroundColor: tokens.resolveColor(tokens.colorSurfaceContainerLow),
+                            foregroundColor: tokens.resolveColor(tokens.colorOnSurface),
                           ),
                         ),
                       ),
@@ -721,8 +707,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Dispatch Checkout Intent'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                       ),
                     ),
                   ),
@@ -733,9 +719,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       icon: const Icon(Icons.flash_on),
                       label: const Text('1-Click Buy Intent'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveColor(tokens.colorOnSurface),
                         side: BorderSide(
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          color: tokens.resolveColor(tokens.colorOutline),
                         ),
                       ),
                     ),
@@ -760,23 +746,23 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         turns: _animController,
                         child: Icon(
                           Icons.sync,
-                          color: tokens.resolveSurface(tokens.surfacePrimary),
+                          color: tokens.resolveColor(tokens.colorPrimary),
                         ),
                       ),
                       SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
                       Expanded(
                         child: Text(
                           'Smooth 60fps UI thread active',
-                          style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                            color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                            color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                           ),
                         ),
                       ),
                       ElevatedButton(
                         onPressed: _isProcessingConcurrency ? null : _runZeroCopyIsolateTask,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                          foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                          backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                          foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                         ),
                         child: const Text('Run Isolate Task'),
                       ),
@@ -787,9 +773,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     Container(
                       padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
                       decoration: BoxDecoration(
-                        color: tokens.resolveSurface(tokens.surfaceSurface),
+                        color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
                         borderRadius: BorderRadius.circular(
-                          tokens.resolveRadius(tokens.radiusSmall),
+                          tokens.resolveShape(tokens.shapeSmall),
                         ),
                       ),
                       child: Text(
@@ -797,7 +783,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         style: TextStyle(
                           fontSize: 12,
                           fontFeatures: const [FontFeature.tabularFigures()],
-                          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                          color: tokens.resolveColor(tokens.colorOnSurface),
                         ),
                       ),
                     ),
@@ -817,8 +803,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
               child: _receipts.isEmpty
                   ? Text(
                       'No receipts yet. Authorize a payment in the checkout MFE or use 1-Click Buy.',
-                      style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                        color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                       ),
                     )
                   : Column(
@@ -844,9 +830,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     children: [
                       Text(
                         'Telemetry Events (${_telemetryLogs.length})',
-                        style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
+                        style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
                           fontWeight: FontWeight.bold,
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                         ),
                       ),
                       TextButton(
@@ -867,20 +853,20 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     height: 140,
                     padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
                     decoration: BoxDecoration(
-                      color: tokens.resolveSurface(tokens.surfaceSurface),
+                      color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
                       borderRadius: BorderRadius.circular(
-                        tokens.resolveRadius(tokens.radiusSmall),
+                        tokens.resolveShape(tokens.shapeSmall),
                       ),
                       border: Border.all(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                        color: tokens.resolveColor(tokens.colorOutlineVariant),
                       ),
                     ),
                     child: _telemetryLogs.isEmpty
                         ? Center(
                             child: Text(
                               'No telemetry events yet. Dispatch intents or navigate routes above.',
-                              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                                color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                              style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                                color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                               ),
                             ),
                           )
@@ -888,7 +874,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                             itemCount: _telemetryLogs.length,
                             itemBuilder: (context, index) {
                               final entry = _telemetryLogs[index];
-                              final color = tokens.resolveSurface(tokens.surfaceTextPrimary);
+                              final color = tokens.resolveColor(tokens.colorOnSurface);
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 2.0),
                                 child: Row(
@@ -924,8 +910,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   Widget _buildLatencyRow(BuildContext context) {
     final tokens = context.tokens;
     final sink = _traceSink;
-    final style = tokens.resolveTypography(tokens.typographyCaption).copyWith(
-      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+    final style = tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+      color: tokens.resolveColor(tokens.colorOnSurface),
     );
     if (sink == null) {
       return Text('Tracing disabled', style: style);
@@ -952,8 +938,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   Widget _buildFaultFeed(BuildContext context) {
     final tokens = context.tokens;
     final reports = _faultReporter?.reports ?? const <MicroFaultReport>[];
-    final captionStyle = tokens.resolveTypography(tokens.typographyCaption).copyWith(
-      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+    final captionStyle = tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+      color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -971,7 +957,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                 Icon(
                   Icons.report_gmailerrorred_outlined,
                   size: 16,
-                  color: tokens.resolveSurface(tokens.surfacePrimary),
+                  color: tokens.resolveColor(tokens.colorPrimary),
                 ),
                 SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
                 Expanded(
@@ -980,8 +966,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     'retry ${report.retryCount} · ${report.error}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                      color: tokens.resolveColor(tokens.colorOnSurface),
                     ),
                   ),
                 ),
@@ -1005,13 +991,13 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       child: Container(
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
         decoration: BoxDecoration(
-          color: tokens.resolveSurface(tokens.surfaceBackground),
-          borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusSmall)),
-          border: Border.all(color: tokens.resolveSurface(tokens.surfaceTextSecondary)),
+          color: tokens.resolveColor(tokens.colorSurface),
+          borderRadius: BorderRadius.circular(tokens.resolveShape(tokens.shapeSmall)),
+          border: Border.all(color: tokens.resolveColor(tokens.colorOutlineVariant)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: tokens.resolveSurface(tokens.surfacePrimary)),
+            Icon(icon, color: tokens.resolveColor(tokens.colorPrimary)),
             SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
             Expanded(
               child: Column(
@@ -1019,9 +1005,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                 children: [
                   Text(
                     '${entry.event.transactionId} · $label',
-                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+                    style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
                       fontWeight: FontWeight.w600,
-                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      color: tokens.resolveColor(tokens.colorOnSurface),
                     ),
                   ),
                   Text(
@@ -1030,7 +1016,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     style: TextStyle(
                       fontSize: 11,
                       fontFeatures: const [FontFeature.tabularFigures()],
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                     ),
                   ),
                 ],
@@ -1050,18 +1036,18 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   }) {
     final tokens = context.tokens;
     return Material(
-      color: tokens.resolveSurface(tokens.surfaceSurface),
-      elevation: tokens.resolveElevation(tokens.elevationLow),
-      borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusMedium)),
+      color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
+      elevation: tokens.resolveElevation(tokens.elevationLevel1),
+      borderRadius: BorderRadius.circular(tokens.resolveShape(tokens.shapeMedium)),
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(
-            tokens.resolveRadius(tokens.radiusMedium),
+            tokens.resolveShape(tokens.shapeMedium),
           ),
           border: Border.all(
-            color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+            color: tokens.resolveColor(tokens.colorOutlineVariant),
             width: 1.0,
           ),
         ),
@@ -1070,15 +1056,15 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
           children: [
             Text(
               title,
-              style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+              style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+                color: tokens.resolveColor(tokens.colorOnSurface),
               ),
             ),
             SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
             Text(
               subtitle,
-              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+              style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
               ),
             ),
             SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),

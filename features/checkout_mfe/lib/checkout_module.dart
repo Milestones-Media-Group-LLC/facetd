@@ -50,17 +50,17 @@ class CheckoutModule {
     final tokens = context.tokens;
 
     return Scaffold(
-      backgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
+      backgroundColor: tokens.resolveColor(tokens.colorSurface),
       appBar: AppBar(
         title: Text(
           'Checkout MFE',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+          style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+            color: tokens.resolveColor(tokens.colorOnPrimary),
           ),
         ),
-        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
-        elevation: tokens.resolveElevation(tokens.elevationNone),
+        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
+        elevation: tokens.resolveElevation(tokens.elevationLevel0),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -68,10 +68,10 @@ class CheckoutModule {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Material(
-              color: tokens.resolveSurface(tokens.surfaceSurface),
-              elevation: tokens.resolveElevation(tokens.elevationLow),
+              color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
+              elevation: tokens.resolveElevation(tokens.elevationLevel1),
               borderRadius: BorderRadius.circular(
-                tokens.resolveRadius(tokens.radiusMedium),
+                tokens.resolveShape(tokens.shapeMedium),
               ),
               child: Padding(
                 padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -80,15 +80,15 @@ class CheckoutModule {
                   children: [
                     Text(
                       'Order Summary',
-                      style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+                        color: tokens.resolveColor(tokens.colorOnSurface),
                       ),
                     ),
                     SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                     Text(
                       'Cart Identifier: $cartId',
-                      style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                        color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                       ),
                     ),
                     SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
@@ -97,7 +97,7 @@ class CheckoutModule {
                     _buildSummaryRow(context, 'Estimated Tax', '\$11.92'),
                     Divider(
                       height: tokens.resolveSpacing(tokens.spacingLg),
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      color: tokens.resolveColor(tokens.colorOutlineVariant),
                     ),
                     _buildSummaryRow(
                       context,
@@ -127,18 +127,18 @@ class CheckoutModule {
                   Navigator.of(context).pop('authorized');
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+                  backgroundColor: tokens.resolveColor(tokens.colorPrimary),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      tokens.resolveRadius(tokens.radiusSmall),
+                      tokens.resolveShape(tokens.shapeSmall),
                     ),
                   ),
                 ),
                 child: Text(
                   'Authorize Payment (\$173.42)',
-                  style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+                  style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
                     fontWeight: FontWeight.w600,
-                    color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                    color: tokens.resolveColor(tokens.colorOnPrimary),
                   ),
                 ),
               ),
@@ -153,18 +153,18 @@ class CheckoutModule {
                 },
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
-                    color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    color: tokens.resolveColor(tokens.colorOutline),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      tokens.resolveRadius(tokens.radiusSmall),
+                      tokens.resolveShape(tokens.shapeSmall),
                     ),
                   ),
                 ),
                 child: Text(
                   'Cancel & Return',
-                  style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                  style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                    color: tokens.resolveColor(tokens.colorOnSurface),
                   ),
                 ),
               ),
@@ -182,9 +182,9 @@ class CheckoutModule {
     bool isBold = false,
   }) {
     final tokens = context.tokens;
-    final style = tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+    final style = tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
       fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+      color: tokens.resolveColor(tokens.colorOnSurface),
     );
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -233,14 +233,14 @@ class _OrderNoteFieldState extends MicroRestorableState<_OrderNoteField> {
     return TextField(
       controller: _note.value,
       maxLines: 2,
-      style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+      style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+        color: tokens.resolveColor(tokens.colorOnSurface),
       ),
       decoration: InputDecoration(
         labelText: 'Order note',
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(
-            tokens.resolveRadius(tokens.radiusSmall),
+            tokens.resolveShape(tokens.shapeSmall),
           ),
         ),
       ),

@@ -1,55 +1,23 @@
 {
-  "primitive": {
-    "color": {
-      "white": {
-        "$value": "#FFFFFF",
-        "$type": "color"
-      },
-      "black": {
-        "$value": "#000000",
-        "$type": "color"
-      },
-      "gray": {
-        "50": {
-          "$value": "#FAFAFA",
-          "$type": "color"
-        },
-        "100": {
-          "$value": "#F5F5F5",
-          "$type": "color"
-        },
-        "500": {
-          "$value": "#9E9E9E",
-          "$type": "color"
-        },
-        "700": {
-          "$value": "#616161",
-          "$type": "color"
-        },
-        "800": {
-          "$value": "#424242",
-          "$type": "color"
-        },
-        "900": {
-          "$value": "#212121",
-          "$type": "color"
-        },
-        "950": {
-          "$value": "#121212",
-          "$type": "color"
-        }
-      },
-      "blue": {
-        "200": {
-          "$value": "#90CAF9",
-          "$type": "color"
-        },
-        "500": {
-          "$value": "#2196F3",
-          "$type": "color"
-        }
-      }
+  "$description": "Material Design 3 tokens. Color roles are generated from md3.seed with the MD3 dynamic color algorithm (material_color_utilities) for light and dark; every other category follows the MD3 type, shape, elevation and motion specs.",
+  "md3": {
+    "seed": {
+      "$value": "#2196F3",
+      "$type": "color",
+      "$description": "Brand seed; every MD3 color role (light + dark) is derived from it."
     },
+    "variant": {
+      "$value": "tonalSpot",
+      "$type": "string",
+      "$description": "DynamicSchemeVariant: tonalSpot | fidelity | monochrome | neutral | vibrant | expressive | content | rainbow | fruitSalad."
+    },
+    "contrastLevel": {
+      "$value": 0,
+      "$type": "number",
+      "$description": "-1.0 (reduced) … 0 (standard) … 1.0 (high)."
+    }
+  },
+  "primitive": {
     "spacing": {
       "0": {
         "$value": "0px",
@@ -76,43 +44,33 @@
         "$type": "dimension"
       }
     },
-    "radius": {
-      "sm": {
+    "corner": {
+      "0": {
+        "$value": "0px",
+        "$type": "dimension"
+      },
+      "4": {
         "$value": "4px",
         "$type": "dimension"
       },
-      "md": {
+      "8": {
         "$value": "8px",
         "$type": "dimension"
       },
-      "lg": {
+      "12": {
+        "$value": "12px",
+        "$type": "dimension"
+      },
+      "16": {
         "$value": "16px",
+        "$type": "dimension"
+      },
+      "28": {
+        "$value": "28px",
         "$type": "dimension"
       },
       "full": {
         "$value": "9999px",
-        "$type": "dimension"
-      }
-    },
-    "fontSize": {
-      "xs": {
-        "$value": "12px",
-        "$type": "dimension"
-      },
-      "sm": {
-        "$value": "14px",
-        "$type": "dimension"
-      },
-      "md": {
-        "$value": "16px",
-        "$type": "dimension"
-      },
-      "lg": {
-        "$value": "20px",
-        "$type": "dimension"
-      },
-      "xl": {
-        "$value": "28px",
         "$type": "dimension"
       }
     },
@@ -124,10 +82,6 @@
       "medium": {
         "$value": 500,
         "$type": "fontWeight"
-      },
-      "bold": {
-        "$value": 700,
-        "$type": "fontWeight"
       }
     },
     "elevation": {
@@ -136,66 +90,101 @@
         "$type": "number"
       },
       "1": {
-        "$value": 2,
-        "$type": "number"
-      },
-      "2": {
-        "$value": 6,
+        "$value": 1,
         "$type": "number"
       },
       "3": {
+        "$value": 3,
+        "$type": "number"
+      },
+      "6": {
+        "$value": 6,
+        "$type": "number"
+      },
+      "8": {
+        "$value": 8,
+        "$type": "number"
+      },
+      "12": {
         "$value": 12,
         "$type": "number"
       }
     },
     "duration": {
+      "50": {
+        "$value": "50ms",
+        "$type": "duration"
+      },
       "100": {
         "$value": "100ms",
+        "$type": "duration"
+      },
+      "150": {
+        "$value": "150ms",
+        "$type": "duration"
+      },
+      "200": {
+        "$value": "200ms",
         "$type": "duration"
       },
       "250": {
         "$value": "250ms",
         "$type": "duration"
       },
+      "300": {
+        "$value": "300ms",
+        "$type": "duration"
+      },
+      "350": {
+        "$value": "350ms",
+        "$type": "duration"
+      },
       "400": {
         "$value": "400ms",
+        "$type": "duration"
+      },
+      "450": {
+        "$value": "450ms",
+        "$type": "duration"
+      },
+      "500": {
+        "$value": "500ms",
+        "$type": "duration"
+      },
+      "550": {
+        "$value": "550ms",
+        "$type": "duration"
+      },
+      "600": {
+        "$value": "600ms",
+        "$type": "duration"
+      },
+      "700": {
+        "$value": "700ms",
+        "$type": "duration"
+      },
+      "800": {
+        "$value": "800ms",
+        "$type": "duration"
+      },
+      "900": {
+        "$value": "900ms",
+        "$type": "duration"
+      },
+      "1000": {
+        "$value": "1000ms",
         "$type": "duration"
       }
     }
   },
   "semantic": {
-    "surface": {
-      "background": {
-        "$value": "{primitive.color.white}",
-        "$type": "color"
-      },
-      "surface": {
-        "$value": "{primitive.color.white}",
-        "$type": "color"
-      },
-      "primary": {
-        "$value": "{primitive.color.blue.500}",
-        "$type": "color"
-      },
-      "onPrimary": {
-        "$value": "{primitive.color.gray.900}",
-        "$type": "color",
-        "$description": "Text and icons drawn on surface.primary (WCAG AA ≥ 4.5:1)."
-      },
-      "text": {
-        "primary": {
-          "$value": "{primitive.color.gray.900}",
-          "$type": "color"
-        },
-        "secondary": {
-          "$value": "{primitive.color.gray.700}",
-          "$type": "color"
-        }
-      }
-    },
     "spacing": {
       "none": {
         "$value": "{primitive.spacing.0}",
+        "$type": "dimension"
+      },
+      "xs": {
+        "$value": "{primitive.spacing.4}",
         "$type": "dimension"
       },
       "sm": {
@@ -215,114 +204,310 @@
         "$type": "dimension"
       }
     },
-    "radius": {
+    "shape": {
+      "none": {
+        "$value": "{primitive.corner.0}",
+        "$type": "dimension"
+      },
+      "extraSmall": {
+        "$value": "{primitive.corner.4}",
+        "$type": "dimension"
+      },
       "small": {
-        "$value": "{primitive.radius.sm}",
+        "$value": "{primitive.corner.8}",
         "$type": "dimension"
       },
       "medium": {
-        "$value": "{primitive.radius.md}",
+        "$value": "{primitive.corner.12}",
         "$type": "dimension"
       },
       "large": {
-        "$value": "{primitive.radius.lg}",
+        "$value": "{primitive.corner.16}",
+        "$type": "dimension"
+      },
+      "extraLarge": {
+        "$value": "{primitive.corner.28}",
+        "$type": "dimension"
+      },
+      "full": {
+        "$value": "{primitive.corner.full}",
         "$type": "dimension"
       }
     },
     "typography": {
-      "headingLg": {
+      "displayLarge": {
         "$value": {
-          "fontSize": "{primitive.fontSize.xl}",
-          "fontWeight": "{primitive.fontWeight.bold}",
-          "lineHeight": 1.2
+          "fontSize": "57px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.1228,
+          "letterSpacing": "-0.25px"
         },
         "$type": "typography"
       },
-      "headingMd": {
+      "displayMedium": {
         "$value": {
-          "fontSize": "{primitive.fontSize.lg}",
+          "fontSize": "45px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.1556,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "displaySmall": {
+        "$value": {
+          "fontSize": "36px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.2222,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "headlineLarge": {
+        "$value": {
+          "fontSize": "32px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.25,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "headlineMedium": {
+        "$value": {
+          "fontSize": "28px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.2857,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "headlineSmall": {
+        "$value": {
+          "fontSize": "24px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.3333,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "titleLarge": {
+        "$value": {
+          "fontSize": "22px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.2727,
+          "letterSpacing": "0px"
+        },
+        "$type": "typography"
+      },
+      "titleMedium": {
+        "$value": {
+          "fontSize": "16px",
           "fontWeight": "{primitive.fontWeight.medium}",
-          "lineHeight": 1.25
+          "lineHeight": 1.5,
+          "letterSpacing": "0.15px"
         },
         "$type": "typography"
       },
-      "bodyMd": {
+      "titleSmall": {
         "$value": {
-          "fontSize": "{primitive.fontSize.md}",
-          "fontWeight": "{primitive.fontWeight.regular}",
-          "lineHeight": 1.5
+          "fontSize": "14px",
+          "fontWeight": "{primitive.fontWeight.medium}",
+          "lineHeight": 1.4286,
+          "letterSpacing": "0.1px"
         },
         "$type": "typography"
       },
-      "caption": {
+      "bodyLarge": {
         "$value": {
-          "fontSize": "{primitive.fontSize.xs}",
+          "fontSize": "16px",
           "fontWeight": "{primitive.fontWeight.regular}",
-          "lineHeight": 1.4
+          "lineHeight": 1.5,
+          "letterSpacing": "0.5px"
+        },
+        "$type": "typography"
+      },
+      "bodyMedium": {
+        "$value": {
+          "fontSize": "14px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.4286,
+          "letterSpacing": "0.25px"
+        },
+        "$type": "typography"
+      },
+      "bodySmall": {
+        "$value": {
+          "fontSize": "12px",
+          "fontWeight": "{primitive.fontWeight.regular}",
+          "lineHeight": 1.3333,
+          "letterSpacing": "0.4px"
+        },
+        "$type": "typography"
+      },
+      "labelLarge": {
+        "$value": {
+          "fontSize": "14px",
+          "fontWeight": "{primitive.fontWeight.medium}",
+          "lineHeight": 1.4286,
+          "letterSpacing": "0.1px"
+        },
+        "$type": "typography"
+      },
+      "labelMedium": {
+        "$value": {
+          "fontSize": "12px",
+          "fontWeight": "{primitive.fontWeight.medium}",
+          "lineHeight": 1.3333,
+          "letterSpacing": "0.5px"
+        },
+        "$type": "typography"
+      },
+      "labelSmall": {
+        "$value": {
+          "fontSize": "11px",
+          "fontWeight": "{primitive.fontWeight.medium}",
+          "lineHeight": 1.4545,
+          "letterSpacing": "0.5px"
         },
         "$type": "typography"
       }
     },
     "elevation": {
-      "none": {
+      "level0": {
         "$value": "{primitive.elevation.0}",
         "$type": "number"
       },
-      "low": {
+      "level1": {
         "$value": "{primitive.elevation.1}",
         "$type": "number"
       },
-      "medium": {
-        "$value": "{primitive.elevation.2}",
+      "level2": {
+        "$value": "{primitive.elevation.3}",
         "$type": "number"
       },
-      "high": {
-        "$value": "{primitive.elevation.3}",
+      "level3": {
+        "$value": "{primitive.elevation.6}",
+        "$type": "number"
+      },
+      "level4": {
+        "$value": "{primitive.elevation.8}",
+        "$type": "number"
+      },
+      "level5": {
+        "$value": "{primitive.elevation.12}",
         "$type": "number"
       }
     },
     "motion": {
-      "fast": {
+      "short1": {
+        "$value": "{primitive.duration.50}",
+        "$type": "duration"
+      },
+      "short2": {
         "$value": "{primitive.duration.100}",
         "$type": "duration"
       },
-      "normal": {
+      "short3": {
+        "$value": "{primitive.duration.150}",
+        "$type": "duration"
+      },
+      "short4": {
+        "$value": "{primitive.duration.200}",
+        "$type": "duration"
+      },
+      "medium1": {
         "$value": "{primitive.duration.250}",
         "$type": "duration"
       },
-      "slow": {
+      "medium2": {
+        "$value": "{primitive.duration.300}",
+        "$type": "duration"
+      },
+      "medium3": {
+        "$value": "{primitive.duration.350}",
+        "$type": "duration"
+      },
+      "medium4": {
         "$value": "{primitive.duration.400}",
+        "$type": "duration"
+      },
+      "long1": {
+        "$value": "{primitive.duration.450}",
+        "$type": "duration"
+      },
+      "long2": {
+        "$value": "{primitive.duration.500}",
+        "$type": "duration"
+      },
+      "long3": {
+        "$value": "{primitive.duration.550}",
+        "$type": "duration"
+      },
+      "long4": {
+        "$value": "{primitive.duration.600}",
+        "$type": "duration"
+      },
+      "extraLong1": {
+        "$value": "{primitive.duration.700}",
+        "$type": "duration"
+      },
+      "extraLong2": {
+        "$value": "{primitive.duration.800}",
+        "$type": "duration"
+      },
+      "extraLong3": {
+        "$value": "{primitive.duration.900}",
+        "$type": "duration"
+      },
+      "extraLong4": {
+        "$value": "{primitive.duration.1000}",
         "$type": "duration"
       }
     },
-    "dark": {
-      "surface": {
-        "background": {
-          "$value": "{primitive.color.gray.950}",
-          "$type": "color"
-        },
-        "surface": {
-          "$value": "{primitive.color.gray.900}",
-          "$type": "color"
-        },
-        "primary": {
-          "$value": "{primitive.color.blue.200}",
-          "$type": "color"
-        },
-        "onPrimary": {
-          "$value": "{primitive.color.gray.900}",
-          "$type": "color"
-        },
-        "text": {
-          "primary": {
-            "$value": "{primitive.color.white}",
-            "$type": "color"
-          },
-          "secondary": {
-            "$value": "{primitive.color.gray.500}",
-            "$type": "color"
-          }
-        }
+    "easing": {
+      "standard": {
+        "$value": [
+          0.2,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "$type": "cubicBezier"
+      },
+      "standardAccelerate": {
+        "$value": [
+          0.3,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "$type": "cubicBezier"
+      },
+      "standardDecelerate": {
+        "$value": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "$type": "cubicBezier"
+      },
+      "emphasizedAccelerate": {
+        "$value": [
+          0.3,
+          0.0,
+          0.8,
+          0.15
+        ],
+        "$type": "cubicBezier"
+      },
+      "emphasizedDecelerate": {
+        "$value": [
+          0.05,
+          0.7,
+          0.1,
+          1.0
+        ],
+        "$type": "cubicBezier"
       }
     }
   }

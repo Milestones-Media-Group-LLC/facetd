@@ -30,7 +30,7 @@ All autonomous agents operating in this repository **MUST** enforce these non-ne
 
 * **INV-01 (Strict MFE Isolation):** A package under `features/*_mfe` **MUST NEVER** import another `features/*_mfe` package. All cross-MFE communication occurs strictly via `contracts/*_contract` packages over `MicroContractBus`.
 * **INV-02 (Pure Dart Contracts):** Packages in `packages/mfe_annotations` and `contracts/*_contract` **MUST NOT** depend on `flutter` or `dart:ui`. They must remain 100% pure Dart for sub-second analyzer and CLI execution.
-* **INV-03 (Exhaustive Sealed Unions):** Every `MicroIntent`, `MicroResult`, `MicroResolution<R>`, and generated Semantic Token (`SurfaceToken`, `SpacingToken`, `RadiusToken`) **MUST** use Dart 3 `sealed class` hierarchies so switch expressions are compile-time exhaustive.
+* **INV-03 (Exhaustive Sealed Unions):** Every `MicroIntent`, `MicroResult`, `MicroResolution<R>`, and generated Semantic Token (`ColorToken`, `SpacingToken`, `ShapeToken`) **MUST** use Dart 3 `sealed class` hierarchies so switch expressions are compile-time exhaustive.
 * **INV-04 (Zero Raw Visual Literals in MFEs):** Feature MFEs **MUST NOT** hardcode `Color(0x...)` or `Colors.*`. Visual properties must project state onto sealed semantic tokens resolved via `context.tokens.resolve*(...)`.
 * **INV-05 (Subtree Crash Containment):** Every mounted MFE route **MUST** be wrapped in `MicroBoundary<I, R>` to trap build/layout exceptions inside a custom `StatelessElement` and deterministically dispose `MicroScope` on route pop.
 * **INV-06 (Contract Versioning):** Every `contracts/*` library **MUST** declare `@MicroContract(name, version:)` and commit a `contract.lock.json` (`mfe_lint --update-contract-locks`). Breaking public-surface changes **MUST** bump the major version; additive changes **SHOULD** bump the minor version. Hosts **MUST NOT** load an MFE whose `@MicroFrontend(requires:)` constraints are unsatisfied by the linked contract versions.
@@ -101,7 +101,7 @@ To prevent context loss across sessions or agent handoffs:
 * **Deliverables:**
   * Create `lib/tokens/default.tokens.json` with W3C `$value`, `$type`, and `{primitive.*}` aliases.
   * Implement `W3cDesignTokenBuilder` (`build.yaml` + `lib/src/builder.dart`) that resolves aliases, detects cycles, and emits `.tokens.g.dart`.
-  * Verify generated `SurfaceToken`, `SpacingToken`, `RadiusToken` sealed classes and `MfeDesignTokens extends ThemeExtension<MfeDesignTokens>` (`baseline()`, `fromRemoteJson()`, `resolve*()`, `copyWith()`, `lerp()`).
+  * Verify generated `ColorToken`, `SpacingToken`, `ShapeToken` sealed classes and `MfeDesignTokens extends ThemeExtension<MfeDesignTokens>` (`baseline()`, `fromRemoteJson()`, `resolve*()`, `copyWith()`, `lerp()`).
 
 ### M4: Federation & Sandbox Codegen (`mfe_codegen`)
 * **Context Clue:** `scope: packages/mfe_codegen` | `deps: analyzer, build, source_gen, mfe_annotations`
@@ -113,7 +113,7 @@ To prevent context loss across sessions or agent handoffs:
 * **Context Clue:** `scope: contracts/*, features/*, apps/host_shell` | `deps: all`
 * **Deliverables:**
   * Implement `contracts/checkout_contract` (`StartCheckoutIntent`, `OneClickBuyIntent`, `PaymentAuthorized`, `CartModifiedResult`).
-  * Implement `features/checkout_mfe` using `@MicroFrontend`, `@MicroRoute`, and state-projected `SurfaceToken` / `SpacingToken` UI.
+  * Implement `features/checkout_mfe` using `@MicroFrontend`, `@MicroRoute`, and state-projected `ColorToken` / `SpacingToken` UI (MD3 roles).
   * Run `dart run build_runner build` to generate `checkout_module.mfe.g.dart` and `checkout_module.sandbox.g.dart`.
   * Implement `apps/host_shell` with `deferred as checkout_mfe` lazy loading and end-to-end integration tests.
 

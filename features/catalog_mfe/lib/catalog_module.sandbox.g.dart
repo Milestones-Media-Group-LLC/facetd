@@ -70,10 +70,8 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
 
     return MaterialApp(
       title: 'CatalogModule Sandbox',
-      theme: ThemeData(
-        brightness: _isDarkMode ? Brightness.dark : Brightness.light,
-        extensions: [tokens],
-      ),
+      // MD3 ColorScheme + TextTheme + token extension, as in the host.
+      theme: tokens.toThemeData(),
       home: Scaffold(
         appBar: AppBar(
           title: const Text('CatalogModule (catalog) Sandbox Harness'),
@@ -89,7 +87,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              color: tokens.surfaceSurface.color,
+              color: tokens.colorSurfaceContainerLow.color,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -140,7 +138,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                       child: Text(
                         'No route matches: $path',
                         style: TextStyle(
-                          color: tokens.surfaceTextSecondary.color,
+                          color: tokens.colorOnSurfaceVariant.color,
                         ),
                       ),
                     );
@@ -152,7 +150,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
             const Divider(height: 1),
             Container(
               height: 160,
-              color: tokens.surfaceSurface.color,
+              color: tokens.colorSurfaceContainerLow.color,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -161,7 +159,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                       horizontal: 12,
                       vertical: 8,
                     ),
-                    color: tokens.surfacePrimary.color.withValues(alpha: 0.12),
+                    color: tokens.colorPrimary.color.withValues(alpha: 0.12),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -169,13 +167,13 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                           'MicroContractBus Telemetry',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: tokens.surfaceTextPrimary.color,
+                            color: tokens.colorOnSurface.color,
                           ),
                         ),
                         Text(
                           '${_eventsLog.length} events',
                           style: TextStyle(
-                            color: tokens.surfaceTextSecondary.color,
+                            color: tokens.colorOnSurfaceVariant.color,
                           ),
                         ),
                       ],
@@ -187,7 +185,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                             child: Text(
                               'No contract events captured yet.',
                               style: TextStyle(
-                                color: tokens.surfaceTextSecondary.color,
+                                color: tokens.colorOnSurfaceVariant.color,
                               ),
                             ),
                           )

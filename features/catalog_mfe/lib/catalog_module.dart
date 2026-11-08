@@ -195,17 +195,17 @@ class _CatalogListPage extends StatelessWidget {
     final products = CatalogRepository.of(context).products;
 
     return Scaffold(
-      backgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
+      backgroundColor: tokens.resolveColor(tokens.colorSurface),
       appBar: AppBar(
         title: Text(
           'Catalog MFE',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+          style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+            color: tokens.resolveColor(tokens.colorOnPrimary),
           ),
         ),
-        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
-        elevation: tokens.resolveElevation(tokens.elevationNone),
+        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
+        elevation: tokens.resolveElevation(tokens.elevationLevel0),
       ),
       body: ListView.separated(
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -227,11 +227,11 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final radius = BorderRadius.circular(tokens.resolveRadius(tokens.radiusMedium));
+    final radius = BorderRadius.circular(tokens.resolveShape(tokens.shapeMedium));
 
     return Material(
-      color: tokens.resolveSurface(tokens.surfaceSurface),
-      elevation: tokens.resolveElevation(tokens.elevationLow),
+      color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
+      elevation: tokens.resolveElevation(tokens.elevationLevel1),
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -246,15 +246,15 @@ class _ProductCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       product.name,
-                      style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+                        color: tokens.resolveColor(tokens.colorOnSurface),
                       ),
                     ),
                   ),
                   Text(
                     product.priceLabel,
-                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                      color: tokens.resolveSurface(tokens.surfacePrimary),
+                    style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                      color: tokens.resolveColor(tokens.colorPrimary),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -263,8 +263,8 @@ class _ProductCard extends StatelessWidget {
               SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
               Text(
                 product.tagline,
-                style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                  color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                  color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                 ),
               ),
               SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
@@ -272,8 +272,8 @@ class _ProductCard extends StatelessWidget {
                 children: [
                   Text(
                     product.category.toUpperCase(),
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                      color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                       letterSpacing: 1.2,
                     ),
                   ),
@@ -283,11 +283,11 @@ class _ProductCard extends StatelessWidget {
                     icon: const Icon(Icons.flash_on, size: 16),
                     label: const Text('Buy now'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                      backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                      foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          tokens.resolveRadius(tokens.radiusSmall),
+                          tokens.resolveShape(tokens.shapeSmall),
                         ),
                       ),
                     ),
@@ -343,24 +343,24 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
     final product = CatalogRepository.of(context).byId(productId);
 
     return Scaffold(
-      backgroundColor: tokens.resolveSurface(tokens.surfaceBackground),
+      backgroundColor: tokens.resolveColor(tokens.colorSurface),
       appBar: AppBar(
         title: Text(
           'Product Details',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+          style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+            color: tokens.resolveColor(tokens.colorOnPrimary),
           ),
         ),
-        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
-        elevation: tokens.resolveElevation(tokens.elevationNone),
+        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
+        elevation: tokens.resolveElevation(tokens.elevationLevel0),
       ),
       body: product == null
           ? Center(
               child: Text(
                 'Product not found: $productId',
-                style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                  color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                  color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                 ),
               ),
             )
@@ -370,10 +370,10 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Material(
-                    color: tokens.resolveSurface(tokens.surfaceSurface),
-                    elevation: tokens.resolveElevation(tokens.elevationMedium),
+                    color: tokens.resolveColor(tokens.colorSurfaceContainerLow),
+                    elevation: tokens.resolveElevation(tokens.elevationLevel2),
                     borderRadius: BorderRadius.circular(
-                      tokens.resolveRadius(tokens.radiusLarge),
+                      tokens.resolveShape(tokens.shapeLarge),
                     ),
                     child: Padding(
                       padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingLg)),
@@ -382,29 +382,29 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                         children: [
                           Text(
                             product.name,
-                            style: tokens.resolveTypography(tokens.typographyHeadingLg).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                            style: tokens.resolveTypography(tokens.typographyHeadlineMedium).copyWith(
+                              color: tokens.resolveColor(tokens.colorOnSurface),
                             ),
                           ),
                           SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                           Text(
                             product.priceLabel,
-                            style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                              color: tokens.resolveSurface(tokens.surfacePrimary),
+                            style: tokens.resolveTypography(tokens.typographyTitleLarge).copyWith(
+                              color: tokens.resolveColor(tokens.colorPrimary),
                             ),
                           ),
                           SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
                           Text(
                             product.tagline,
-                            style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                            style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                              color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                             ),
                           ),
                           SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
                           Text(
                             'SKU: ${product.id} · ${product.category}',
-                            style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                            style: tokens.resolveTypography(tokens.typographyBodySmall).copyWith(
+                              color: tokens.resolveColor(tokens.colorOnSurfaceVariant),
                             ),
                           ),
                         ],
@@ -424,8 +424,8 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       ),
                       Text(
                         'Quantity: ${_quantity.value}',
-                        style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        style: tokens.resolveTypography(tokens.typographyBodyLarge).copyWith(
+                          color: tokens.resolveColor(tokens.colorOnSurface),
                         ),
                       ),
                       IconButton(
@@ -449,11 +449,11 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       icon: const Icon(Icons.shopping_cart_checkout),
                       label: const Text('Checkout'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                        backgroundColor: tokens.resolveColor(tokens.colorPrimary),
+                        foregroundColor: tokens.resolveColor(tokens.colorOnPrimary),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
-                            tokens.resolveRadius(tokens.radiusSmall),
+                            tokens.resolveShape(tokens.shapeSmall),
                           ),
                         ),
                       ),
@@ -467,13 +467,13 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       icon: const Icon(Icons.flash_on),
                       label: const Text('Buy now (1-click)'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveColor(tokens.colorOnSurface),
                         side: BorderSide(
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          color: tokens.resolveColor(tokens.colorOutline),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
-                            tokens.resolveRadius(tokens.radiusSmall),
+                            tokens.resolveShape(tokens.shapeSmall),
                           ),
                         ),
                       ),

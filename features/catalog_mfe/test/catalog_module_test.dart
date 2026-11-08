@@ -98,6 +98,10 @@ void main() {
 
   group('Catalog routes', () {
     testWidgets('renders the product list through design tokens', (tester) async {
+      // Tall enough for all four MD3-sized cards (the list builds lazily).
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         host(
           home: Builder(

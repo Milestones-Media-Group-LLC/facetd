@@ -8,6 +8,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # MD3 dynamic color (the algorithm behind ColorScheme.fromSeed); pinned by
+  # the Flutter SDK, used by both the token builder and generated code.
+  material_color_utilities: any
 
 dev_dependencies:
   build: any
