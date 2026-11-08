@@ -76,4 +76,40 @@ class $CheckoutModuleFederation implements MicroAppModule {
     }
     return null;
   }
+
+  @override
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final name = settings.name;
+    if (name == null) return null;
+    final uri = Uri.parse(name);
+    final normalizedPath = uri.path;
+
+    final match0 = RegExp(
+      r'^/checkout/(?<cartId>[^/?#]+)/?$',
+    ).firstMatch(normalizedPath);
+    if (match0 != null) {
+      final cartId = match0.namedGroup('cartId') ?? '';
+      final fault =
+          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
+      return MicroPage<Object?>(
+        key: key,
+        name: name,
+        arguments: settings.arguments,
+        restorationId: restorationId ?? 'checkout:$name',
+        transition: MicroTransition.native,
+        child: MicroBoundary(
+          scope: scope.createChildScope(),
+          child: Builder(
+            builder: (context) =>
+                CheckoutModule.checkoutPage(context, cartId, fault: fault),
+          ),
+        ),
+      );
+    }
+    return null;
+  }
 }
