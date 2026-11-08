@@ -80,3 +80,20 @@ jobs:
           pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
       - run: dart pub get
       - run: dart run melos run codegen:check
+
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - name: flutter build web (host_shell)
+        working-directory: apps/host_shell
+        run: flutter build web
