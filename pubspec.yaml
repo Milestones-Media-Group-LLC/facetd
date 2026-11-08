@@ -38,8 +38,14 @@ melos:
         fi
       description: "Regenerate code and fail if any committed *.g.dart is stale, hand-edited or missing"
     test:changed:
-      run: melos exec --dir-exists="test" -- "flutter test"
-      description: "Run flutter tests across packages"
+      run: dart run melos exec --dir-exists="test" -- "flutter test --exclude-tags golden"
+      description: "Run flutter tests across packages (goldens excluded; see test:goldens)"
+    test:goldens:
+      run: dart run melos exec -c 1 --dir-exists="test/goldens" -- "flutter test --tags golden"
+      description: "Run pixel golden tests (macOS reference images; CI runs them on macOS only)"
+    test:goldens:update:
+      run: dart run melos exec -c 1 --dir-exists="test/goldens" -- "flutter test --tags golden --update-goldens"
+      description: "Regenerate golden reference images after an intentional visual change"
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
       description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-06 violations (exit 1 on failure)"
