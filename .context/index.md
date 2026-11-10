@@ -10,7 +10,7 @@
 | Milestone history: M13–M16 spec (in review, PRs #33–#44) | [/.air/plans/m13-m16-mfe-development-phases.plan.md](../.air/plans/m13-m16-mfe-development-phases.plan.md) |
 | Authoritative invariant & milestone spec | [/AGENTS.md](../AGENTS.md) |
 | Work-item bus (GitHub issues/labels, branch model, handoffs) | [/docs/agent-workflow.md](../docs/agent-workflow.md) |
-| M17/M18 plan (navigation graph + deferred loading, v6 FINAL) | [/.air/plans/m17-micronode-navigation-graph.draft.md](../.air/plans/m17-micronode-navigation-graph.draft.md) |
+| M17/M18 plan (navigation graph + deferred loading, v6 FINAL) | [/.air/plans/m17-m18-navigation-graph.plan.md](../.air/plans/m17-m18-navigation-graph.plan.md) |
 | M17 architecture review trail | [review](../.air/plans/m17-micronode-navigation-graph.review.md) · [review2](../.air/plans/m17-micronode-navigation-graph.review2.md) · [review3](../.air/plans/m17-micronode-navigation-graph.review3.md) |
 | Earlier milestone specs | [/.air/plans/](../.air/plans/) |
 | Roles, model tiers, ownership, spawning | [orchestration/agent-matrix.md](orchestration/agent-matrix.md) |

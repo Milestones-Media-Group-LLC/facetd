@@ -1,7 +1,7 @@
 # Shared M17 brief (referenced by every `.context/agents/m17-*` persona)
 
 Read before any work:
-- Plan (authoritative): .air/plans/m17-micronode-navigation-graph.draft.md (v6)
+- Plan (authoritative): .air/plans/m17-m18-navigation-graph.plan.md (v6)
 - Architecture reviews: same directory, review.md / review2.md / review3.md
 - Project rules load automatically from CLAUDE.md (invariants INV-01..06, gate, branch model).
 

@@ -3,8 +3,7 @@
 Status: **v6 — FINAL.** v5 = architect GO-with-amendments (applied). v6 = maintainer
 directive applied: structural bans replaced by the single provable **progress invariant**
 (every cycle consumes ≥ 1 segment); recursion is M17-native; liveness findings are
-warnings, not errors; no assumed depth limits. Ready to promote to `m17-m18-navigation-graph.plan.md` +
-GitHub epics/tasks on maintainer go-ahead.
+warnings, not errors; no assumed depth limits. Promoted 2026-11-09; tracked by the M17/M18 epics on GitHub.
 Reviews: `…review.md` (v1, sound-with-changes), `…review2.md` (v2 delta,
 approve-with-changes), `…review3.md` (final, GO-with-amendments).
 Prereq: the M13–M16 PR stack (#33–#44) merges to `integration` first.
