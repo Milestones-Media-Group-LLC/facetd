@@ -1,5 +1,12 @@
 # AGENTS.md — Dart/Flutter Microfrontend (`flutter_mfe`) Workspace
 
+> [!CONTEXT-HINT]
+> This repository follows the **Universal Context Architecture** (shared with RIVET and
+> dart_build_engine). Canonical agent context lives in [`.context/`](.context/README.md);
+> start at the [master index](.context/index.md). Agent personas: [`.context/agents/`](.context/agents/)
+> (spawnable via `.claude/agents/` stubs) · Roles/tiers: [`.context/orchestration/agent-matrix.md`](.context/orchestration/agent-matrix.md)
+> · Work-item state: GitHub issues per [`docs/agent-workflow.md`](docs/agent-workflow.md) — not files.
+
 > ** Quick Context Clues**
 > * **Architecture:** Compile-Time Federated, Runtime-Isolated Microfrontends (MFE)
 > * **Monorepo Engine:** Dart 3.9+ Pub Workspaces (`resolution: workspace`) + Melos 8+
