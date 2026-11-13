@@ -134,6 +134,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
               child: Builder(
                 builder: (routeContext) {
                   final path = _routeController.text.trim();
+                  // ignore: deprecated_member_use_from_same_package
                   final widget = _federation.handleRoute(path, routeContext);
                   if (widget == null) {
                     return Center(
@@ -208,6 +209,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
           ],
         ),
       ),
+      // ignore: deprecated_member_use_from_same_package
       onGenerateRoute: _federation.onGenerateRoute,
     );
   }

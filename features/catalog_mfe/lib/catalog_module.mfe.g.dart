@@ -48,6 +48,7 @@ class $CatalogModuleFederation implements MicroAppModule {
     CatalogModule.onRegister(bus);
   }
 
+  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
   @override
   Widget? handleRoute(String path, BuildContext context) {
     final uri = Uri.parse(path);
@@ -81,6 +82,7 @@ class $CatalogModuleFederation implements MicroAppModule {
     return null;
   }
 
+  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
   @override
   Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final name = settings.name;

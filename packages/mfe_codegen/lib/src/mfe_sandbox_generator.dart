@@ -187,6 +187,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('              child: Builder(');
     buffer.writeln('                builder: (routeContext) {');
     buffer.writeln('                  final path = _routeController.text.trim();');
+    buffer.writeln('                  // ignore: deprecated_member_use_from_same_package');
     buffer.writeln('                  final widget = _federation.handleRoute(path, routeContext);');
     buffer.writeln('                  if (widget == null) {');
     buffer.writeln('                    return Center(');
@@ -246,6 +247,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('          ],');
     buffer.writeln('        ),');
     buffer.writeln('      ),');
+    buffer.writeln('      // ignore: deprecated_member_use_from_same_package');
     buffer.writeln('      onGenerateRoute: _federation.onGenerateRoute,');
     buffer.writeln('    );');
     buffer.writeln('  }');

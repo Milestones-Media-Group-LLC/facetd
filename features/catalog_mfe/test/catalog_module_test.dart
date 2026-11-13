@@ -1,3 +1,6 @@
+// The suite exercises the pageless adapters kept until M18.
+// ignore_for_file: deprecated_member_use_from_same_package
+
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:catalog_mfe/catalog_module.dart';
 import 'package:catalog_mfe/catalog_module.descriptor.g.dart';

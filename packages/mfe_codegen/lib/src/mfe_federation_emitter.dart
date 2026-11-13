@@ -176,6 +176,9 @@ class MfeFederationEmitter {
     buffer.writeln();
 
     // handleRoute
+    buffer.writeln(
+      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
+    );
     buffer.writeln('  @override');
     buffer.writeln(
       '  Widget? handleRoute(String path, BuildContext context) {',
@@ -200,6 +203,9 @@ class MfeFederationEmitter {
     buffer.writeln();
 
     // onGenerateRoute
+    buffer.writeln(
+      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
+    );
     buffer.writeln('  @override');
     buffer.writeln(
       '  Route<dynamic>? onGenerateRoute(RouteSettings settings) {',

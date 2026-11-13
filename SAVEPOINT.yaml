@@ -8,9 +8,9 @@
 
 project_state:
   project_name: "flutter_mfe_workspace"
-  current_phase: "Planned (M13–M16)"
-  active_milestone_id: "M13"
-  last_updated: "2026-11-02T06:10:00Z"
+  current_phase: "M17 enforcement (epic #46)"
+  active_milestone_id: "M17"
+  last_updated: "2026-11-13T16:00:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------

@@ -1,3 +1,6 @@
+// The suite exercises the pageless adapters kept until M18.
+// ignore_for_file: deprecated_member_use_from_same_package
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';

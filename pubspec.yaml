@@ -42,7 +42,7 @@ melos:
       description: "Run flutter tests across packages"
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
-      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-06 violations (exit 1 on failure)"
+      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

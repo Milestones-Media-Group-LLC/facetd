@@ -94,7 +94,10 @@ class MyContract {}
 
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-02');
-        expect(violations.first.message, contains('Pure Dart contract violated'));
+        expect(
+          violations.first.message,
+          contains('Pure Dart contract violated'),
+        );
       });
 
       test('detects dart:ui imports in mfe_annotations', () {
@@ -229,6 +232,52 @@ class PaymentAuthorized implements MicroEvent {}
         expect(violations, isEmpty);
       });
 
+      test('flags an open MicroNodeAddress and an unconst address leaf', () {
+        const code = '''
+class OpenAddress implements MicroNodeAddress {}
+
+sealed class CatalogAddress implements MicroNodeAddress {
+  const CatalogAddress();
+}
+
+final class CatalogPageAddress extends CatalogAddress {
+  CatalogPageAddress();
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'contracts/catalog_contract/lib/catalog_contract.dart',
+          sourceCode: code,
+        );
+
+        expect(
+          violations.map((violation) => violation.message),
+          containsAll([
+            contains("Address class 'OpenAddress' must be a sealed root"),
+            contains("Address leaf 'CatalogPageAddress' must have a const"),
+            contains("Address leaf 'CatalogPageAddress' must declare"),
+          ]),
+        );
+      });
+
+      test('passes a sealed address root with a const final leaf', () {
+        const code = '''
+sealed class CatalogAddress implements MicroNodeAddress {
+  const CatalogAddress();
+}
+
+final class CatalogPageAddress extends CatalogAddress {
+  static const String nodeId = 'catalog.page';
+  const CatalogPageAddress();
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'contracts/catalog_contract/lib/catalog_contract.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, isEmpty);
+      });
+
       test('is not applied outside contracts/', () {
         const code = '''
 class BadIntent implements MicroIntent {}
@@ -239,6 +288,104 @@ class BadIntent implements MicroIntent {}
         );
 
         expect(violations, isEmpty);
+      });
+    });
+
+    group('INV-07 (descriptor shape and deferred imports)', () {
+      test(
+        'flags a non-literal descriptor and an import outside the whitelist',
+        () {
+          const code = '''
+import 'package:flutter/widgets.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
+
+const id = 'home';
+
+const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
+  mfeId: id,
+  moduleUri: 'package:sample_mfe/sample_module.dart',
+  nodes: [
+    PageNodeSpec(id: 'home', segments: [LiteralSegment('home')]),
+    PageNodeSpec(id: 'home', segments: [LiteralSegment('other')]),
+  ],
+);
+''';
+          final violations = MfeLinter.analyzeSource(
+            filePath: 'features/sample_mfe/lib/sample_module.descriptor.g.dart',
+            sourceCode: code,
+          );
+
+          expect(
+            violations.map((violation) => violation.ruleId),
+            everyElement('INV-07'),
+          );
+          expect(
+            violations.map((violation) => violation.message).join('\n'),
+            allOf(
+              contains('Descriptor import whitelist'),
+              contains('package:flutter/widgets.dart'),
+              contains('Non-literal descriptor'),
+              contains('mfeId is a bare reference'),
+              contains('IdClash: node "home"'),
+            ),
+          );
+        },
+      );
+
+      test('allows annotations, contracts, and deferred UI imports', () {
+        const descriptor = '''
+import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:checkout_contract/checkout_contract.dart';
+
+const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
+  mfeId: 'sample',
+  moduleUri: 'package:sample_mfe/sample_module.dart',
+  nodes: [PageNodeSpec(id: 'home', segments: [LiteralSegment('home')])],
+);
+''';
+        expect(
+          MfeLinter.analyzeSource(
+            filePath: 'features/sample_mfe/lib/sample_module.descriptor.g.dart',
+            sourceCode: descriptor,
+            deferredMfePackages: {'sample_mfe'},
+          ),
+          isEmpty,
+        );
+
+        const host = '''
+import 'package:sample_mfe/sample_module.dart' deferred as sample_mfe;
+import 'package:sample_mfe/sample_module.descriptor.g.dart';
+import 'package:receipt_mfe/receipt_module.dart';
+''';
+        expect(
+          MfeLinter.analyzeSource(
+            filePath: 'apps/host_shell/lib/main.dart',
+            sourceCode: host,
+            deferredMfePackages: {'sample_mfe'},
+          ),
+          isEmpty,
+        );
+        expect(
+          MfeLinter.analyzeSource(
+            filePath: 'apps/host_shell/test/host_test.dart',
+            sourceCode: "import 'package:sample_mfe/sample_module.dart';",
+            deferredMfePackages: {'sample_mfe'},
+          ),
+          isEmpty,
+        );
+      });
+
+      test('flags an eager import of a UI MFE library', () {
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'apps/host_shell/lib/main.dart',
+          sourceCode: "import 'package:catalog_mfe/catalog_module.dart';",
+          deferredMfePackages: {'catalog_mfe'},
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.single.ruleId, 'INV-07');
+        expect(violations.single.message, contains('Non-deferred MFE import'));
+        expect(violations.single.message, contains('catalog_module.dart'));
       });
     });
 
@@ -256,7 +403,10 @@ class BadWidget {
 
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-04');
-        expect(violations.first.message, contains('Raw Color literal detected'));
+        expect(
+          violations.first.message,
+          contains('Raw Color literal detected'),
+        );
       });
 
       test('detects const Color and Colors.* usages', () {
@@ -464,6 +614,7 @@ sealed class CheckoutIntent implements MicroIntent {}
         'INV-04': 2,
         'INV-05': 0,
         'INV-06': 0,
+        'INV-07': 0,
       });
 
       final table = report.renderSummaryTable();
@@ -494,8 +645,9 @@ sealed class CheckoutIntent implements MicroIntent {}
     });
 
     test('locateWorkspaceRoot finds the pubspec with a workspace: key', () {
-      File('${tempDir.path}/pubspec.yaml')
-          .writeAsStringSync('name: ws\nworkspace:\n  - apps/a\n');
+      File(
+        '${tempDir.path}/pubspec.yaml',
+      ).writeAsStringSync('name: ws\nworkspace:\n  - apps/a\n');
       final nested = Directory('${tempDir.path}/apps/a/lib/src')
         ..createSync(recursive: true);
 
@@ -524,8 +676,9 @@ sealed class CheckoutIntent implements MicroIntent {}
       File('${feature.path}/catalog_module.dart').writeAsStringSync('''
 import 'package:checkout_mfe/checkout_module.dart';
 ''');
-      final skipped = Directory('${tempDir.path}/features/catalog_mfe/.dart_tool')
-        ..createSync(recursive: true);
+      final skipped = Directory(
+        '${tempDir.path}/features/catalog_mfe/.dart_tool',
+      )..createSync(recursive: true);
       File('${skipped.path}/junk.dart').writeAsStringSync('''
 import 'package:checkout_mfe/checkout_module.dart';
 ''');
@@ -539,16 +692,73 @@ sealed class CIntent implements MicroIntent {}
 
       expect(report.filesScanned, 2);
       expect(report.totalViolations, 1);
-      expect(report.files.single.path,
-          'features/catalog_mfe/lib/catalog_module.dart');
+      expect(
+        report.files.single.path,
+        'features/catalog_mfe/lib/catalog_module.dart',
+      );
       expect(report.files.single.violations.single.ruleId, 'INV-01');
       expect(report.countsByRule['INV-01'], 1);
     });
 
+    test(
+      'fails on a dangling address, a nodeId clash, and an eager import',
+      () {
+        File('${tempDir.path}/pubspec.yaml').writeAsStringSync('workspace:\n');
+        final contract = Directory(
+          '${tempDir.path}/contracts/shop_contract/lib',
+        )..createSync(recursive: true);
+        File('${contract.path}/shop_contract.dart').writeAsStringSync('''
+sealed class ShopAddress implements MicroNodeAddress {}
+
+final class CartAddress extends ShopAddress {
+  static const String nodeId = 'shop.cart';
+}
+
+final class OtherAddress extends ShopAddress {
+  static const String nodeId = 'shop.cart';
+}
+''');
+        final feature = Directory('${tempDir.path}/features/shop_mfe/lib')
+          ..createSync(recursive: true);
+        File('${feature.path}/shop_module.descriptor.g.dart').writeAsStringSync(
+          '''
+import 'package:mfe_annotations/mfe_annotations.dart';
+
+const MfeGraphDescriptor shopDescriptor = MfeGraphDescriptor(
+  mfeId: 'shop',
+  moduleUri: 'package:shop_mfe/shop_module.dart',
+  nodes: [MountNodeSpec(id: 'toMissing', addressId: 'missing.addr')],
+);
+''',
+        );
+        final host = Directory('${tempDir.path}/apps/host_shell/lib')
+          ..createSync(recursive: true);
+        File('${host.path}/main.dart').writeAsStringSync('''
+import 'package:shop_mfe/shop_module.dart';
+''');
+
+        final report = MfeWorkspaceScanner.scan(tempDir);
+        final messages = report.files
+            .expand((file) => file.violations)
+            .map((violation) => violation.message)
+            .join('\n');
+
+        expect(messages, contains('IdClash: address nodeId "shop.cart"'));
+        expect(messages, contains('DanglingAddress'));
+        expect(messages, contains('missing.addr'));
+        expect(messages, contains('Non-deferred MFE import'));
+        expect(report.countsByRule['INV-07'], greaterThan(0));
+        expect(report.isClean, isFalse);
+      },
+    );
+
     test('scans the real workspace quickly and reports it clean', () {
       final root = MfeWorkspaceScanner.locateWorkspaceRoot(Directory.current);
-      expect(root, isNotNull,
-          reason: 'tests must run from within the Pub workspace');
+      expect(
+        root,
+        isNotNull,
+        reason: 'tests must run from within the Pub workspace',
+      );
 
       final report = MfeWorkspaceScanner.scan(root!);
 
