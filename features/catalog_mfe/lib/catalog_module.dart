@@ -204,10 +204,11 @@ class _CatalogListPage extends StatelessWidget {
         title: Text(
           'Catalog MFE',
           style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
           ),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
         elevation: tokens.resolveElevation(tokens.elevationNone),
       ),
       body: ListView.separated(
@@ -287,7 +288,7 @@ class _ProductCard extends StatelessWidget {
                     label: const Text('Buy now'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
                           tokens.resolveRadius(tokens.radiusSmall),
@@ -351,10 +352,11 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
         title: Text(
           'Product Details',
           style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
           ),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
         elevation: tokens.resolveElevation(tokens.elevationNone),
       ),
       body: product == null
@@ -452,7 +454,7 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       label: const Text('Checkout'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             tokens.resolveRadius(tokens.radiusSmall),
@@ -463,7 +465,7 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                   ),
                   SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                   SizedBox(
-                    height: 44,
+                    height: 48,
                     child: OutlinedButton.icon(
                       onPressed: () => _buyNow(context, product),
                       icon: const Icon(Icons.flash_on),
