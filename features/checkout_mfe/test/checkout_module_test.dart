@@ -5,6 +5,7 @@ import 'package:mfe_core/mfe_core.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart';
+import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
 
 void main() {
   late MicroContractBus bus;
@@ -34,6 +35,16 @@ void main() {
       expect($CheckoutModuleFederation.mfeId, 'checkout');
       expect($CheckoutModuleFederation.routePatterns, ['/checkout/:cartId']);
       expect($CheckoutModuleFederation.routeTransitions, {'/checkout/:cartId': MicroTransition.native});
+    });
+
+    test('builders keys match descriptor node ids', () {
+      expect($CheckoutModuleFederation.builders.keys, checkoutDescriptor.nodes.map((node) => node.id));
+      expect(checkoutDescriptor.moduleUri, 'package:checkout_mfe/checkout_module.dart');
+      expect(checkoutDescriptor.intents, {StartCheckoutIntent, OneClickBuyIntent});
+      final page = checkoutDescriptor.nodes.single as PageNodeSpec;
+      expect(page.id, 'checkoutPage');
+      expect(page.parent, isNull);
+      expect(page.segments, [const LiteralSegment('checkout'), const ParamSegment('cartId')]);
     });
 
     test('onRegister owns StartCheckoutIntent and OneClickBuyIntent', () async {

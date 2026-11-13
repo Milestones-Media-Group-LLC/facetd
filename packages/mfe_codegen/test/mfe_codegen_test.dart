@@ -17,11 +17,19 @@ void main() {
       expect(builder.buildExtensions['.dart'], contains('.sandbox.g.dart'));
     });
 
+    test('mfeDescriptorBuilder creates LibraryBuilder with .descriptor.g.dart extension', () {
+      final builder = mfeDescriptorBuilder(BuilderOptions.empty);
+      expect(builder, isNotNull);
+      expect(builder.buildExtensions['.dart'], contains('.descriptor.g.dart'));
+    });
+
     test('generators are const constructible', () {
       const moduleGenerator = MicroModuleGenerator();
       const sandboxGenerator = MicroSandboxGenerator();
+      const descriptorGenerator = MicroDescriptorGenerator();
       expect(moduleGenerator, isNotNull);
       expect(sandboxGenerator, isNotNull);
+      expect(descriptorGenerator, isNotNull);
     });
   });
 
@@ -107,6 +115,41 @@ void main() {
       expect(source, contains('CatalogModule.onRegister(bus);'));
       expect(source, contains('@override\n  Widget? handleRoute('));
       expect(source, contains('@override\n  Route<dynamic>? onGenerateRoute('));
+    });
+
+    test('emits a builders map keyed by node id', () {
+      final source = emitAll();
+      expect(source, contains('static final Map<String, MicroRouteBuilder> builders = {'));
+      expect(source, contains("    'catalogPage': (context, params) => CatalogModule.catalogPage(context),"));
+      expect(
+        source,
+        contains("    'productPage': (context, params) => CatalogModule.productPage(context, params['productId'] as String),"),
+      );
+      expect(
+        source,
+        contains(
+          "    'checkoutPage': (context, params) => CatalogModule.checkoutPage(context, params['cartId'] as String, fault: (params['fault'] as bool?) ?? false),",
+        ),
+      );
+      expect(source, contains("    'splash': (context, params) => CatalogModule().splash(),"));
+      expect(source, contains('throw StateError(\'builders map is missing node "\$id".\');'));
+
+      final renamed = emitter.emit(
+        className: 'CatalogModule',
+        mfeId: 'catalog',
+        routes: const [
+          MfeRouteSpec(
+            methodName: 'catalogPage',
+            isStatic: true,
+            path: '/catalog',
+            nodeId: 'catalog.home',
+            parameters: const [MfeParamSpec.context()],
+          ),
+        ],
+        hasOnRegisterHook: false,
+      );
+      expect(renamed, contains("        'catalog.home',"));
+      expect(renamed, contains("    'catalog.home': (context, params) => CatalogModule.catalogPage(context),"));
     });
 
     test('omits the hook call when the module has no onRegister', () {

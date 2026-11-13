@@ -8,13 +8,28 @@ class MfeRouteSpec {
   final MicroTransition transition;
   final List<MfeParamSpec> parameters;
 
+  /// Descriptor / builders-map id. Null uses [methodName].
+  final String? nodeId;
+
+  /// Id of the parent node in the same module.
+  final String? parentId;
+
   const MfeRouteSpec({
     required this.methodName,
     required this.isStatic,
     required this.path,
     this.transition = MicroTransition.native,
     this.parameters = const [],
+    this.nodeId,
+    this.parentId,
   });
+
+  /// Id written into the descriptor and the builders map.
+  String get resolvedId {
+    final id = nodeId;
+    if (id == null || id.isEmpty) return methodName;
+    return id;
+  }
 }
 
 /// Describes one parameter of a `@MicroRoute` builder method.
@@ -52,7 +67,12 @@ class MfeParamSpec {
 
   /// Convenience constructor for the `BuildContext context` parameter.
   const MfeParamSpec.context()
-    : this(name: 'context', extractedName: 'context', typeName: 'BuildContext', isContext: true);
+    : this(
+        name: 'context',
+        extractedName: 'context',
+        typeName: 'BuildContext',
+        isContext: true,
+      );
 }
 
 /// Emits the Dart source of a `$<Class>Federation` from route metadata.
@@ -98,11 +118,31 @@ class MfeFederationEmitter {
     final federationClassName = '\$${className}Federation';
 
     buffer.writeln('class $federationClassName implements MicroAppModule {');
-    buffer.writeln('  /// Module-level scope shared by every route of this MFE; each mounted');
-    buffer.writeln('  /// route receives `scope.createChildScope()` so popping a route only');
+    buffer.writeln(
+      '  /// Module-level scope shared by every route of this MFE; each mounted',
+    );
+    buffer.writeln(
+      '  /// route receives `scope.createChildScope()` so popping a route only',
+    );
     buffer.writeln('  /// disposes route-level resources (INV-05).');
     buffer.writeln('  final MicroScope scope;');
-    buffer.writeln('  $federationClassName(this.scope);');
+    buffer.writeln('  $federationClassName(this.scope) {');
+    buffer.writeln('    assert(() {');
+    buffer.writeln('      const expected = <String>[');
+    for (final route in routes) {
+      buffer.writeln("        '${route.resolvedId}',");
+    }
+    buffer.writeln('      ];');
+    buffer.writeln('      for (final id in expected) {');
+    buffer.writeln('        if (!builders.containsKey(id)) {');
+    buffer.writeln(
+      "          throw StateError('builders map is missing node \"\$id\".');",
+    );
+    buffer.writeln('        }');
+    buffer.writeln('      }');
+    buffer.writeln('      return true;');
+    buffer.writeln('    }());');
+    buffer.writeln('  }');
     buffer.writeln();
     buffer.writeln("  static const String mfeId = '$mfeId';");
     final requiresEntries = requires.entries
@@ -117,30 +157,42 @@ class MfeFederationEmitter {
     final transitionList = routes
         .map((r) => "'${r.path}': MicroTransition.${r.transition.name}")
         .join(', ');
-    buffer.writeln('  static const Map<String, MicroTransition> routeTransitions = {$transitionList};');
+    buffer.writeln(
+      '  static const Map<String, MicroTransition> routeTransitions = {$transitionList};',
+    );
+    buffer.writeln();
+    _writeBuilders(buffer, className, routes);
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
     if (hasOnRegisterHook) {
       buffer.writeln('    $className.$onRegisterHook(bus);');
     } else {
-      buffer.writeln('    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.');
+      buffer.writeln(
+        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.',
+      );
     }
     buffer.writeln('  }');
     buffer.writeln();
 
     // handleRoute
     buffer.writeln('  @override');
-    buffer.writeln('  Widget? handleRoute(String path, BuildContext context) {');
+    buffer.writeln(
+      '  Widget? handleRoute(String path, BuildContext context) {',
+    );
     buffer.writeln('    final uri = Uri.parse(path);');
     buffer.writeln('    final normalizedPath = uri.path;');
     buffer.writeln();
     for (var i = 0; i < routes.length; i++) {
       final route = routes[i];
-      buffer.writeln("    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);");
+      buffer.writeln(
+        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
+      );
       buffer.writeln('    if (match$i != null) {');
       _writeParamExtraction(buffer, route, i);
-      buffer.writeln('      return ${_pageWidget(className, route, indent: 6)};');
+      buffer.writeln(
+        '      return ${_pageWidget(className, route, indent: 6)};',
+      );
       buffer.writeln('    }');
     }
     buffer.writeln('    return null;');
@@ -149,7 +201,9 @@ class MfeFederationEmitter {
 
     // onGenerateRoute
     buffer.writeln('  @override');
-    buffer.writeln('  Route<dynamic>? onGenerateRoute(RouteSettings settings) {');
+    buffer.writeln(
+      '  Route<dynamic>? onGenerateRoute(RouteSettings settings) {',
+    );
     buffer.writeln('    final name = settings.name;');
     buffer.writeln('    if (name == null) return null;');
     buffer.writeln('    final uri = Uri.parse(name);');
@@ -157,7 +211,9 @@ class MfeFederationEmitter {
     buffer.writeln();
     for (var i = 0; i < routes.length; i++) {
       final route = routes[i];
-      buffer.writeln("    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);");
+      buffer.writeln(
+        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
+      );
       buffer.writeln('    if (match$i != null) {');
       _writeParamExtraction(buffer, route, i);
       buffer.writeln('      return ${_routeExpression(className, route)};');
@@ -181,16 +237,24 @@ class MfeFederationEmitter {
     buffer.writeln();
     for (var i = 0; i < routes.length; i++) {
       final route = routes[i];
-      buffer.writeln("    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);");
+      buffer.writeln(
+        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
+      );
       buffer.writeln('    if (match$i != null) {');
       _writeParamExtraction(buffer, route, i);
       buffer.writeln('      return MicroPage<Object?>(');
       buffer.writeln('        key: key,');
       buffer.writeln('        name: name,');
       buffer.writeln('        arguments: settings.arguments,');
-      buffer.writeln("        restorationId: restorationId ?? '$mfeId:\$name',");
-      buffer.writeln('        transition: MicroTransition.${route.transition.name},');
-      buffer.writeln('        child: ${_pageWidget(className, route, indent: 8)},');
+      buffer.writeln(
+        "        restorationId: restorationId ?? '$mfeId:\$name',",
+      );
+      buffer.writeln(
+        '        transition: MicroTransition.${route.transition.name},',
+      );
+      buffer.writeln(
+        '        child: ${_pageWidget(className, route, indent: 8)},',
+      );
       buffer.writeln('      );');
       buffer.writeln('    }');
     }
@@ -199,6 +263,46 @@ class MfeFederationEmitter {
     buffer.writeln('}');
 
     return buffer.toString();
+  }
+
+  void _writeBuilders(
+    StringBuffer buffer,
+    String className,
+    List<MfeRouteSpec> routes,
+  ) {
+    buffer.writeln(
+      '  static final Map<String, MicroRouteBuilder> builders = {',
+    );
+    for (final route in routes) {
+      buffer.writeln(
+        "    '${route.resolvedId}': (context, params) => ${_buildersCall(className, route)},",
+      );
+    }
+    buffer.writeln('  };');
+  }
+
+  String _buildersCall(String className, MfeRouteSpec route) {
+    final callTarget = route.isStatic
+        ? '$className.${route.methodName}'
+        : '$className().${route.methodName}';
+    final callArgs = route.parameters
+        .map((param) {
+          if (param.isContext) return 'context';
+          final value = _paramRead(param);
+          if (param.isNamed) return '${param.name}: $value';
+          return value;
+        })
+        .join(', ');
+    return '$callTarget($callArgs)';
+  }
+
+  String _paramRead(MfeParamSpec param) {
+    final bare = param.typeName.replaceAll('?', '');
+    final key = param.extractedName;
+    if (param.defaultValueCode != null) {
+      return "(params['$key'] as $bare?) ?? ${param.defaultValueCode}";
+    }
+    return "params['$key'] as ${param.typeName}";
   }
 
   /// Builds the anchored regex (with named groups) that matches [route].
@@ -214,7 +318,8 @@ class MfeFederationEmitter {
       var literal = route.path.substring(cursor, match.start);
       final name = match.group(2)!;
       final isOptional = match.group(3) != null;
-      final pattern = patterns[name] ?? inferSegmentPattern('', match.group(1) == '*');
+      final pattern =
+          patterns[name] ?? inferSegmentPattern('', match.group(1) == '*');
 
       if (isOptional && literal.endsWith('/')) {
         literal = literal.substring(0, literal.length - 1);
@@ -238,18 +343,24 @@ class MfeFederationEmitter {
     final callTarget = route.isStatic
         ? '$className.${route.methodName}'
         : '$className().${route.methodName}';
-    final callArgs = route.parameters.map((p) {
-      if (p.isContext) return 'context';
-      if (p.isNamed) return '${p.name}: ${p.name}';
-      return p.name;
-    }).join(', ');
+    final callArgs = route.parameters
+        .map((p) {
+          if (p.isContext) return 'context';
+          if (p.isNamed) return '${p.name}: ${p.name}';
+          return p.name;
+        })
+        .join(', ');
     return '$callTarget($callArgs)';
   }
 
   /// The `MicroBoundary`-wrapped page widget for [route]; the boundary is
   /// tagged with the federation's `mfeId` and the route pattern so fault
   /// reports identify their origin.
-  String _pageWidget(String className, MfeRouteSpec route, {required int indent}) {
+  String _pageWidget(
+    String className,
+    MfeRouteSpec route, {
+    required int indent,
+  }) {
     final pad = ' ' * indent;
     return 'MicroBoundary(\n'
         '$pad  scope: scope.createChildScope(),\n'
@@ -302,7 +413,11 @@ class MfeFederationEmitter {
     };
   }
 
-  void _writeParamExtraction(StringBuffer buffer, MfeRouteSpec route, int matchIndex) {
+  void _writeParamExtraction(
+    StringBuffer buffer,
+    MfeRouteSpec route,
+    int matchIndex,
+  ) {
     for (final param in route.parameters) {
       if (param.isContext) continue;
 
@@ -321,8 +436,8 @@ class MfeFederationEmitter {
           expr = param.isNullable
               ? "($raw == null ? null : $raw!.toLowerCase() == 'true')"
               : (fallback != null
-                  ? "($raw == null ? $fallback : $raw!.toLowerCase() == 'true')"
-                  : "($raw ?? '').toLowerCase() == 'true'");
+                    ? "($raw == null ? $fallback : $raw!.toLowerCase() == 'true')"
+                    : "($raw ?? '').toLowerCase() == 'true'");
         } else {
           expr = param.isNullable ? raw : "$raw ?? ${fallback ?? "''"}";
         }
@@ -330,13 +445,21 @@ class MfeFederationEmitter {
       } else if (param.isQueryParam) {
         final queryKey = param.extractedName;
         if (param.typeName.startsWith('int')) {
-          buffer.writeln("      final ${param.name} = int.tryParse(uri.queryParameters['$queryKey'] ?? '') ?? 0;");
+          buffer.writeln(
+            "      final ${param.name} = int.tryParse(uri.queryParameters['$queryKey'] ?? '') ?? 0;",
+          );
         } else if (param.typeName.startsWith('double')) {
-          buffer.writeln("      final ${param.name} = double.tryParse(uri.queryParameters['$queryKey'] ?? '') ?? 0.0;");
+          buffer.writeln(
+            "      final ${param.name} = double.tryParse(uri.queryParameters['$queryKey'] ?? '') ?? 0.0;",
+          );
         } else if (param.typeName.startsWith('bool')) {
-          buffer.writeln("      final ${param.name} = (uri.queryParameters['$queryKey'] ?? '').toLowerCase() == 'true';");
+          buffer.writeln(
+            "      final ${param.name} = (uri.queryParameters['$queryKey'] ?? '').toLowerCase() == 'true';",
+          );
         } else {
-          buffer.writeln("      final ${param.name} = uri.queryParameters['$queryKey'] ?? '';");
+          buffer.writeln(
+            "      final ${param.name} = uri.queryParameters['$queryKey'] ?? '';",
+          );
         }
       }
     }

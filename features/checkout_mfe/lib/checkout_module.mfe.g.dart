@@ -12,13 +12,31 @@ class $CheckoutModuleFederation implements MicroAppModule {
   /// route receives `scope.createChildScope()` so popping a route only
   /// disposes route-level resources (INV-05).
   final MicroScope scope;
-  $CheckoutModuleFederation(this.scope);
+  $CheckoutModuleFederation(this.scope) {
+    assert(() {
+      const expected = <String>['checkoutPage'];
+      for (final id in expected) {
+        if (!builders.containsKey(id)) {
+          throw StateError('builders map is missing node "$id".');
+        }
+      }
+      return true;
+    }());
+  }
 
   static const String mfeId = 'checkout';
   static const Map<String, String> contractRequirements = {};
   static const List<String> routePatterns = ['/checkout/:cartId'];
   static const Map<String, MicroTransition> routeTransitions = {
     '/checkout/:cartId': MicroTransition.native,
+  };
+
+  static final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) => CheckoutModule.checkoutPage(
+      context,
+      params['cartId'] as String,
+      fault: (params['fault'] as bool?) ?? false,
+    ),
   };
 
   @override
