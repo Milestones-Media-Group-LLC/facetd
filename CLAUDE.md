@@ -21,7 +21,9 @@ dart run melos run codegen            # build_runner build in every package depe
 dart run melos run codegen:watch
 dart run melos run codegen:check      # codegen, then exit 1 if any *.g.dart is modified/untracked (commit regenerated files first)
 dart analyze --fatal-infos            # strict-casts / strict-inference / strict-raw-types enabled
-dart run melos run test:changed       # flutter test in every package
+dart run melos run test:changed       # flutter test in every package (golden-tagged tests excluded)
+dart run melos run test:goldens       # pixel goldens; macOS reference images, CI job is macOS only
+dart run melos run test:goldens:update  # regenerate goldens after an intentional visual change (on macOS)
 dart run melos run lint:invariants    # mfe_lint CLI: INV-01..INV-07 over apps/ packages/ contracts/ features/ (exit 1 on violations)
 dart run packages/mfe_lints/bin/mfe_lint.dart [root] [--quiet]   # same without melos
 dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks  # rewrite contracts/*/contract.lock.json after a deliberate contract change + version bump
@@ -76,3 +78,4 @@ Adding a new package means registering it in the root `pubspec.yaml` `workspace:
 - The host dashboard has a perpetual spinner, so `pumpAndSettle` never settles while it is the top route — pump fixed durations instead.
 - Awaiting a real isolate (`compute`) from fake-async code deadlocks inside `tester.runAsync`; inject an inline `IsolateManager` subclass (see `federation_integration_test.dart`) or alternate `runAsync(delay)` with `pump()`.
 - `find.widgetWithText(ElevatedButton, ...)` does not match `ElevatedButton.icon` (private subclass); use `find.text(...)`.
+- Golden tests are `@Tags(['golden'])` under `test/goldens/` and call `setUpAll(loadGoldenFonts)` (`package:design_tokens/testing.dart`, bundled Roboto). `test:changed` excludes the tag. Regenerate the PNGs on macOS; `.github/workflows/goldens.yaml` is the only CI job that compares them.

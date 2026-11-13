@@ -132,8 +132,9 @@ dart run melos run codegen
 # 3. Run static analysis across all workspace packages
 dart analyze --fatal-infos
 
-# 4. Run unit and widget fault-isolation tests
-flutter test
+# 4. Run unit and widget tests (pixel goldens are `test:goldens`, macOS CI only)
+dart run melos run test:changed
+dart run melos run test:goldens
 
 # 5. Launch isolated MFE Sandbox Harness (Desktop/Mobile/Web)
 cd features/checkout_mfe && flutter run -t lib/src/checkout_module.sandbox.g.dart
