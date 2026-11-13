@@ -51,7 +51,8 @@ class _TokenSpecimen extends StatelessWidget {
               children: [
                 swatch('background', tokens.surfaceBackground, tokens.surfaceTextPrimary),
                 swatch('surface', tokens.surfaceSurface, tokens.surfaceTextPrimary),
-                swatch('primary', tokens.surfacePrimary, tokens.surfaceTextPrimary),
+                swatch('primary', tokens.surfacePrimary, tokens.surfaceOnPrimary),
+                swatch('onPrimary', tokens.surfaceOnPrimary, tokens.surfacePrimary),
                 swatch('textPrimary', tokens.surfaceTextPrimary, tokens.surfaceBackground),
                 swatch('textSecondary', tokens.surfaceTextSecondary, tokens.surfaceTextPrimary),
               ],

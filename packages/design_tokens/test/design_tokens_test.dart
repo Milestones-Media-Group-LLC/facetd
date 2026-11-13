@@ -41,6 +41,19 @@ void main() {
       expect(tokens.surfaceBackground.color, const Color(0xFFFFFFFF));
     });
 
+    test('omitted onPrimary contrasts with a remote primary', () {
+      final darkPrimary = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+      });
+      expect(darkPrimary.surfaceOnPrimary.color, const Color(0xFFFFFFFF));
+
+      final explicit = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+        'semantic.surface.onPrimary': '#FFD700',
+      });
+      expect(explicit.surfaceOnPrimary.color, const Color(0xFFFFD700));
+    });
+
     test('copyWith updates specified fields', () {
       final tokens = MfeDesignTokens.baseline();
       final updated = tokens.copyWith(
@@ -203,6 +216,7 @@ void main() {
       expect(dark.surfacePrimary.color, const Color(0xFF90CAF9));
       expect(dark.surfaceTextPrimary.color, const Color(0xFFFFFFFF));
       expect(dark.surfaceTextSecondary.color, const Color(0xFF9E9E9E));
+      expect(dark.surfaceOnPrimary.color, const Color(0xFF212121));
 
       // Non-overridden categories stay at baseline.
       expect(dark.spacingMd.value, 16);

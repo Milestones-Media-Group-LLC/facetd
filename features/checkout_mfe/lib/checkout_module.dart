@@ -55,10 +55,11 @@ class CheckoutModule {
         title: Text(
           'Checkout MFE',
           style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
           ),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
+        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
         elevation: tokens.resolveElevation(tokens.elevationNone),
       ),
       body: SingleChildScrollView(
@@ -137,7 +138,7 @@ class CheckoutModule {
                   'Authorize Payment (\$173.42)',
                   style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
                     fontWeight: FontWeight.w600,
-                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    color: tokens.resolveSurface(tokens.surfaceOnPrimary),
                   ),
                 ),
               ),
@@ -145,7 +146,7 @@ class CheckoutModule {
             SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
             SizedBox(
               width: double.infinity,
-              height: 44,
+              height: 48,
               child: OutlinedButton(
                 onPressed: () {
                   Navigator.of(context).pop('cancelled');
@@ -192,7 +193,7 @@ class CheckoutModule {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: style),
+          Expanded(child: Text(label, style: style)),
           Text(value, style: style),
         ],
       ),
