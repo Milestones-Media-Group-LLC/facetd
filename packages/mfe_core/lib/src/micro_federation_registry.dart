@@ -408,6 +408,9 @@ class MicroFederationRegistry {
   /// the already-loaded MFE route, or a deferred route that awaits guards and
   /// the bundle (showing [loadingBuilder] meanwhile).
   ///
+  /// [owner], when passed, is the manifest the graph adapter already resolved.
+  /// Guards still run here; they are not encoded on the spec.
+  ///
   /// Loaded MFEs supply their generated, transition-aware `buildPage`; a
   /// deferred page uses the default material transition for its first load.
   /// The page type for a given [key] must stay stable while the page is on
@@ -416,10 +419,11 @@ class MicroFederationRegistry {
     RouteSettings settings, {
     LocalKey? key,
     String? restorationId,
+    MfeManifest? owner,
   }) {
     final name = settings.name;
     if (name == null) return null;
-    final manifest = manifestForRoute(name);
+    final manifest = owner ?? manifestForRoute(name);
     if (manifest == null) return null;
 
     MaterialPage<Object?> page(WidgetBuilder builder) => MaterialPage<Object?>(

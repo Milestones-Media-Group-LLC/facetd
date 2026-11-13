@@ -518,28 +518,5 @@ void main() {
       await settle(tester);
       expect(find.text('Catalog MFE'), findsOneWidget);
     });
-
-    testWidgets('useRouter: false keeps the legacy onGenerateRoute navigator', (
-      tester,
-    ) async {
-      registry = buildHostRegistry(bus);
-      await tester.pumpWidget(
-        ShowcaseHostApp(registry: registry, useRouter: false),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(
-        MicroNavigation.maybeDelegateOf(
-          tester.element(find.text('Microfrontend Showcase')),
-        ),
-        isNull,
-      );
-
-      final mountBtn = find.text('Mount MFE Route');
-      await tester.ensureVisible(mountBtn);
-      await tester.tap(mountBtn);
-      await settle(tester);
-      expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
-    });
   });
 }

@@ -141,19 +141,13 @@ class ShowcaseHostApp extends StatefulWidget {
   /// re-verification; defaults to [IsolateManager.instance].
   final IsolateManager? isolateManager;
 
-  /// Runs on `MaterialApp.router` with URL-addressable MFE routes. `false`
-  /// keeps the legacy `onGenerateRoute` navigator (removed after M15).
-  final bool useRouter;
-
-  /// Deep link to open on start (router mode only); defaults to the
-  /// platform's initial route.
+  /// Deep link to open on start; defaults to the platform's initial route.
   final String? initialRoute;
 
   const ShowcaseHostApp({
     super.key,
     required this.registry,
     this.isolateManager,
-    this.useRouter = true,
     this.initialRoute,
   });
 
@@ -178,21 +172,19 @@ List<MicroRouteConfiguration> hostStackFor(MicroRouteConfiguration target) {
 class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
   final ValueNotifier<ThemePreset> _currentTheme =
       ValueNotifier<ThemePreset>(ThemePreset.baseline);
-  MicroRouterConfig? _routerConfig;
+  late final MicroRouterConfig _routerConfig;
 
   @override
   void initState() {
     super.initState();
-    if (widget.useRouter) {
-      _routerConfig = MicroRouterConfig(
-        registry: widget.registry,
-        initialRoute: widget.initialRoute,
-        stackBuilder: hostStackFor,
-        restorationScopeId: 'micro-router',
-        hostPageBuilder: (context, location) =>
-            location.path == '/' ? _buildDashboard() : null,
-      );
-    }
+    _routerConfig = MicroRouterConfig(
+      registry: widget.registry,
+      initialRoute: widget.initialRoute,
+      stackBuilder: hostStackFor,
+      restorationScopeId: 'micro-router',
+      hostPageBuilder: (context, location) =>
+          location.path == '/' ? _buildDashboard() : null,
+    );
     _currentTheme.addListener(_onThemeChanged);
   }
 
@@ -201,7 +193,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
   @override
   void dispose() {
     _currentTheme.dispose();
-    _routerConfig?.dispose();
+    _routerConfig.dispose();
     super.dispose();
   }
 
@@ -274,30 +266,17 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
       extensions: [tokens],
     );
 
-    final routerConfig = _routerConfig;
-    if (routerConfig != null) {
-      // Every location is resolved by the delegate: `/` is the dashboard,
-      // everything else goes through the registry (contract checks, guards,
-      // deferred loading, generated transition-aware pages).
-      return MaterialApp.router(
-        title: 'MFE Architecture Showcase',
-        debugShowCheckedModeBanner: false,
-        theme: theme,
-        // Restores the URL (and with it the page stack: selected product,
-        // cart) plus every MicroRestorableState after process death.
-        restorationScopeId: 'host',
-        routerConfig: routerConfig,
-      );
-    }
-
-    return MaterialApp(
+    // Every location is resolved by the delegate: `/` is the dashboard,
+    // everything else goes through the registry (contract checks, guards,
+    // deferred loading, generated transition-aware pages).
+    return MaterialApp.router(
       title: 'MFE Architecture Showcase',
       debugShowCheckedModeBanner: false,
       theme: theme,
-      home: _buildDashboard(),
-      // Every federated route (deferred loading, guards, transitions) is
-      // resolved by the registry; nothing is hardcoded in the host.
-      onGenerateRoute: widget.registry.onGenerateRoute,
+      // Restores the URL (and with it the page stack: selected product,
+      // cart) plus every MicroRestorableState after process death.
+      restorationScopeId: 'host',
+      routerConfig: _routerConfig,
     );
   }
 }
