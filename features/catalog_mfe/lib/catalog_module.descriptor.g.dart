@@ -22,11 +22,8 @@ const MfeGraphDescriptor catalogDescriptor = MfeGraphDescriptor(
     ),
     PageNodeSpec(
       id: 'productPage',
-      segments: [
-        LiteralSegment('catalog'),
-        LiteralSegment('product'),
-        ParamSegment('productId'),
-      ],
+      parent: 'catalogPage',
+      segments: [LiteralSegment('product'), ParamSegment('productId')],
       transition: MicroTransition.modal,
     ),
   ],

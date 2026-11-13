@@ -1,0 +1,89 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// **************************************************************************
+// MicroHostGenerator
+// **************************************************************************
+
+// Generated host composition for ShowcaseApp.
+// validate() ran at build time; errors fail this build.
+import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:mfe_core/mfe_core.dart';
+import 'package:catalog_mfe/catalog_module.dart' deferred as catalog_mfe;
+import 'package:checkout_mfe/checkout_module.dart' deferred as checkout_mfe;
+import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
+import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
+
+class $ShowcaseAppMicroApp {
+  $ShowcaseAppMicroApp({
+    required MicroContractBus bus,
+    required MicroRouteBuilder homeBuilder,
+    List<MicroRouteGuard> catalogGuards = const [],
+    List<MicroRouteGuard> checkoutGuards = const [],
+    Map<String, String> providedContracts = const {},
+  }) : app = MicroApp(
+         bus: bus,
+         host: _hostDescriptor,
+         modules: [catalogDescriptor, checkoutDescriptor],
+         addressBindings: const {
+           'catalog.page': 'catalog',
+           'checkout.cart': 'checkout',
+         },
+         canonicalMounts: <NodeKey>{NodeKey('', 'mount_1_checkout_cart')},
+         mountGrants: <NodeKey, Set<String>>{},
+         rootGrants: const <String>{},
+         hostBuilders: {'home': homeBuilder},
+         guards: {'catalog': catalogGuards, 'checkout': checkoutGuards},
+         loaders: {
+           'catalog': catalog_mfe.loadLibrary,
+           'checkout': checkout_mfe.loadLibrary,
+         },
+         moduleBuilders: {
+           'catalog': (scope) => catalog_mfe.$CatalogModuleFederation(scope),
+           'checkout': (scope) => checkout_mfe.$CheckoutModuleFederation(scope),
+         },
+         loadedRequires: {
+           'catalog': () =>
+               catalog_mfe.$CatalogModuleFederation.contractRequirements,
+           'checkout': () =>
+               checkout_mfe.$CheckoutModuleFederation.contractRequirements,
+         },
+         providedContracts: providedContracts,
+       );
+
+  final MicroApp app;
+
+  MicroFederationRegistry get registry => app.registry;
+
+  List<MicroRouteConfiguration> stackFor(Uri uri) => [
+    for (final location in app.stackFor(uri))
+      MicroRouteConfiguration.parse(location),
+  ];
+}
+
+const MfeGraphDescriptor _hostDescriptor = MfeGraphDescriptor(
+  mfeId: 'host',
+  moduleUri: 'package:host_shell/app.dart',
+  nodes: [
+    PageNodeSpec(
+      id: 'home',
+      segments: const [],
+      transition: MicroTransition.native,
+    ),
+    MountNodeSpec(
+      id: 'mount_0_catalog_page',
+      parent: 'home',
+      addressId: 'catalog.page',
+    ),
+    MountNodeSpec(
+      id: 'mount_1_checkout_cart',
+      parent: 'home',
+      addressId: 'checkout.cart',
+    ),
+  ],
+);
+
+Future<void> warmUpFederatedLibraries() async {
+  await catalog_mfe.loadLibrary();
+  await checkout_mfe.loadLibrary();
+}

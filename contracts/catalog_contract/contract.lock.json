@@ -1,7 +1,11 @@
 {
   "name": "catalog",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sealedRoots": {
+    "CatalogAddress": [
+      "CatalogPageAddress",
+      "CatalogProductAddress"
+    ],
     "CatalogIntent": [
       "BrowseCatalogIntent",
       "InspectProductIntent"
@@ -22,6 +26,10 @@
     "CatalogBrowsedResult": [
       "{required List<String> productIds}"
     ],
+    "CatalogPageAddress": [],
+    "CatalogProductAddress": [
+      "{required String productId}"
+    ],
     "InspectProductIntent": [
       "{required String productId}"
     ],
@@ -39,6 +47,8 @@
     ]
   },
   "routes": {
+    "CatalogPageAddress.nodeId": "catalog.page",
+    "CatalogProductAddress.nodeId": "catalog.product",
     "CatalogRoutes.catalog": "/catalog"
   }
 }
