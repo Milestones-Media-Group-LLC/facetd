@@ -3,6 +3,7 @@ import 'package:mfe_annotations/mfe_annotations.dart' as graph;
 
 import 'micro_contract_bus.dart';
 import 'micro_federation_registry.dart';
+import 'mfe_loader.dart';
 import 'micro_scope.dart';
 
 /// Hand-written or generated host composition.
@@ -52,9 +53,9 @@ class MicroApp implements MicroComposition {
       providedContracts: providedContracts,
     );
     for (final module in this.modules) {
-      final loader = loaders[module.mfeId];
+      final libraryLoader = loaders[module.mfeId];
       final builder = moduleBuilders[module.mfeId];
-      if (loader == null || builder == null) {
+      if (libraryLoader == null || builder == null) {
         throw StateError(
           'MicroApp is missing a loader or builder for "${module.mfeId}".',
         );
@@ -63,7 +64,7 @@ class MicroApp implements MicroComposition {
         MfeManifest(
           id: module.mfeId,
           routePrefixes: _prefixesFor(module),
-          loadLibrary: loader,
+          loadLibrary: libraryLoader,
           builder: builder,
           guards: guards[module.mfeId] ?? const <MicroRouteGuard>[],
           intents: module.intents,
@@ -73,6 +74,12 @@ class MicroApp implements MicroComposition {
       );
     }
     registry.composition = this;
+    mfeLoader = MfeLoader(ensureLoaded: registry.ensureLoaded);
+    registry.loader = mfeLoader;
+    for (final module in this.modules) {
+      if (module.defaultPolicy == MfeLoadPolicy.onDemand) continue;
+      mfeLoader.load(module.mfeId, policy: module.defaultPolicy).ignore();
+    }
   }
 
   final MfeGraphDescriptor host;
@@ -87,6 +94,7 @@ class MicroApp implements MicroComposition {
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
   late final MicroFederationRegistry registry;
+  late final MfeLoader mfeLoader;
 
   /// Host descriptor first, then mounted MFEs.
   @override

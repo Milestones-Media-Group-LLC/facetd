@@ -6,6 +6,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'micro_contract_bus.dart';
 import 'micro_scope.dart';
+import 'mfe_loader.dart';
 
 /// Navigation graph installed on [MicroFederationRegistry.composition].
 ///
@@ -213,6 +214,10 @@ class MicroFederationRegistry {
   /// while this is set.
   MicroComposition? composition;
 
+  /// When set, deferred routes and intent resolution load through it.
+  /// [ensureLoaded] stays the choke point; retry and prefetch live here.
+  MfeLoader? loader;
+
   final Map<String, MfeManifest> _manifests = <String, MfeManifest>{};
   final Map<String, MicroAppModule> _modules = <String, MicroAppModule>{};
   final Map<String, MicroScope> _moduleScopes = <String, MicroScope>{};
@@ -244,7 +249,12 @@ class MicroFederationRegistry {
     if (_isDisposed) return;
     final owner = manifestForIntent(intentType);
     if (owner != null && !isLoaded(owner.id)) {
-      await ensureLoaded(owner.id);
+      final active = loader;
+      if (active != null) {
+        await active.load(owner.id);
+      } else {
+        await ensureLoaded(owner.id);
+      }
     }
   }
 
@@ -504,6 +514,8 @@ class MicroFederationRegistry {
   Future<void> dispose() async {
     if (_isDisposed) return;
     _isDisposed = true;
+    loader?.dispose();
+    loader = null;
     if (bus.lazyHandlerResolver == resolveIntentOwner) {
       bus.lazyHandlerResolver = null;
     }
@@ -597,7 +609,13 @@ class _DeferredMfeRoute extends StatefulWidget {
 }
 
 class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
-  late final Future<_DeferredOutcome> _outcome = _resolve();
+  late Future<_DeferredOutcome> _outcome;
+
+  @override
+  void initState() {
+    super.initState();
+    _outcome = _resolve();
+  }
 
   Future<_DeferredOutcome> _resolve() async {
     final rejectingGuard = await widget.registry._firstRejectingGuard(
@@ -605,8 +623,24 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
       widget.settings,
     );
     if (rejectingGuard != null) return _DeferredRejected(rejectingGuard);
+    final active = widget.registry.loader;
+    if (active != null) {
+      await active.load(widget.manifest.id);
+      final state = active.stateOf(widget.manifest.id).value;
+      if (state is! MfeLoaded) {
+        throw StateError('"${widget.manifest.id}" did not load.');
+      }
+      return _DeferredReady(state.module);
+    }
     final module = await widget.registry.ensureLoaded(widget.manifest.id);
     return _DeferredReady(module);
+  }
+
+  void _retry() {
+    final next = _resolve();
+    setState(() {
+      _outcome = next;
+    });
   }
 
   @override
@@ -619,6 +653,15 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           return _IncompatibleMfePage(error: error);
         }
         if (snapshot.hasError) {
+          final active = widget.registry.loader;
+          if (active != null && error != null) {
+            return MfeRetryPage(
+              mfeId: widget.manifest.id,
+              error: error,
+              exhausted: true,
+              onRetry: active.isRetryable(error) ? _retry : null,
+            );
+          }
           return _DefaultMessagePage(
             icon: Icons.error_outline,
             title: 'MicroFrontend failed to load',
@@ -626,9 +669,7 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           );
         }
         final outcome = snapshot.data;
-        if (outcome == null) {
-          return widget.registry._buildLoading(context, widget.settings);
-        }
+        if (outcome == null) return _pending(context);
         return switch (outcome) {
           _DeferredRejected(:final guard) => guard.buildRejected(
             context,
@@ -637,6 +678,29 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           _DeferredReady(:final module) =>
             module.handleRoute(widget.settings.name!, context) ??
                 widget.registry.buildNotFound(context, widget.settings),
+        };
+      },
+    );
+  }
+
+  Widget _pending(BuildContext context) {
+    final active = widget.registry.loader;
+    if (active == null) {
+      return widget.registry._buildLoading(context, widget.settings);
+    }
+    return ValueListenableBuilder<MfeLoadState>(
+      valueListenable: active.stateOf(widget.manifest.id),
+      builder: (context, state, _) {
+        return switch (state) {
+          MfeLoadFailed(:final error, :final nextRetryAt) => MfeRetryPage(
+            mfeId: widget.manifest.id,
+            error: error,
+            nextRetryAt: nextRetryAt,
+            exhausted: !active.autoRetryPending(widget.manifest.id),
+            onRetry: active.isRetryable(error) ? _retry : null,
+          ),
+          MfeIdle() || MfeLoading() || MfeLoaded() =>
+            widget.registry._buildLoading(context, widget.settings),
         };
       },
     );

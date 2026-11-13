@@ -6,6 +6,7 @@ export 'src/micro_app.dart';
 export 'src/micro_boundary.dart';
 export 'src/micro_fault_reporter.dart';
 export 'src/micro_federation_registry.dart';
+export 'src/mfe_loader.dart';
 export 'src/micro_graph_adapter.dart';
 export 'src/micro_page.dart';
 export 'src/micro_restoration.dart';
