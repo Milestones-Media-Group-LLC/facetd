@@ -77,6 +77,7 @@ sealed class MicroNodeSpec {
 final class PageNodeSpec extends MicroNodeSpec {
   final List<PathSegment> segments;
   final MicroTransition transition;
+
   /// Default: full location (preserves M15 restoration behavior).
   final String? restorationPrefix;
 
@@ -197,13 +198,19 @@ sealed class MatchResult {
 }
 
 final class MatchedChain extends MatchResult {
-  /// Root → leaf. The deep-link back stack.
+  /// Pages only, root to leaf. Groups and mounts are visited but are not frames.
   final List<NodeKey> frames;
+
+  /// Every node entered, including groups and mounts.
+  final List<NodeKey> visited;
+
   final Map<String, Object?> params;
+
   /// Union of requiredCaps along the chain (monotonic).
   final Set<String> requiredCaps;
   const MatchedChain({
     required this.frames,
+    this.visited = const [],
     this.params = const {},
     this.requiredCaps = const {},
   });
@@ -303,68 +310,8 @@ final class AmbiguousLocate extends MicroGraphWarning {
 final class GraphValidation {
   final List<MicroGraphError> errors;
   final List<MicroGraphWarning> warnings;
-  const GraphValidation({
-    this.errors = const [],
-    this.warnings = const [],
-  });
+  const GraphValidation({this.errors = const [], this.warnings = const []});
 
   bool get isClean => errors.isEmpty;
   bool get hasWarnings => warnings.isNotEmpty;
-}
-
-// ---------------------------------------------------------------------------
-// Pure functions (stubs + scaffolding — full iterative matcher next)
-// ---------------------------------------------------------------------------
-
-/// Synchronous pure match over const specs. Iterative; mount splicing is
-/// M17.1 core. Returns before any chunk is loaded.
-MatchResult match(
-  List<MfeGraphDescriptor> descriptors,
-  Uri location, {
-  Map<String, String> addressBindings = const {},
-}) {
-  // TODO(M17.1): iterative matcher with mount-instance NodeKey identity.
-  // For now return NoMatch so the type is usable and tests can lock the API.
-  return const NoMatch();
-}
-
-/// Canonical → unique-satisfiable → typed AmbiguousLocate error.
-NodeKey locate(
-  List<MfeGraphDescriptor> descriptors,
-  String addressId, {
-  Map<String, Object?> params = const {},
-  Map<String, String> addressBindings = const {},
-}) {
-  // TODO(M17.1): implement canonical / unique-satisfiable / AmbiguousLocate.
-  throw UnimplementedError('locate($addressId)');
-}
-
-/// Composition-time validation. Errors fail the build; warnings are reported.
-GraphValidation validate(
-  List<MfeGraphDescriptor> descriptors, {
-  Map<String, String> addressBindings = const {},
-}) {
-  final errors = <MicroGraphError>[];
-  final warnings = <MicroGraphWarning>[];
-
-  // Id clashes within each descriptor
-  for (final d in descriptors) {
-    final seen = <String>{};
-    for (final n in d.nodes) {
-      if (!seen.add(n.id)) errors.add(IdClash(n.id));
-    }
-    // Childless groups
-    for (final n in d.nodes) {
-      if (n is GroupNodeSpec &&
-          d.nodes.where((c) => c.parent == n.id).isEmpty) {
-        warnings.add(ChildlessGroup(n.id));
-      }
-    }
-  }
-
-  // TODO(M17.1): NonConsumingCycle (progress invariant), RedirectCycle,
-  // DanglingAddress, ParamMismatch, ShadowedNode, UnreachableChild,
-  // AmbiguousLocate.
-
-  return GraphValidation(errors: errors, warnings: warnings);
 }
