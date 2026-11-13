@@ -1,8 +1,12 @@
 ### Work Item
 - **Task ID:** `M__.__`
-- **Closes:** #
 - **Agent ID:** `{user}-{provider}-{model}-{compute}`
 - **Base:** `integration` (work branches) · `main` only for `integration` / `{user}/promote/*` / `{user}/hotfix/*`
+
+Closes #
+Part of #
+
+GitHub only links a PR when the closing keyword is its own line. `**Closes:** #N` and a bullet do not count. `Closes #N` links the task. `Part of #E` cross-references the epic and does not close it. The task issue is already a sub-issue of that epic.
 
 ---
 
