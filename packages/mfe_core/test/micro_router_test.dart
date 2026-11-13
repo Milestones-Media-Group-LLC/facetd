@@ -115,6 +115,20 @@ class _RoutedFederation extends MicroAppModule {
   }
 }
 
+class _SilentFederation extends MicroAppModule {
+  _SilentFederation(MicroScope _);
+
+  @override
+  void registerOnBus(MicroContractBus bus) {}
+}
+
+List<Page<Object?>> _routerPages(WidgetTester tester) {
+  final navigators = tester.widgetList<Navigator>(find.byType(Navigator));
+  return navigators
+      .firstWhere((nav) => nav.pages.any((page) => page.name == '/'))
+      .pages;
+}
+
 void main() {
   group('MicroRouteConfiguration', () {
     test('round-trips path params and query strings', () {
@@ -358,7 +372,8 @@ void main() {
             onGenerateRoute: registry.onGenerateRoute,
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () => MicroNavigation.of(context).push<void>('/shop/3'),
+                onPressed: () =>
+                    MicroNavigation.of(context).push<void>('/shop/3'),
                 child: const Text('go'),
               ),
             ),
@@ -425,6 +440,88 @@ void main() {
       expect(find.text('Shop /shop/9'), findsOneWidget);
     });
 
+    testWidgets('pages stay identical across notifyListeners and truncation', (
+      tester,
+    ) async {
+      register();
+      final delegate = await pumpRouter(tester);
+      unawaited(delegate.push<void>('/shop/a'));
+      unawaited(delegate.push<void>('/shop/b'));
+      await tester.pumpAndSettle();
+
+      final before = _routerPages(tester);
+      expect(before.map((page) => page.name), ['/', '/shop/a', '/shop/b']);
+
+      delegate.notifyListeners();
+      await tester.pump();
+      final afterNotify = _routerPages(tester);
+      expect(afterNotify, hasLength(before.length));
+      for (var i = 0; i < before.length; i++) {
+        expect(identical(afterNotify[i], before[i]), isTrue);
+      }
+
+      await delegate.setNewRoutePath(MicroRouteConfiguration.parse('/shop/a'));
+      await tester.pumpAndSettle();
+
+      final afterTruncate = _routerPages(tester);
+      expect(delegate.stack.map((c) => c.location), ['/', '/shop/a']);
+      expect(afterTruncate.map((page) => page.name), ['/', '/shop/a']);
+      expect(identical(afterTruncate[0], before[0]), isTrue);
+      expect(identical(afterTruncate[1], before[1]), isTrue);
+      expect(built!.disposedRoutes, ['/shop/b']);
+    });
+
+    testWidgets('a fresh location reuses the common-prefix pages', (
+      tester,
+    ) async {
+      register();
+      final delegate = await pumpRouter(tester);
+      unawaited(delegate.push<void>('/shop/a'));
+      await tester.pumpAndSettle();
+      final before = _routerPages(tester);
+
+      await delegate.setNewRoutePath(MicroRouteConfiguration.parse('/shop/b'));
+      await tester.pumpAndSettle();
+
+      final after = _routerPages(tester);
+      expect(delegate.stack.map((c) => c.location), ['/', '/shop/b']);
+      expect(after.map((page) => page.name), ['/', '/shop/b']);
+      expect(identical(after[0], before[0]), isTrue);
+      expect(identical(after[1], before[1]), isFalse);
+      expect(built!.disposedRoutes, ['/shop/a']);
+    });
+
+    testWidgets(
+      'a claimed route the module does not recognize never falls through to the host',
+      (tester) async {
+        registry.registerManifest(
+          MfeManifest(
+            id: 'shop',
+            routePrefixes: const ['/shop'],
+            loadLibrary: () async {
+              loadCalls++;
+            },
+            builder: (scope) => _SilentFederation(scope),
+          ),
+        );
+        final delegate = MicroRouterDelegate(
+          registry: registry,
+          hostPageBuilder: (context, location) =>
+              location.path == '/' ? const Text('Home') : const Text('HOST'),
+        );
+        addTearDown(delegate.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerDelegate: delegate));
+        await tester.pumpAndSettle();
+
+        delegate.go('/shop/missing');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Route not found'), findsNWidgets(2));
+        expect(find.text('HOST'), findsNothing);
+        expect(loadCalls, 1);
+      },
+    );
+
     testWidgets(
       'setNewRoutePath to a location already on the stack truncates to it',
       (tester) async {
@@ -486,7 +583,10 @@ void main() {
           expect((route as PageRoute<Object?>).fullscreenDialog, fullscreen);
           expect(route.settings.name, '/x');
           if (transition == MicroTransition.none) {
-            expect((route as PageRoute<Object?>).transitionDuration, Duration.zero);
+            expect(
+              (route as PageRoute<Object?>).transitionDuration,
+              Duration.zero,
+            );
           }
         },
       );
@@ -527,58 +627,61 @@ void main() {
   });
 
   group('Restoration', () {
-    testWidgets('restartAndRestore restores the router stack and per-route MicroRestorableState', (tester) async {
-      final bus = MicroContractBus();
-      final registry = MicroFederationRegistry(bus: bus);
-      addTearDown(() async {
-        await registry.dispose();
-        bus.dispose();
-      });
-      registry.registerManifest(
-        MfeManifest(
-          id: 'shop',
-          routePrefixes: const ['/shop'],
-          loadLibrary: () async {},
-          builder: _RoutedFederation.new,
-        ),
-      );
+    testWidgets(
+      'restartAndRestore restores the router stack and per-route MicroRestorableState',
+      (tester) async {
+        final bus = MicroContractBus();
+        final registry = MicroFederationRegistry(bus: bus);
+        addTearDown(() async {
+          await registry.dispose();
+          bus.dispose();
+        });
+        registry.registerManifest(
+          MfeManifest(
+            id: 'shop',
+            routePrefixes: const ['/shop'],
+            loadLibrary: () async {},
+            builder: _RoutedFederation.new,
+          ),
+        );
 
-      await tester.pumpWidget(_RestorableRouterApp(registry));
-      final delegate = MicroNavigation.maybeDelegateOf(
-        tester.element(find.text('Home')),
-      )!;
-      unawaited(delegate.push<void>('/shop/a'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('count 0 @ micro:/shop/a:counter'));
-      await tester.pump();
-      expect(find.text('count 1 @ micro:/shop/a:counter'), findsOneWidget);
+        await tester.pumpWidget(_RestorableRouterApp(registry));
+        final delegate = MicroNavigation.maybeDelegateOf(
+          tester.element(find.text('Home')),
+        )!;
+        unawaited(delegate.push<void>('/shop/a'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('count 0 @ micro:/shop/a:counter'));
+        await tester.pump();
+        expect(find.text('count 1 @ micro:/shop/a:counter'), findsOneWidget);
 
-      unawaited(delegate.push<void>('/shop/b'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('count 0 @ micro:/shop/b:counter'),
-        findsOneWidget,
-        reason: 'restoration ids are keyed by route',
-      );
-      await tester.tap(find.text('count 0 @ micro:/shop/b:counter'));
-      await tester.pump();
-      await tester.tap(find.text('count 1 @ micro:/shop/b:counter'));
-      await tester.pump();
+        unawaited(delegate.push<void>('/shop/b'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('count 0 @ micro:/shop/b:counter'),
+          findsOneWidget,
+          reason: 'restoration ids are keyed by route',
+        );
+        await tester.tap(find.text('count 0 @ micro:/shop/b:counter'));
+        await tester.pump();
+        await tester.tap(find.text('count 1 @ micro:/shop/b:counter'));
+        await tester.pump();
 
-      await tester.restartAndRestore();
-      await tester.pumpAndSettle();
+        await tester.restartAndRestore();
+        await tester.pumpAndSettle();
 
-      final restored = MicroNavigation.maybeDelegateOf(
-        tester.element(find.byType(Navigator).first),
-      )!;
-      expect(restored, isNot(same(delegate)));
-      expect(restored.currentConfiguration.location, '/shop/b');
-      expect(find.text('count 2 @ micro:/shop/b:counter'), findsOneWidget);
+        final restored = MicroNavigation.maybeDelegateOf(
+          tester.element(find.byType(Navigator).first),
+        )!;
+        expect(restored, isNot(same(delegate)));
+        expect(restored.currentConfiguration.location, '/shop/b');
+        expect(find.text('count 2 @ micro:/shop/b:counter'), findsOneWidget);
 
-      expect(restored.pop(), isTrue);
-      await tester.pumpAndSettle();
-      expect(restored.currentConfiguration.location, '/');
-      expect(find.text('Home'), findsOneWidget);
-    });
+        expect(restored.pop(), isTrue);
+        await tester.pumpAndSettle();
+        expect(restored.currentConfiguration.location, '/');
+        expect(find.text('Home'), findsOneWidget);
+      },
+    );
   });
 }

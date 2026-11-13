@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
 
 import 'micro_federation_registry.dart';
+import 'micro_graph_adapter.dart';
 
 /// A URL-addressable location in the federated app: path plus query string,
 /// independent of scheme/host so web URLs and mobile `RouteInformation`
@@ -78,10 +80,19 @@ typedef MicroStackBuilder =
 typedef MicroHostPageBuilder =
     Widget? Function(BuildContext context, MicroRouteConfiguration location);
 
-/// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry]:
-/// MFE locations go through [MicroFederationRegistry.buildPage] (contract
-/// checks, guards, deferred loading, `MicroBoundary`-wrapped routes), all
-/// other locations through [hostPageBuilder].
+/// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry].
+/// Each location is resolved with [matchManifests] (registration-order prefix
+/// specs). A [MatchedChain] goes through [MicroFederationRegistry.buildPage]
+/// — contract checks, guards, deferred loading, `MicroBoundary`-wrapped
+/// routes. [NoMatch] goes through [hostPageBuilder], then the registry's
+/// not-found page. A claimed route that the loaded module does not recognize
+/// stays on [MicroFederationRegistry.buildNotFound] and never falls through
+/// to a host page.
+///
+/// Pages are reconciled by location: [notifyListeners] reuses the cached
+/// [Page], browser back truncates to a location already on the stack, and a
+/// fresh location keeps the common prefix of entries. `Page.name` is the
+/// full location, which restoration uses as its id.
 ///
 /// Use [push] / [go] / [pop] (or [MicroNavigation]) to navigate so the
 /// browser URL tracks the top page. Plain `Navigator.pushNamed` keeps working
@@ -171,8 +182,9 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
 
   @override
   Future<void> setNewRoutePath(MicroRouteConfiguration configuration) {
-    // Browser back/forward to a location already on the stack truncates to it
-    // so its MFE state survives; anything else is a fresh deep link.
+    // Browser back/forward to a location already on the stack truncates to
+    // it, so the pages below keep their identity and MFE state. Anything
+    // else is a fresh deep link that reuses the common location prefix.
     final index = _entries.lastIndexWhere((e) => e.location == configuration);
     if (index != -1) {
       for (final entry in _entries.sublist(index + 1).reversed) {
@@ -189,15 +201,26 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   void _replaceStack(MicroRouteConfiguration target) {
     final targets = (_stackBuilder ?? defaultStackFor)(target);
     assert(targets.isNotEmpty, 'stackBuilder returned an empty stack');
-    for (final entry in _entries.reversed) {
+    _reconcile(targets.isEmpty ? <MicroRouteConfiguration>[target] : targets);
+  }
+
+  /// Drops the suffix that diverges from [incoming] and appends the rest.
+  /// Entries in the shared location prefix — and the [Page]s cached on
+  /// them — are left in place.
+  void _reconcile(List<MicroRouteConfiguration> incoming) {
+    var shared = 0;
+    while (shared < _entries.length &&
+        shared < incoming.length &&
+        _entries[shared].location == incoming[shared]) {
+      shared++;
+    }
+    for (final entry in _entries.sublist(shared).reversed) {
       _complete(entry, null);
     }
-    _entries
-      ..clear()
-      ..addAll([
-        for (final location in targets.isEmpty ? [target] : targets)
-          _StackEntry(location, _nextEntryId++),
-      ]);
+    _entries.removeRange(shared, _entries.length);
+    for (final location in incoming.skip(shared)) {
+      _entries.add(_StackEntry(location, _nextEntryId++));
+    }
     notifyListeners();
   }
 
@@ -224,21 +247,59 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     final settings = RouteSettings(name: location);
     final key = ValueKey<String>('micro-page-${entry.id}');
     final restorationId = 'micro-page-$location';
-    return registry.buildPage(
+    final matched = matchManifests(registry.manifests, entry.location.uri);
+    switch (matched.result) {
+      case MatchedChain():
+        return registry.buildPage(
+              settings,
+              key: key,
+              restorationId: restorationId,
+              owner: matched.manifest,
+            ) ??
+            _fallbackPage(entry, settings, key, restorationId, claimed: true);
+      case RedirectTo():
+        // Synthesized prefix specs never redirect. Don't hand the location
+        // to a host page.
+        return _fallbackPage(
+          entry,
           settings,
-          key: key,
-          restorationId: restorationId,
-        ) ??
-        MaterialPage<Object?>(
-          key: key,
-          name: location,
-          restorationId: restorationId,
-          child: Builder(
-            builder: (context) =>
-                hostPageBuilder?.call(context, entry.location) ??
-                registry.buildNotFound(context, settings),
-          ),
+          key,
+          restorationId,
+          claimed: true,
         );
+      case NoMatch():
+        return _fallbackPage(
+          entry,
+          settings,
+          key,
+          restorationId,
+          claimed: false,
+        );
+    }
+  }
+
+  Page<Object?> _fallbackPage(
+    _StackEntry entry,
+    RouteSettings settings,
+    LocalKey key,
+    String restorationId, {
+    required bool claimed,
+  }) {
+    final location = entry.location.location;
+    return MaterialPage<Object?>(
+      key: key,
+      name: location,
+      restorationId: restorationId,
+      child: Builder(
+        builder: (context) {
+          if (!claimed) {
+            final host = hostPageBuilder?.call(context, entry.location);
+            if (host != null) return host;
+          }
+          return registry.buildNotFound(context, settings);
+        },
+      ),
+    );
   }
 
   void _remove(_StackEntry entry, Object? result) {
