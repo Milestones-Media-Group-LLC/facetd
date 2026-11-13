@@ -59,9 +59,8 @@ void main() {
       final product = catalogDescriptor.nodes.singleWhere((node) => node.id == 'productPage');
       expect(product, isA<PageNodeSpec>());
       final page = product as PageNodeSpec;
-      expect(page.parent, isNull);
+      expect(page.parent, 'catalogPage');
       expect(page.segments, [
-        const LiteralSegment('catalog'),
         const LiteralSegment('product'),
         const ParamSegment('productId'),
       ]);

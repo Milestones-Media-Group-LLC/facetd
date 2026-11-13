@@ -1,11 +1,15 @@
 import 'dart:typed_data';
 
 import 'package:catalog_contract/catalog_contract.dart';
+import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart' show CheckoutModule;
+import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:host_shell/app.host.g.dart' hide warmUpFederatedLibraries;
 import 'package:host_shell/main.dart';
+import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_concurrency/mfe_concurrency.dart';
 import 'package:mfe_core/mfe_core.dart';
 
@@ -266,7 +270,9 @@ void main() {
       expect(registry.isLoaded('fake_incompatible'), isFalse);
       expect(find.text('Incompatible MicroFrontend'), findsWidgets);
       expect(
-        find.textContaining('requires "checkout" ^2.0.0, but 1.0.0 is provided.'),
+        find.textContaining(
+          'requires "checkout" ^2.0.0, but $checkoutContractVersion is provided.',
+        ),
         findsOneWidget,
       );
     });
@@ -350,10 +356,15 @@ void main() {
     });
   });
 
-  test('hostStackFor puts the dashboard and catalog under product links', () {
-    List<String> stack(String location) => hostStackFor(
-      MicroRouteConfiguration.parse(location),
-    ).map((c) => c.location).toList();
+  test('composition stackFor puts the dashboard and catalog under product links', () {
+    final bus = MicroContractBus();
+    final registry = buildHostRegistry(bus);
+    addTearDown(() async {
+      await registry.dispose();
+      bus.dispose();
+    });
+    List<String> stack(String location) =>
+        registry.composition!.stackFor(Uri.parse(location));
 
     expect(stack('/'), ['/']);
     expect(stack('/catalog'), ['/', '/catalog']);
@@ -363,6 +374,73 @@ void main() {
       '/catalog/product/p-2?ref=mail',
     ]);
     expect(stack('/checkout/c-1'), ['/', '/checkout/c-1']);
+  });
+
+  test('a hand-composed MicroApp matches the generated stack', () {
+    final generatedBus = MicroContractBus();
+    final handBus = MicroContractBus();
+    final generated = $ShowcaseAppMicroApp(
+      bus: generatedBus,
+      homeBuilder: (context, params) => const SizedBox.shrink(),
+    );
+    final hand = MicroApp(
+      bus: handBus,
+      host: const MfeGraphDescriptor(
+        mfeId: 'host',
+        moduleUri: 'package:host_shell/app.dart',
+        nodes: [
+          PageNodeSpec(id: 'home', segments: []),
+          MountNodeSpec(
+            id: 'mount_catalog',
+            parent: 'home',
+            addressId: CatalogPageAddress.nodeId,
+          ),
+          MountNodeSpec(
+            id: 'mount_checkout',
+            parent: 'home',
+            addressId: CheckoutCartAddress.nodeId,
+          ),
+        ],
+      ),
+      modules: [catalogDescriptor, checkoutDescriptor],
+      addressBindings: {
+        CatalogPageAddress.nodeId: catalogDescriptor.mfeId,
+        CheckoutCartAddress.nodeId: checkoutDescriptor.mfeId,
+      },
+      canonicalMounts: {const NodeKey('', 'mount_checkout')},
+      hostBuilders: {
+        'home': (context, params) => const SizedBox.shrink(),
+      },
+      loaders: {
+        'catalog': () async {},
+        'checkout': () async {},
+      },
+      moduleBuilders: {
+        'catalog': (scope) => throw UnimplementedError(),
+        'checkout': (scope) => throw UnimplementedError(),
+      },
+    );
+    addTearDown(() async {
+      await generated.registry.dispose();
+      await hand.registry.dispose();
+      generatedBus.dispose();
+      handBus.dispose();
+    });
+
+    const urls = <String>[
+      '/',
+      '/catalog',
+      '/catalog/product/p-watch',
+      '/catalog/product/p-2?ref=mail',
+      '/checkout/c-1',
+    ];
+    for (final url in urls) {
+      expect(
+        hand.stackFor(Uri.parse(url)),
+        generated.app.stackFor(Uri.parse(url)),
+        reason: url,
+      );
+    }
   });
 
   group('Router deep links', () {

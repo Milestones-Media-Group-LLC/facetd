@@ -7,6 +7,28 @@ import 'package:pub_semver/pub_semver.dart';
 import 'micro_contract_bus.dart';
 import 'micro_scope.dart';
 
+/// Navigation graph installed on [MicroFederationRegistry.composition].
+///
+/// When non-null, the router builds deep-link stacks with [stackFor] and
+/// ignores `stackBuilder`. [evaluate] reads capability grants at resolution
+/// time only.
+abstract interface class MicroComposition {
+  List<MfeGraphDescriptor> get descriptors;
+
+  Map<String, String> get addressBindings;
+
+  Map<String, MicroRouteBuilder> get hostBuilders;
+
+  /// Locations bottom-first. The leaf keeps the resolved URI's query.
+  List<String> stackFor(Uri location);
+
+  /// Static ACL for [chain]. Missing caps deny the page before load.
+  AclDecision evaluate(MatchedChain chain);
+
+  /// Owning MFE id, or `null` when [node] is a host node.
+  String? mfeIdOf(NodeKey node);
+}
+
 /// Signature for the deferred-library loader of an MFE bundle, typically
 /// `checkout_mfe.loadLibrary`.
 typedef MfeLibraryLoader = Future<void> Function();
@@ -183,6 +205,13 @@ class MicroFederationRegistry {
   /// Every manifest's `requires` must be satisfied by these before its MFE
   /// is loaded.
   final Map<String, String> providedContracts;
+
+  /// Composed graph, when the host was built with `MicroApp`.
+  ///
+  /// Null keeps the manifest prefix adapter (`matchManifests`) so existing
+  /// registry tests stay on that path. The router ignores `stackBuilder`
+  /// while this is set.
+  MicroComposition? composition;
 
   final Map<String, MfeManifest> _manifests = <String, MfeManifest>{};
   final Map<String, MicroAppModule> _modules = <String, MicroAppModule>{};

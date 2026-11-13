@@ -119,7 +119,11 @@ class CatalogModule {
   @MicroRoute('/catalog', transition: MicroTransition.fade)
   static Widget catalogPage(BuildContext context) => const _CatalogListPage();
 
-  @MicroRoute('/catalog/product/:productId', transition: MicroTransition.modal)
+  @MicroRoute(
+    '/catalog/product/:productId',
+    parent: 'catalogPage',
+    transition: MicroTransition.modal,
+  )
   static Widget productPage(
     BuildContext context,
     @PathParam('productId') String productId,

@@ -1,7 +1,10 @@
 {
   "name": "checkout",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sealedRoots": {
+    "CheckoutAddress": [
+      "CheckoutCartAddress"
+    ],
     "CheckoutIntent": [
       "OneClickBuyIntent",
       "StartCheckoutIntent"
@@ -12,6 +15,9 @@
   },
   "leaves": {
     "CartModifiedResult": [
+      "{required String cartId}"
+    ],
+    "CheckoutCartAddress": [
       "{required String cartId}"
     ],
     "OneClickBuyIntent": [
@@ -25,6 +31,7 @@
     ]
   },
   "routes": {
+    "CheckoutCartAddress.nodeId": "checkout.cart",
     "CheckoutRoutes.prefix": "/checkout"
   }
 }

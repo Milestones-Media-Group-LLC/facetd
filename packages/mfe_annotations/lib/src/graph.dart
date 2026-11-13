@@ -315,3 +315,36 @@ final class GraphValidation {
   bool get isClean => errors.isEmpty;
   bool get hasWarnings => warnings.isNotEmpty;
 }
+
+// ---------------------------------------------------------------------------
+// ACL (capability grant model; monotonic restriction)
+// ---------------------------------------------------------------------------
+
+/// Capabilities granted to a scope or collected at the composition root.
+///
+/// Grants are read at resolution time only (navigation, deep link, restore).
+/// Mutating [caps] does not re-evaluate the current stack; reactive
+/// re-evaluation is M18.
+final class CapabilityGrants {
+  final Set<String> caps;
+  const CapabilityGrants(this.caps);
+}
+
+/// Result of a static capability check. Decided before any chunk is loaded.
+sealed class AclDecision {
+  const AclDecision();
+}
+
+/// Every capability required by the matched chain was granted.
+final class Granted extends AclDecision {
+  const Granted();
+}
+
+/// [missing] capabilities were required and not granted.
+final class Denied extends AclDecision {
+  final Set<String> missing;
+  const Denied(this.missing);
+
+  @override
+  String toString() => 'Denied($missing)';
+}

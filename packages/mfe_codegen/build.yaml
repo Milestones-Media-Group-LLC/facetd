@@ -7,6 +7,8 @@ targets:
         enabled: true
       mfe_codegen|mfe_descriptor_builder:
         enabled: true
+      mfe_codegen|mfe_host_builder:
+        enabled: true
 
 builders:
   mfe_module_builder:
@@ -27,5 +29,12 @@ builders:
     import: "package:mfe_codegen/mfe_codegen.dart"
     builder_factories: ["mfeDescriptorBuilder"]
     build_extensions: {".dart": [".descriptor.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+
+  mfe_host_builder:
+    import: "package:mfe_codegen/mfe_codegen.dart"
+    builder_factories: ["mfeHostBuilder"]
+    build_extensions: {".dart": [".host.g.dart"]}
     auto_apply: dependents
     build_to: source

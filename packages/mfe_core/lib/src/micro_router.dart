@@ -82,12 +82,15 @@ typedef MicroHostPageBuilder =
 
 /// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry].
 /// Each location is resolved with [matchManifests] (registration-order prefix
-/// specs). A [MatchedChain] goes through [MicroFederationRegistry.buildPage]
-/// — contract checks, guards, deferred loading, `MicroBoundary`-wrapped
-/// routes. [NoMatch] goes through [hostPageBuilder], then the registry's
-/// not-found page. A claimed route that the loaded module does not recognize
-/// stays on [MicroFederationRegistry.buildNotFound] and never falls through
-/// to a host page.
+/// specs), unless [MicroFederationRegistry.composition] is set — then the
+/// composed graph is matched and `stackBuilder` is ignored. A [MatchedChain]
+/// goes through [MicroFederationRegistry.buildPage] — contract checks, guards,
+/// deferred loading, `MicroBoundary`-wrapped routes. A denied capability
+/// renders [CapabilityDeniedPage] without loading. [NoMatch] goes through
+/// [hostPageBuilder], then the registry's not-found page. A claimed route that
+/// the loaded module does not recognize stays on
+/// [MicroFederationRegistry.buildNotFound] and never falls through to a host
+/// page.
 ///
 /// Pages are reconciled by location: [notifyListeners] reuses the cached
 /// [Page], browser back truncates to a location already on the stack, and a
@@ -199,7 +202,13 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   }
 
   void _replaceStack(MicroRouteConfiguration target) {
-    final targets = (_stackBuilder ?? defaultStackFor)(target);
+    final composition = registry.composition;
+    final targets = composition != null
+        ? <MicroRouteConfiguration>[
+            for (final location in composition.stackFor(target.uri))
+              MicroRouteConfiguration.parse(location),
+          ]
+        : (_stackBuilder ?? defaultStackFor)(target);
     assert(targets.isNotEmpty, 'stackBuilder returned an empty stack');
     _reconcile(targets.isEmpty ? <MicroRouteConfiguration>[target] : targets);
   }
@@ -243,6 +252,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   }
 
   Page<Object?> _buildPage(_StackEntry entry) {
+    if (registry.composition != null) return _buildComposedPage(entry);
     final location = entry.location.location;
     final settings = RouteSettings(name: location);
     final key = ValueKey<String>('micro-page-${entry.id}');
@@ -260,6 +270,91 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       case RedirectTo():
         // Synthesized prefix specs never redirect. Don't hand the location
         // to a host page.
+        return _fallbackPage(
+          entry,
+          settings,
+          key,
+          restorationId,
+          claimed: true,
+        );
+      case NoMatch():
+        return _fallbackPage(
+          entry,
+          settings,
+          key,
+          restorationId,
+          claimed: false,
+        );
+    }
+  }
+
+  /// Composition path. Host pages prefer [hostPageBuilder], then the
+  /// generated host builder. An MFE page that fails [MicroComposition.evaluate]
+  /// is a rejection page and is not loaded. Otherwise the existing
+  /// [MicroFederationRegistry.buildPage] keeps the synchronous guard fast path.
+  Page<Object?> _buildComposedPage(_StackEntry entry) {
+    final composition = registry.composition!;
+    final location = entry.location.location;
+    final settings = RouteSettings(name: location);
+    final key = ValueKey<String>('micro-page-${entry.id}');
+    final restorationId = 'micro-page-$location';
+    final matched = match(
+      composition.descriptors,
+      entry.location.uri,
+      addressBindings: composition.addressBindings,
+    );
+    switch (matched) {
+      case MatchedChain():
+        if (matched.frames.isEmpty) {
+          return _fallbackPage(
+            entry,
+            settings,
+            key,
+            restorationId,
+            claimed: false,
+          );
+        }
+        final leaf = matched.frames.last;
+        final ownerId = composition.mfeIdOf(leaf);
+        if (ownerId == null) {
+          return MaterialPage<Object?>(
+            key: key,
+            name: location,
+            restorationId: restorationId,
+            child: Builder(
+              builder: (context) {
+                final host = hostPageBuilder?.call(context, entry.location);
+                if (host != null) return host;
+                final builder = composition.hostBuilders[leaf.nodeId];
+                if (builder != null) return builder(context, matched.params);
+                return registry.buildNotFound(context, settings);
+              },
+            ),
+          );
+        }
+        final decision = composition.evaluate(matched);
+        if (decision is Denied) {
+          return MaterialPage<Object?>(
+            key: key,
+            name: location,
+            restorationId: restorationId,
+            child: CapabilityDeniedPage(missing: decision.missing),
+          );
+        }
+        return registry.buildPage(
+              settings,
+              key: key,
+              restorationId: restorationId,
+              owner: registry.manifestById(ownerId),
+            ) ??
+            _fallbackPage(
+              entry,
+              settings,
+              key,
+              restorationId,
+              claimed: true,
+            );
+      case RedirectTo():
         return _fallbackPage(
           entry,
           settings,
@@ -444,5 +539,23 @@ final class MicroNavigation {
     return _navigator!
         .pushNamed<Object?>(location)
         .then((value) => value as T?);
+  }
+}
+
+/// Rejection page for a static capability denial.
+///
+/// Shown instead of loading the MFE, so `isLoaded` stays false and no chunk
+/// is fetched. [missing] is sorted for a stable label.
+class CapabilityDeniedPage extends StatelessWidget {
+  final Set<String> missing;
+
+  const CapabilityDeniedPage({super.key, required this.missing});
+
+  @override
+  Widget build(BuildContext context) {
+    final names = missing.toList()..sort();
+    return Scaffold(
+      body: Center(child: Text('Access denied: ${names.join(', ')}')),
+    );
   }
 }
