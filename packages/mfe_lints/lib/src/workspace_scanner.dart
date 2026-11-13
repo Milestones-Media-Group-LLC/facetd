@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'contract_surface.dart';
+import 'graph_descriptor_surface.dart';
 import 'lint_rules.dart';
 
 /// Lint results for a single file that contains at least one violation.
@@ -171,6 +172,10 @@ class MfeWorkspaceScanner {
   /// Scans every `*.dart` file under `root/<roots>` recursively (skipping
   /// [skippedDirectoryNames]) and runs [MfeLinter.analyzeSource] with the
   /// root-relative forward-slash path as `filePath`.
+  ///
+  /// `*.descriptor.g.dart` is opted in (other generated Dart is still scanned
+  /// by the per-file rules). After the file walk, INV-07 checks mount
+  /// addresses against contract `nodeId`s and reports duplicate address ids.
   static MfeLintReport scan(
     Directory root, {
     List<String> roots = defaultRoots,
@@ -179,29 +184,43 @@ class MfeWorkspaceScanner {
     final absoluteRoot = root.absolute;
     final rootPrefix = _withTrailingSeparator(absoluteRoot.path);
 
-    var filesScanned = 0;
-    final results = <MfeLintFileResult>[];
-
+    final sources = <_SourceFile>[];
     for (final rootName in roots) {
       final dir = Directory(
         '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
       );
       if (!dir.existsSync()) continue;
-
       for (final file in _dartFiles(dir)) {
-        filesScanned++;
-        final relativePath = _relativePath(file.path, rootPrefix);
-        final violations = MfeLinter.analyzeSource(
-          filePath: relativePath,
-          sourceCode: file.readAsStringSync(),
+        sources.add(
+          _SourceFile(
+            relativePath: _relativePath(file.path, rootPrefix),
+            source: file.readAsStringSync(),
+          ),
         );
-        if (violations.isNotEmpty) {
-          results.add(
-            MfeLintFileResult(path: relativePath, violations: violations),
-          );
-        }
       }
     }
+
+    final deferredMfePackages = <String>{
+      for (final file in sources)
+        if (GraphDescriptorSurface.isDescriptorPath(file.relativePath))
+          ?_featurePackage(file.relativePath),
+    };
+
+    final results = <MfeLintFileResult>[];
+    for (final file in sources) {
+      final violations = MfeLinter.analyzeSource(
+        filePath: file.relativePath,
+        sourceCode: file.source,
+        deferredMfePackages: deferredMfePackages,
+      );
+      if (violations.isNotEmpty) {
+        results.add(
+          MfeLintFileResult(path: file.relativePath, violations: violations),
+        );
+      }
+    }
+
+    _merge(results, _graphWorkspaceViolations(sources));
 
     if (roots.contains('contracts')) {
       final contractsDir = Directory(
@@ -232,10 +251,144 @@ class MfeWorkspaceScanner {
 
     return MfeLintReport(
       rootPath: absoluteRoot.path,
-      filesScanned: filesScanned,
+      filesScanned: sources.length,
       files: results,
       elapsed: stopwatch.elapsed,
     );
+  }
+
+  /// INV-07 across files: duplicate contract `nodeId`s (sibling addresses)
+  /// and mount `addressId`s that no contract declares (DanglingAddress).
+  static List<MfeLintFileResult> _graphWorkspaceViolations(
+    List<_SourceFile> sources,
+  ) {
+    final byPackage = <String, List<_SourceFile>>{};
+    for (final file in sources) {
+      final package = _contractPackage(file.relativePath);
+      if (package == null) continue;
+      byPackage.putIfAbsent(package, () => []).add(file);
+    }
+
+    final nodeIds = <String>{};
+    final seenPackage = <String, String>{};
+    final results = <MfeLintFileResult>[];
+    for (final entry in byPackage.entries) {
+      final files = entry.value
+        ..sort((a, b) => a.relativePath.compareTo(b.relativePath));
+      final surface = ContractSurface.fromSources(
+        files.map((file) => file.source),
+      );
+      final owners = <String, List<String>>{};
+      for (final route in surface.routes.entries) {
+        if (!route.key.endsWith('.nodeId')) continue;
+        nodeIds.add(route.value);
+        owners.putIfAbsent(route.value, () => []).add(route.key);
+        final previous = seenPackage[route.value];
+        if (previous != null && previous != entry.key) {
+          owners[route.value]!.add('$previous (other contract)');
+        } else {
+          seenPackage[route.value] = entry.key;
+        }
+      }
+      final clashes = <MfeLintViolation>[];
+      for (final owner in owners.entries) {
+        if (owner.value.length < 2) continue;
+        clashes.add(
+          MfeLintViolation(
+            ruleId: 'INV-07',
+            message:
+                'IdClash: address nodeId "${owner.key}" is declared by '
+                '${owner.value.join(' and ')}.',
+            offset: 0,
+            line: 1,
+          ),
+        );
+      }
+      if (clashes.isNotEmpty) {
+        results.add(
+          MfeLintFileResult(
+            path: files.first.relativePath,
+            violations: clashes,
+          ),
+        );
+      }
+    }
+
+    for (final file in sources) {
+      if (!GraphDescriptorSurface.isDescriptorPath(file.relativePath)) continue;
+      final surface = GraphDescriptorSurface.fromSources([file.source]);
+      final dangling = <MfeLintViolation>[];
+      for (final node in surface.nodes) {
+        if (node.kind != 'mount') continue;
+        final addressId = node.addressId;
+        if (addressId != null && nodeIds.contains(addressId)) continue;
+        dangling.add(
+          MfeLintViolation(
+            ruleId: 'INV-07',
+            message: addressId == null
+                ? 'DanglingAddress: mount "${node.id}" has no addressId.'
+                : 'DanglingAddress: mount "${node.id}" references "$addressId", '
+                      'which is not a contract nodeId.',
+            offset: 0,
+            line: addressId == null
+                ? 1
+                : _lineOf(file.source, "addressId: '$addressId'"),
+          ),
+        );
+      }
+      if (dangling.isNotEmpty) {
+        results.add(
+          MfeLintFileResult(path: file.relativePath, violations: dangling),
+        );
+      }
+    }
+    return results;
+  }
+
+  static void _merge(
+    List<MfeLintFileResult> results,
+    List<MfeLintFileResult> extra,
+  ) {
+    for (final addition in extra) {
+      final existing = results.where((file) => file.path == addition.path);
+      if (existing.isEmpty) {
+        results.add(addition);
+        continue;
+      }
+      final file = existing.first;
+      final index = results.indexOf(file);
+      final violations = [...file.violations, ...addition.violations]
+        ..sort((a, b) => a.offset.compareTo(b.offset));
+      results[index] = MfeLintFileResult(
+        path: file.path,
+        violations: violations,
+      );
+    }
+  }
+
+  static String? _featurePackage(String relativePath) {
+    final segments = relativePath.split('/');
+    final index = segments.indexOf('features');
+    if (index == -1 || index + 1 >= segments.length) return null;
+    final name = segments[index + 1];
+    return name.endsWith('_mfe') ? name : null;
+  }
+
+  static String? _contractPackage(String relativePath) {
+    final segments = relativePath.split('/');
+    final index = segments.indexOf('contracts');
+    if (index == -1 || index + 1 >= segments.length) return null;
+    return segments[index + 1];
+  }
+
+  static int _lineOf(String source, String needle) {
+    final index = source.indexOf(needle);
+    if (index < 0) return 1;
+    var line = 1;
+    for (var i = 0; i < index; i++) {
+      if (source.codeUnitAt(i) == 10) line++;
+    }
+    return line;
   }
 
   /// INV-06 for one `contracts/*` package: diffs its current surface against
@@ -331,4 +484,11 @@ class MfeWorkspaceScanner {
         : absolutePath;
     return relative.replaceAll('\\', '/');
   }
+}
+
+class _SourceFile {
+  final String relativePath;
+  final String source;
+
+  const _SourceFile({required this.relativePath, required this.source});
 }

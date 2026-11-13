@@ -420,11 +420,13 @@ class MicroFederationRegistry {
     if (syncDecision is _GuardAllowed) {
       final module = _modules[manifest.id];
       if (module != null) {
+        // ignore: deprecated_member_use_from_same_package
         final route = module.onGenerateRoute(settings);
         if (route != null) return route;
         return MaterialPageRoute<dynamic>(
           settings: settings,
           builder: (context) =>
+              // ignore: deprecated_member_use_from_same_package
               module.handleRoute(name, context) ??
               buildNotFound(context, settings),
         );
@@ -496,6 +498,7 @@ class MicroFederationRegistry {
       if (modulePage != null) return modulePage;
       return page(
         (context) =>
+            // ignore: deprecated_member_use_from_same_package
             module.handleRoute(name, context) ??
             buildNotFound(context, settings),
       );
@@ -676,6 +679,7 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
             widget.settings,
           ),
           _DeferredReady(:final module) =>
+            // ignore: deprecated_member_use_from_same_package
             module.handleRoute(widget.settings.name!, context) ??
                 widget.registry.buildNotFound(context, widget.settings),
         };

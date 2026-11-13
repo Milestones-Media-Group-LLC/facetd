@@ -3,6 +3,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/source/line_info.dart';
 
+import 'graph_descriptor_surface.dart';
+
 /// Represents an architectural lint violation.
 class MfeLintViolation {
   final String ruleId;
@@ -39,8 +41,10 @@ class MfeLintViolation {
 /// * **INV-02** — `contracts/*` and `mfe_annotations` are pure Dart: they
 ///   must not import `package:flutter` or `dart:ui`.
 /// * **INV-03** — contract classes implementing `MicroIntent` / `MicroResult`
-///   must be `sealed` or `final`, and subclasses of a `sealed` contract class
-///   must be `final` or `sealed`, so bus switches stay exhaustive.
+///   / `MicroNodeAddress` must be `sealed` or `final`, and subclasses of a
+///   `sealed` contract class must be `final` or `sealed`, so switches stay
+///   exhaustive. A `final` address leaf must be a `const` class with
+///   `static const String nodeId`.
 /// * **INV-04** — feature MFEs never use raw `Color(...)` / `Colors.*`;
 ///   visuals are resolved through `MfeDesignTokens`.
 /// * **INV-05** — every route builder (`handleRoute` / `onGenerateRoute`) in a
@@ -48,7 +52,13 @@ class MfeLintViolation {
 /// * **INV-06** — a `contracts/*` package whose public surface diverges from
 ///   its committed `contract.lock.json` must bump its `@MicroContract`
 ///   version: major for breaking changes, minor for additive ones (warning).
-///   Checked per package by [MfeWorkspaceScanner], not per file.
+///   Address `nodeId` constants and typed constructor params are part of
+///   that surface. Checked per package by [MfeWorkspaceScanner], not per file.
+/// * **INV-07** — `*.descriptor.g.dart` is scanner-literal, imports only
+///   `mfe_annotations` and `*_contract`, and has unique node ids. A mount
+///   `addressId` must be a contract `nodeId` (DanglingAddress; workspace
+///   scan). Outside its own package, a UI MFE (one that ships a descriptor)
+///   is imported `deferred as`, except `*.descriptor.g.dart`.
 class MfeLinter {
   /// Rule identifiers enforced by this linter, in canonical order.
   static const List<String> ruleIds = <String>[
@@ -58,15 +68,22 @@ class MfeLinter {
     'INV-04',
     'INV-05',
     'INV-06',
+    'INV-07',
   ];
 
   /// Analyzes a Dart source file and returns any architectural violations found.
   ///
   /// [filePath] should be the workspace-root-relative path using forward
   /// slashes (e.g. `features/checkout_mfe/lib/checkout_module.dart`).
+  ///
+  /// [deferredMfePackages] names `*_mfe` packages that ship a
+  /// `*.descriptor.g.dart`. The workspace scanner fills this in. An import of
+  /// one of those packages must be `deferred` unless it is the descriptor
+  /// library, a same-package import, or a test/sandbox file.
   static List<MfeLintViolation> analyzeSource({
     required String filePath,
     required String sourceCode,
+    Set<String> deferredMfePackages = const {},
   }) {
     final violations = <MfeLintViolation>[];
     final parseResult = parseString(
@@ -75,19 +92,80 @@ class MfeLinter {
     );
     final unit = parseResult.unit;
     final lineInfo = parseResult.lineInfo;
+    final normalized = _normalizePath(filePath);
 
     final visitor = _MfeAstVisitor(
-      filePath: _normalizePath(filePath),
+      filePath: normalized,
       lineInfo: lineInfo,
       violations: violations,
+      deferredMfePackages: deferredMfePackages,
     );
     unit.accept(visitor);
+
+    if (GraphDescriptorSurface.isDescriptorPath(normalized)) {
+      violations.addAll(_descriptorShapeViolations(sourceCode));
+    }
 
     violations.sort((a, b) => a.offset.compareTo(b.offset));
     return violations;
   }
 
   static String _normalizePath(String path) => path.replaceAll('\\', '/');
+}
+
+/// `true` when [uri] may appear in a `*.descriptor.g.dart` library.
+///
+/// Allowed: `package:mfe_annotations/...` and `package:<name>_contract/...`.
+bool descriptorImportAllowed(String uri) {
+  if (uri.startsWith('package:mfe_annotations/')) return true;
+  if (!uri.startsWith('package:')) return false;
+  return _packageNameOf(uri).endsWith('_contract');
+}
+
+/// Problems the import visitor already reports, so the shape pass skips them.
+const _importProblemPrefixes = <String>[
+  'Deferred imports',
+  'Import combinators',
+  'Import URI',
+];
+
+List<MfeLintViolation> _descriptorShapeViolations(String sourceCode) {
+  final surface = GraphDescriptorSurface.fromSources([sourceCode]);
+  final violations = <MfeLintViolation>[
+    for (final problem in surface.problems)
+      if (!_importProblemPrefixes.any(problem.startsWith))
+        MfeLintViolation(
+          ruleId: 'INV-07',
+          message: 'Non-literal descriptor: $problem',
+          offset: 0,
+          line: 1,
+        ),
+  ];
+
+  final seen = <String>{};
+  for (final node in surface.nodes) {
+    final id = node.id;
+    if (id == null || seen.add(id)) continue;
+    violations.add(
+      MfeLintViolation(
+        ruleId: 'INV-07',
+        message: 'IdClash: node "$id" is declared more than once.',
+        offset: 0,
+        line: _lineOf(sourceCode, "id: '$id'"),
+      ),
+    );
+  }
+  return violations;
+}
+
+int _lineOf(String source, String needle) {
+  final index = source.indexOf(needle);
+  if (index < 0) return 1;
+  var line = 1;
+  for (var i = 0; i < index; i++) {
+    if (source.codeUnitAt(i) == 10) line++;
+  }
+  return line;
 }
 
 /// Describes where a file sits in the workspace layout.
@@ -111,6 +189,15 @@ class _FileContext {
 
   late final bool isTokensFile = filePath.contains('.tokens.');
 
+  late final bool isDescriptorFile = GraphDescriptorSurface.isDescriptorPath(
+    filePath,
+  );
+
+  /// Tests and sandboxes load an MFE on purpose. The shipping graph does not.
+  late final bool allowsEagerMfeImport =
+      filePath.split('/').contains('test') ||
+      filePath.endsWith('.sandbox.g.dart');
+
   int _segmentIndex(String segment) {
     final segments = filePath.split('/');
     return segments.indexOf(segment);
@@ -128,16 +215,21 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
   final String filePath;
   final LineInfo lineInfo;
   final List<MfeLintViolation> violations;
+  final Set<String> deferredMfePackages;
   final _FileContext _context;
 
   _MfeAstVisitor({
     required this.filePath,
     required this.lineInfo,
     required this.violations,
+    required this.deferredMfePackages,
   }) : _context = _FileContext(filePath);
 
   /// Sealed class names declared in the current compilation unit (INV-03 b).
   final Set<String> _sealedClassNames = <String>{};
+
+  /// Sealed classes that are a `MicroNodeAddress` root, or extend one.
+  final Set<String> _addressRoots = <String>{};
 
   void _report(String ruleId, String message, AstNode node) {
     violations.add(
@@ -159,8 +251,34 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
           _sealedClassNames.add(declaration.name.lexeme);
         }
       }
+      _addressRoots.addAll(_addressRootsIn(node));
     }
     super.visitCompilationUnit(node);
+  }
+
+  Set<String> _addressRootsIn(CompilationUnit node) {
+    final classes = node.declarations.whereType<ClassDeclaration>().toList();
+    final roots = <String>{};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final declaration in classes) {
+        if (declaration.sealedKeyword == null) continue;
+        final name = declaration.name.lexeme;
+        if (roots.contains(name)) continue;
+        final implementsAddress =
+            declaration.implementsClause?.interfaces.any(
+              (type) => type.name.lexeme == 'MicroNodeAddress',
+            ) ??
+            false;
+        final parent = declaration.extendsClause?.superclass.name.lexeme;
+        if (implementsAddress || (parent != null && roots.contains(parent))) {
+          roots.add(name);
+          changed = true;
+        }
+      }
+    }
+    return roots;
   }
 
   @override
@@ -188,6 +306,40 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
         _report(
           'INV-02',
           'Pure Dart contract violated: contracts must not import "$uri".',
+          node,
+        );
+      }
+    }
+
+    if (_context.isDescriptorFile) {
+      if (node.deferredKeyword != null || node.combinators.isNotEmpty) {
+        _report(
+          'INV-07',
+          'Descriptor import whitelist: "$uri" must be a plain import of '
+              'mfe_annotations or a *_contract library.',
+          node,
+        );
+      } else if (uri.isEmpty || !descriptorImportAllowed(uri)) {
+        _report(
+          'INV-07',
+          'Descriptor import whitelist: "$uri" is not package:mfe_annotations '
+              'or a *_contract library.',
+          node,
+        );
+      }
+    } else if (uri.startsWith('package:')) {
+      final importedPackage = _packageNameOf(uri);
+      final eagerChunk =
+          deferredMfePackages.contains(importedPackage) &&
+          !uri.endsWith('.descriptor.g.dart') &&
+          node.deferredKeyword == null &&
+          !_context.allowsEagerMfeImport &&
+          importedPackage != featurePackage;
+      if (eagerChunk) {
+        _report(
+          'INV-07',
+          'Non-deferred MFE import: "$uri". UI MFE libraries are loaded with '
+              '`deferred as`; only *.descriptor.g.dart is imported eagerly.',
           node,
         );
       }
@@ -221,6 +373,40 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
             'INV-03',
             "Contract class '$className' must be sealed or final so "
                 'MicroContractBus switches stay exhaustive.',
+            node,
+          );
+        }
+      }
+
+      final implementsAddress =
+          node.implementsClause?.interfaces.any(
+            (type) => type.name.lexeme == 'MicroNodeAddress',
+          ) ??
+          false;
+      if (implementsAddress && node.sealedKeyword == null) {
+        _report(
+          'INV-03',
+          "Address class '$className' must be a sealed root. Final leaves "
+              'extend that root.',
+          node,
+        );
+      }
+
+      final parent = node.extendsClause?.superclass.name.lexeme;
+      if (node.finalKeyword != null &&
+          parent != null &&
+          _addressRoots.contains(parent)) {
+        if (!_hasConstConstructor(node)) {
+          _report(
+            'INV-03',
+            "Address leaf '$className' must have a const constructor.",
+            node,
+          );
+        }
+        if (!_hasNodeId(node)) {
+          _report(
+            'INV-03',
+            "Address leaf '$className' must declare static const String nodeId.",
             node,
           );
         }
@@ -300,13 +486,29 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
   }
 
   static bool _isContractMarker(String name) =>
-      name == 'MicroIntent' || name == 'MicroResult';
+      name == 'MicroIntent' ||
+      name == 'MicroResult' ||
+      name == 'MicroNodeAddress';
 
-  static String _packageNameOf(String packageUri) {
-    final withoutScheme = packageUri.substring('package:'.length);
-    final slash = withoutScheme.indexOf('/');
-    return slash == -1 ? withoutScheme : withoutScheme.substring(0, slash);
+  static bool _hasConstConstructor(ClassDeclaration node) => node.members
+      .whereType<ConstructorDeclaration>()
+      .any((constructor) => constructor.constKeyword != null);
+
+  static bool _hasNodeId(ClassDeclaration node) {
+    for (final member in node.members.whereType<FieldDeclaration>()) {
+      if (!member.isStatic || !member.fields.isConst) continue;
+      for (final variable in member.fields.variables) {
+        if (variable.name.lexeme == 'nodeId') return true;
+      }
+    }
+    return false;
   }
+}
+
+String _packageNameOf(String packageUri) {
+  final withoutScheme = packageUri.substring('package:'.length);
+  final slash = withoutScheme.indexOf('/');
+  return slash == -1 ? withoutScheme : withoutScheme.substring(0, slash);
 }
 
 /// Visits a route-builder body looking for any `MicroBoundary` construction.
