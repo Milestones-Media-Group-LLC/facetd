@@ -8,9 +8,9 @@
 
 project_state:
   project_name: "flutter_mfe_workspace"
-  current_phase: "M17 complete (epic #46); M18 unsliced (epic #47)"
+  current_phase: "M16 complete (epic #8); M18 unsliced (epic #47)"
   active_milestone_id: "M18"
-  last_updated: "2026-11-13T16:26:00Z"
+  last_updated: "2026-11-13T19:40:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------
@@ -187,6 +187,37 @@ kanban:
         - "[x] M17.6 GraphDescriptorSurface, INV-07, deprecations (#53, PR #61, ecf3831)"
       verification: "CI on ecf3831 (run 43461745722) success: analyze, invariants, test, codegen drift, web build"
 
+    - id: "M14"
+      title: "Semantic Contract Versioning & INV-06"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
+      depends_on: ["M13"]
+      completed_at: "2026-11-13T19:40:00Z"
+      checklist:
+        - "[x] M14.1–M14.5 (#13–#17, PR #34)"
+
+    - id: "M15"
+      title: "Router API Deep Links & State Restoration"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
+      depends_on: ["M13", "M14"]
+      completed_at: "2026-11-13T19:40:00Z"
+      checklist:
+        - "[x] M15.1–M15.5 (#18–#22, PRs #35–#39)"
+
+    - id: "M16"
+      title: "Observability, Fault Reporting, Goldens & Accessibility"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
+      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
+      depends_on: ["M14", "M15"]
+      completed_at: "2026-11-13T19:25:07Z"
+      checklist:
+        - "[x] M16.1 trace interceptor (#23, PR #40)"
+        - "[x] M16.2 fault reporter (#24, PR #41)"
+        - "[x] M16.3 goldens (#25, PR #63)"
+        - "[x] M16.4 accessibility guidelines (#26, PR #64, 8decdeb)"
+        - "[x] M16.5 dashboard telemetry (#27, PR #42)"
+
   in_progress: []
 
   backlog:
@@ -197,23 +228,7 @@ kanban:
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
       depends_on: ["M12"]
 
-    - id: "M14"
-      title: "Semantic Contract Versioning & INV-06"
-      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
-      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
-      depends_on: ["M13"]
-
-    - id: "M15"
-      title: "Router API Deep Links & State Restoration"
-      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
-      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
-      depends_on: ["M13", "M14"]
-
-    - id: "M16"
-      title: "Observability, Fault Reporting, Goldens & Accessibility"
-      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
-      spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
-      depends_on: ["M14", "M15"]
+      notes: "M13.1–M13.3 are done (#9–#11). Still open: #12 triage automation, #32 promotion and RC tagging."
 
     - id: "M18"
       title: "Navigation Graph Extensions"

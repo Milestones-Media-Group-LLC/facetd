@@ -53,7 +53,7 @@ A stacked child is not superseded just because its parent is. Cherry-pick only t
 1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`.
 2. **Claim** by posting a CLAIM handoff and swapping labels (`state:ready` → `state:in-progress`, self-assign). The first accepted CLAIM owns the issue; later claims are ignored.
 3. **Branch** `{user}/{type}/{slug}` off `integration` (e.g. `jlambright/feature/m13-codegen-check`), implement, and run the issue's verification command plus the standard gate.
-4. **Open a PR into `integration`** using the template with `Closes #N`, set `state:code-review`, and post a CODE_REVIEW_REQUEST handoff.
+4. **Open a PR into `integration`** using the template. The closing keyword is its own line, not bold and not a bullet: `Closes #N` for the task, then `Part of #E` for the epic. `**Closes:** #N` does not link anything. Set `state:code-review` and post a CODE_REVIEW_REQUEST handoff. A new task issue is created as a sub-issue of its epic.
 5. **On merge**, set `state:done`, then move any issue whose blockers are now all closed to `state:ready`. When every sub-issue of an epic is done and the gate passes, close the epic and update `SAVEPOINT.yaml`.
 6. **If blocked**, set `state:blocked` and post a BLOCKER handoff with the exact analyzer/compiler output.
 
