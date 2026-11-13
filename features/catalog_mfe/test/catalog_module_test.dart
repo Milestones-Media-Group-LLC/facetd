@@ -1,5 +1,6 @@
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:catalog_mfe/catalog_module.dart';
+import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,23 @@ void main() {
           '/catalog/product/:productId': MicroTransition.modal,
         },
       );
+    });
+
+    test('builders keys match descriptor node ids', () {
+      expect($CatalogModuleFederation.builders.keys, catalogDescriptor.nodes.map((node) => node.id));
+      expect(catalogDescriptor.moduleUri, 'package:catalog_mfe/catalog_module.dart');
+      expect(catalogDescriptor.mfeId, 'catalog');
+      expect(catalogDescriptor.requires, {'checkout': '^1.0.0'});
+      expect(catalogDescriptor.intents, {BrowseCatalogIntent, InspectProductIntent});
+      final product = catalogDescriptor.nodes.singleWhere((node) => node.id == 'productPage');
+      expect(product, isA<PageNodeSpec>());
+      final page = product as PageNodeSpec;
+      expect(page.parent, isNull);
+      expect(page.segments, [
+        const LiteralSegment('catalog'),
+        const LiteralSegment('product'),
+        const ParamSegment('productId'),
+      ]);
     });
 
     test('onRegister handles BrowseCatalogIntent and InspectProductIntent', () async {

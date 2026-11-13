@@ -60,6 +60,10 @@ class MicroContract {
 }
 
 /// Annotation indicating a static method or class acts as a route within a MicroFrontend.
+///
+/// [parent] names another route's [id] in the same module. Child path segments
+/// are relative to that parent when the descriptor is generated. [id] defaults
+/// to the method name.
 @Target({TargetKind.classType, TargetKind.method})
 class MicroRoute {
   /// The path for this route (e.g., '/checkout' or '/product/:id').
@@ -68,7 +72,19 @@ class MicroRoute {
   /// The transition to use when navigating to this route.
   final MicroTransition transition;
 
-  const MicroRoute(this.path, {this.transition = MicroTransition.native});
+  /// Stable node id in the generated descriptor and builders map.
+  /// Defaults to the annotated method's name when omitted.
+  final String? id;
+
+  /// Id of the parent node in this module, or null for a root page.
+  final String? parent;
+
+  const MicroRoute(
+    this.path, {
+    this.transition = MicroTransition.native,
+    this.id,
+    this.parent,
+  });
 }
 
 /// Annotation indicating a constructor parameter is mapped from a route path segment.

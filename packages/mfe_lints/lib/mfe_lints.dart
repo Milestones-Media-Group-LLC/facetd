@@ -5,6 +5,7 @@
 /// executable in `bin/` wraps the scanner as a CLI.
 library;
 
+export 'src/contract_surface.dart';
+export 'src/graph_descriptor_surface.dart';
 export 'src/lint_rules.dart';
 export 'src/workspace_scanner.dart';
-export 'src/contract_surface.dart';

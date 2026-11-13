@@ -199,6 +199,14 @@ class MicroScopeProvider extends InheritedWidget {
       !identical(oldWidget.scope, scope);
 }
 
+/// Builds the widget for one navigation-graph node.
+///
+/// [params] holds the path parameters bound by the matcher, keyed by
+/// parameter name. Generated federations also pass declared query
+/// parameters through the same map.
+typedef MicroRouteBuilder =
+    Widget Function(BuildContext context, Map<String, Object?> params);
+
 /// A module that initializes a specific MicroFrontend.
 abstract class MicroAppModule {
   /// Registers the necessary intent handlers and dependencies for this module.

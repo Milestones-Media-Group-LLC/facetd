@@ -12,7 +12,17 @@ class $CatalogModuleFederation implements MicroAppModule {
   /// route receives `scope.createChildScope()` so popping a route only
   /// disposes route-level resources (INV-05).
   final MicroScope scope;
-  $CatalogModuleFederation(this.scope);
+  $CatalogModuleFederation(this.scope) {
+    assert(() {
+      const expected = <String>['catalogPage', 'productPage'];
+      for (final id in expected) {
+        if (!builders.containsKey(id)) {
+          throw StateError('builders map is missing node "$id".');
+        }
+      }
+      return true;
+    }());
+  }
 
   static const String mfeId = 'catalog';
   static const Map<String, String> contractRequirements = {
@@ -25,6 +35,12 @@ class $CatalogModuleFederation implements MicroAppModule {
   static const Map<String, MicroTransition> routeTransitions = {
     '/catalog': MicroTransition.fade,
     '/catalog/product/:productId': MicroTransition.modal,
+  };
+
+  static final Map<String, MicroRouteBuilder> builders = {
+    'catalogPage': (context, params) => CatalogModule.catalogPage(context),
+    'productPage': (context, params) =>
+        CatalogModule.productPage(context, params['productId'] as String),
   };
 
   @override
