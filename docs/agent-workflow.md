@@ -35,6 +35,19 @@ Adapted from RIVET. `integration` is the default branch and working trunk; `main
 - **Stacked PRs** (a work branch based on another open work branch) are fine. They skip the policy check until retargeted; after the parent merges, retarget the child to `integration` and rebase it. Retarget *before* pushing: a policy run against the old base stays failed on that SHA and keeps the PR `BLOCKED` even after a passing re-evaluation. Re-running it replays the old base, so push a new commit or delete the stale run (`gh run delete <id>`).
 - **After a hotfix lands on `main`**, rebase `integration` work onto it via a `{user}/fix/{slug}` PR that cherry-picks the hotfix into `integration`. `integration` itself is never force-pushed.
 
+## Superseded pull requests
+
+Close a pull request instead of rebasing it when either is true:
+
+1. The change is already on the target branch, including when it landed through a different PR.
+2. Merging the branch would revert trunk. The two-dot diff against the base deletes work that is already there, or a later change rewrote that surface so the branch's approach no longer applies.
+
+A conflict alone is not enough. Rebase those. Close a PR when landing it would undo a newer milestone. Do it as soon as that is clear.
+
+Closing the PR does not close the task. If the acceptance criteria still hold, move the issue from `state:code-review` back to `state:ready` and say that the old branch must not be reopened. The redo starts from current `integration`. If the task itself is withdrawn, close the issue and name what replaced it.
+
+A stacked child is not superseded just because its parent is. Cherry-pick only the child's own commits onto a new branch from current `integration`, open the replacement, then close the stacked PR and point it at the replacement. Do not retarget a child whose tree still contains the parent's superseded commits.
+
 ## Agent loop
 
 1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`.
