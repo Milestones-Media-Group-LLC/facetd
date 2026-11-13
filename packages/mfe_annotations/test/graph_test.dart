@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 void main() {
   group('MicroNodeSpec hierarchy', () {
     test('PageNodeSpec is const-constructible and exhaustive', () {
-      const page = PageNodeSpec(
+      const MicroNodeSpec node = PageNodeSpec(
         id: 'catalog.product',
         segments: [
           LiteralSegment('catalog'),
@@ -13,12 +13,16 @@ void main() {
         ],
         transition: MicroTransition.fade,
       );
-      expect(page.id, 'catalog.product');
-      expect(page.segments.length, 3);
-      expect(page.transition, MicroTransition.fade);
+      expect(node.id, 'catalog.product');
+      expect(
+        node,
+        isA<PageNodeSpec>()
+            .having((p) => p.segments.length, 'segments', 3)
+            .having((p) => p.transition, 'transition', MicroTransition.fade),
+      );
 
-      // Exhaustive switch (INV-03)
-      final label = switch (page) {
+      // Exhaustive switch over the sealed supertype (INV-03).
+      final label = switch (node) {
         PageNodeSpec() => 'page',
         MountNodeSpec() => 'mount',
         RedirectNodeSpec() => 'redirect',

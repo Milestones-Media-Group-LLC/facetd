@@ -3,11 +3,11 @@
 /// Specs are const data: matching, locate(), validate(), and prefetch planning
 /// run against them before any deferred chunk is loaded.
 ///
-/// See .air/plans/m17-m18-navigation-graph.plan.md §2–§4.
+/// See .air/plans/m17-m18-navigation-graph.plan.md sections 2-4.
 
 library;
 
-import 'package:meta/meta.dart';
+import 'annotations.dart';
 
 // ---------------------------------------------------------------------------
 // Path segments
@@ -73,7 +73,7 @@ sealed class MicroNodeSpec {
   });
 }
 
-/// Emits a [RouteFrame] (a page on the stack).
+/// Emits a page on the stack.
 final class PageNodeSpec extends MicroNodeSpec {
   final List<PathSegment> segments;
   final MicroTransition transition;
@@ -118,7 +118,7 @@ final class RedirectNodeSpec extends MicroNodeSpec {
 }
 
 /// Frame-less grouping. Consumes zero or more segments, binds params,
-/// unions requiredCaps, emits **no** RouteFrame. Childless groups are a
+/// unions requiredCaps, emits no page. Childless groups are a
 /// liveness warning, not an error. Participates in the progress invariant.
 final class GroupNodeSpec extends MicroNodeSpec {
   /// May be empty (pure caps / grouping wrapper).
@@ -368,6 +368,3 @@ GraphValidation validate(
 
   return GraphValidation(errors: errors, warnings: warnings);
 }
-
-// Re-export MicroTransition so graph consumers don't need a second import.
-export 'annotations.dart' show MicroTransition;
