@@ -8,9 +8,9 @@
 
 project_state:
   project_name: "flutter_mfe_workspace"
-  current_phase: "M17 enforcement (epic #46)"
-  active_milestone_id: "M17"
-  last_updated: "2026-11-13T16:00:00Z"
+  current_phase: "M17 complete (epic #46); M18 unsliced (epic #47)"
+  active_milestone_id: "M18"
+  last_updated: "2026-11-13T16:26:00Z"
   overall_health: "GREEN" # GREEN | YELLOW | RED
 
 # ------------------------------------------------------------------------------
@@ -170,6 +170,23 @@ kanban:
         - "[x] host_shell: MicroFederationRegistry with deferred manifests, ReceiptServiceModule, Browse Product Catalog launcher, Verified Isolate Receipts feed (independent SHA-256 re-verification), MicroBusInterceptor telemetry, Dark Baseline preset; 5 tests incl. catalog→checkout→receipt pipeline, retry recovery and route guard"
         - "[x] Root workspace registers catalog_contract / catalog_mfe / receipt_mfe; Melos scripts lint:invariants + sandbox:catalog"
 
+    - id: "M17"
+      title: "Typed Navigation Graph & Deferred Loading Framework"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/46"
+      spec_ref: ".air/plans/m17-m18-navigation-graph.plan.md"
+      depends_on: ["M16"]
+      started_at: "2026-11-13T02:49:19Z"
+      completed_at: "2026-11-13T16:20:26Z"
+      checklist:
+        - "[x] M17.1 sealed graph model (#48, PR #54, a185d43)"
+        - "[x] M17.1b iterative matcher, locate(), validate() (#55, PR #56, 94325ca)"
+        - "[x] M17.2 delegate integration (#49, PR #57, 5e46b7e)"
+        - "[x] M17.3 descriptor codegen (#50, PR #58)"
+        - "[x] M17.4 generated host composition, addresses, ACLs (#51, PR #59, 21e25ca)"
+        - "[x] M17.5 MfeLoader retry, prefetch, preemption (#52, PR #60, 8540a14)"
+        - "[x] M17.6 GraphDescriptorSurface, INV-07, deprecations (#53, PR #61, ecf3831)"
+      verification: "CI on ecf3831 (run 43461745722) success: analyze, invariants, test, codegen drift, web build"
+
   in_progress: []
 
   backlog:
@@ -197,6 +214,13 @@ kanban:
       github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
       spec_ref: ".air/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
       depends_on: ["M14", "M15"]
+
+    - id: "M18"
+      title: "Navigation Graph Extensions"
+      github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/47"
+      spec_ref: ".air/plans/m17-m18-navigation-graph.plan.md#10"
+      depends_on: ["M17"]
+      notes: "Blocker #46 closed 2026-11-13. Stays unsliced: plan §10 is a cut-list with no type:task issues."
 
 # ------------------------------------------------------------------------------
 # BLOCKERS & DIAGNOSTIC LOG
@@ -252,3 +276,8 @@ important_notes:
       Re-verified gates before committing M8–M12. `melos run test:changed` failed on catalog_contract /
       checkout_contract only because they have no test/ directory; the script now uses
       `melos exec --dir-exists="test"`. Result: 10 packages, 136 tests green; analyze and mfe_lint clean.
+  - timestamp: "2026-11-13T16:26:00Z"
+    milestone: "M17"
+    note: >
+      Epic #46 closed. Gate on integration ecf3831 (CI run 43461745722) green.
+      M18 (#47) remains backlog until §10 is filed as task issues.
