@@ -86,3 +86,13 @@ dart run melos run codegen:check
 ```
 
 CI (`.github/workflows/ci.yaml`) runs the same four commands as the jobs **Analyze**, **Invariants**, **Test** and **Codegen drift**, plus **Web build** (`flutter build web` for `host_shell`), on every PR into, and push to, `integration` and `main` (Flutter pinned via `FLUTTER_VERSION`). They are required status checks on both rulesets alongside **Validate PR Promotion Source**.
+
+## Release-candidate tagging (M13.5)
+
+Root `VERSION` holds the current semantic version (e.g. `0.1.0`). On every successful push to `main` that passes the **Hardening** workflow (`.github/workflows/hardening.yml`), `.github/workflows/rc-autotag.yml` creates an annotated tag:
+
+```
+v${VERSION}-rc.N
+```
+
+where `N` is the next unused release-candidate number for that version (counted from existing `v*-rc.*` tags). Commits that already carry an RC tag are skipped. Promotions into `main` are expected to be squash-merges so each promotion is one release commit. After a promotion lands, bump `VERSION` on `integration` for the next cycle if the version itself is changing.
