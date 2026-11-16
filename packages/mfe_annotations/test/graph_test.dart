@@ -362,4 +362,41 @@ List<MfeGraphDescriptor> _dag() {
       PageNodeSpec(id: 'item', segments: [LiteralSegment('item')]),
     ]),
   ];
+
+  group('M18.2 mostSpecific and locate(via:)', () {
+    test('mostSpecific prefers the longer match', () {
+      final descriptors = [
+        _descriptor('host', const [
+          PageNodeSpec(
+            id: 'short',
+            segments: [LiteralSegment('a')],
+          ),
+          PageNodeSpec(
+            id: 'long',
+            segments: [LiteralSegment('a'), LiteralSegment('b')],
+          ),
+        ]),
+      ];
+      final specific = match(
+        descriptors,
+        Uri.parse('/a/b'),
+        mostSpecific: true,
+      );
+      expect(specific, isA<MatchedChain>());
+      expect((specific as MatchedChain).frames.single.nodeId, 'long');
+    });
+
+    test('locate(via:) disambiguates mounts', () {
+      final descriptors = _dag();
+      final bindings = {'item': 'items'};
+      final viaA = const NodeKey('/a', 'm1');
+      final key = locate(
+        descriptors,
+        'item',
+        addressBindings: bindings,
+        via: viaA,
+      );
+      expect(key, viaA);
+    });
+  });
 }
