@@ -340,28 +340,6 @@ void main() {
       },
     );
   });
-}
-
-MfeGraphDescriptor _descriptor(String id, List<MicroNodeSpec> nodes) {
-  return MfeGraphDescriptor(
-    mfeId: id,
-    moduleUri: 'package:$id/${id}.dart',
-    nodes: nodes,
-  );
-}
-
-List<MfeGraphDescriptor> _dag() {
-  return [
-    _descriptor('host', const [
-      PageNodeSpec(id: 'a', segments: [LiteralSegment('a')]),
-      MountNodeSpec(id: 'm1', parent: 'a', addressId: 'item'),
-      PageNodeSpec(id: 'b', segments: [LiteralSegment('b')]),
-      MountNodeSpec(id: 'm2', parent: 'b', addressId: 'item'),
-    ]),
-    _descriptor('items', const [
-      PageNodeSpec(id: 'item', segments: [LiteralSegment('item')]),
-    ]),
-  ];
 
   group('M18.2 mostSpecific and locate(via:)', () {
     test('mostSpecific prefers the longer match', () {
@@ -399,4 +377,26 @@ List<MfeGraphDescriptor> _dag() {
       expect(key, viaA);
     });
   });
+}
+
+MfeGraphDescriptor _descriptor(String id, List<MicroNodeSpec> nodes) {
+  return MfeGraphDescriptor(
+    mfeId: id,
+    moduleUri: 'package:$id/${id}.dart',
+    nodes: nodes,
+  );
+}
+
+List<MfeGraphDescriptor> _dag() {
+  return [
+    _descriptor('host', const [
+      PageNodeSpec(id: 'a', segments: [LiteralSegment('a')]),
+      MountNodeSpec(id: 'm1', parent: 'a', addressId: 'item'),
+      PageNodeSpec(id: 'b', segments: [LiteralSegment('b')]),
+      MountNodeSpec(id: 'm2', parent: 'b', addressId: 'item'),
+    ]),
+    _descriptor('items', const [
+      PageNodeSpec(id: 'item', segments: [LiteralSegment('item')]),
+    ]),
+  ];
 }
