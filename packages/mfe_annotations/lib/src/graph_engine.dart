@@ -61,13 +61,9 @@ NodeKey locate(
       .where((site) => site.mount != null && site.mount!.addressId == addressId)
       .toList();
   if (via != null) {
-    sites = sites.where((site) {
-      if (site.key == via) return true;
-      // under the via mount path
-      return site.key.mountPath == via.mountPath ||
-          site.key.mountPath.startsWith('${via.mountPath}/') ||
-          (via.mountPath.isEmpty && site.key.mountPath.startsWith('/'));
-    }).toList();
+    // Exact NodeKey match only. Two mounts of the same address can share an
+    // empty mountPath; matching on path alone is not a disambiguation.
+    sites = sites.where((site) => site.key == via).toList();
   }
   if (sites.isEmpty) throw DanglingAddress(addressId);
 
