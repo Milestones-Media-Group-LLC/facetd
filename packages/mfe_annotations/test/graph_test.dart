@@ -367,7 +367,8 @@ void main() {
     test('locate(via:) disambiguates mounts', () {
       final descriptors = _dag();
       final bindings = {'item': 'items'};
-      final viaA = const NodeKey('/a', 'm1');
+      // m1's NodeKey is (empty mountPath, 'm1') — the mount itself sits at the host root.
+      final viaA = const NodeKey('', 'm1');
       final key = locate(
         descriptors,
         'item',
