@@ -203,6 +203,26 @@ final class MfeLoader {
     return future;
   }
 
+  /// Prefetches the next [k] MFEs from [mfeIds] in parallel (subject to the
+  /// existing single-flight and on-demand preemption rules). Used by deep-link
+  /// resolution to warm the chain ahead of the primary load.
+  ///
+  /// Failed prefetches do not fail the caller; they are best-effort.
+  Future<void> prefetchNear(
+    List<String> mfeIds, {
+    int k = 1,
+  }) async {
+    if (_disposed || k <= 0 || mfeIds.isEmpty) return;
+    final take = mfeIds.take(k).toList();
+    final futures = <Future<void>>[];
+    for (final id in take) {
+      futures.add(
+        load(id, policy: MfeLoadPolicy.prefetchWhenIdle).catchError((_) {}),
+      );
+    }
+    await Future.wait(futures);
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;

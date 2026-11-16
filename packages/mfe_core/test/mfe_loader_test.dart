@@ -566,4 +566,29 @@ MicroApp _app(
     loaders: {'shop': loadLibrary},
     moduleBuilders: {'shop': (scope) => _Mod(scope)},
   );
+
+  group('prefetchNear', () {
+    test('schedules the next k MFEs without blocking', () async {
+      final loaded = <String>[];
+      final clock = FakeMfeClock(DateTime(2026));
+      final loader = MfeLoader(
+        ensureLoaded: (id) async {
+          loaded.add(id);
+          return _Mod(MicroScope()); // dummy; load() only cares it completes
+        },
+        clock: clock,
+      );
+
+      await loader.prefetchNear(['a', 'b', 'c'], k: 2);
+
+      // Give the zero-delay pump a turn
+      await clock.delay(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(loaded, containsAll(['a', 'b']));
+      expect(loaded, isNot(contains('c')));
+      loader.dispose();
+    });
+  });
+
 }
