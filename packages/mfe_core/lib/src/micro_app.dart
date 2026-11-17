@@ -217,6 +217,7 @@ class MicroApp implements MicroComposition {
         PageNodeSpec(:final segments) => segments,
         GroupNodeSpec(:final segments) => segments,
         RedirectNodeSpec(:final segments) => segments,
+        ShellNodeSpec(:final segments) => segments,
         MountNodeSpec() => const <PathSegment>[],
       };
       for (final segment in segments) {
