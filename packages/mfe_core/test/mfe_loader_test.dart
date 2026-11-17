@@ -542,6 +542,29 @@ void main() {
 
 
 
+
+  group('prefetchNear', () {
+    test('schedules the next k MFEs without blocking', () async {
+      final loaded = <String>[];
+      final clock = FakeMfeClock(DateTime(2026));
+      final loader = MfeLoader(
+        ensureLoaded: (id) async {
+          loaded.add(id);
+          return _StubModule();
+        },
+        clock: clock,
+      );
+
+      await loader.prefetchNear(['a', 'b', 'c'], k: 2);
+      await clock.delay(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(loaded, containsAll(['a', 'b']));
+      expect(loaded, isNot(contains('c')));
+      loader.dispose();
+    });
+  });
+
 }
 
 
