@@ -152,6 +152,7 @@ Future<MfeModuleModel> readMfeModule(
     final transition = MicroTransition.values[transitionIndex];
     final nodeId = _optionalString(reader, 'id') ?? method.name ?? '';
     final parentId = _optionalString(reader, 'parent');
+    final shell = reader.peek('shell')?.boolValue ?? false;
     if (nodeId.contains("'") || (parentId?.contains("'") ?? false)) {
       throw InvalidGenerationSourceError(
         "@MicroRoute id and parent must not contain single quotes.",
@@ -245,6 +246,7 @@ Future<MfeModuleModel> readMfeModule(
         parameters: params,
         nodeId: nodeId,
         parentId: parentId,
+        shell: shell,
       ),
     );
   }

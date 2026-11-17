@@ -14,6 +14,9 @@ class MfeRouteSpec {
   /// Id of the parent node in the same module.
   final String? parentId;
 
+  /// When true, emit a ShellNodeSpec instead of a PageNodeSpec.
+  final bool shell;
+
   const MfeRouteSpec({
     required this.methodName,
     required this.isStatic,
@@ -22,6 +25,7 @@ class MfeRouteSpec {
     this.parameters = const [],
     this.nodeId,
     this.parentId,
+    this.shell = false,
   });
 
   /// Id written into the descriptor and the builders map.

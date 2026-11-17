@@ -103,6 +103,23 @@ void main() {
   });
 
   group('match', () {
+    test('shell emits no frame and is visited', () {
+      final result = match([
+        _descriptor('host', [
+          const ShellNodeSpec(id: 'shell', segments: [LiteralSegment('app')]),
+          const PageNodeSpec(
+            id: 'home',
+            parent: 'shell',
+            segments: [LiteralSegment('home')],
+          ),
+        ]),
+      ], Uri.parse('/app/home'));
+      expect(result, isA<MatchedChain>());
+      final chain = result as MatchedChain;
+      expect(chain.frames.map((f) => f.nodeId), ['home']);
+      expect(chain.visited.map((n) => n.nodeId), ['shell', 'home']);
+    });
+
     test('group unions caps and emits no frame', () {
       final result = match([
         _descriptor('host', [
