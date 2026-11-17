@@ -172,6 +172,18 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   void go(String location) =>
       _replaceStack(MicroRouteConfiguration.parse(location));
 
+  /// Forces the current stack to re-evaluate ACL decisions.
+  ///
+  /// Call after mutating [CapabilityGrants] in a scope. Clears cached pages
+  /// so the next build re-runs [MicroComposition.evaluate] and may replace
+  /// a page with the rejection page.
+  void reevaluateGrants() {
+    for (final entry in _entries) {
+      entry.page = null;
+    }
+    notifyListeners();
+  }
+
   /// Pops the top page with [result]; returns `false` at the root.
   bool pop<T extends Object?>([T? result]) {
     if (_entries.length <= 1) return false;

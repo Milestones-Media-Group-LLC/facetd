@@ -113,6 +113,31 @@ void main() {
     expect(app.evaluate(chain), isA<Granted>());
   });
 
+  test('deny-override removes a granted capability', () {
+    final bus = MicroContractBus();
+    final app = _app(bus: bus, rootGrants: {'browse', 'vip'});
+    addTearDown(() async {
+      await app.registry.dispose();
+      bus.dispose();
+    });
+
+    // Explicit deny of vip overrides the root grant.
+    app.registry.rootScope.registerSingleton(
+      const CapabilityGrants({'browse', 'vip'}, denied: {'vip'}),
+    );
+
+    final matched = match(
+      app.descriptors,
+      Uri.parse('/shop/vip'),
+      addressBindings: app.addressBindings,
+    );
+    expect(matched, isA<MatchedChain>());
+    final chain = matched as MatchedChain;
+    final decision = app.evaluate(chain);
+    expect(decision, isA<Denied>());
+    expect((decision as Denied).missing, {'vip'});
+  });
+
   test('locate prefers the canonical mount and rejects a param mismatch', () {
     final bus = MicroContractBus();
     const checkout = MfeGraphDescriptor(
