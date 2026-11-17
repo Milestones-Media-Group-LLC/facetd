@@ -137,6 +137,10 @@ final class GroupNodeSpec extends MicroNodeSpec {
 /// Emits no outer RouteFrame; children form an independent back stack.
 /// Nested RestorableMicroState scopes are keyed by this node's NodeKey.
 /// Adding this sealed leaf forces exhaustive switches (INV-03).
+///
+/// Runtime note (M18.1): the pure matcher treats a shell like a group for
+/// segment consumption. The host router must render a nested Navigator for
+/// the shell's subtree and key its restoration bucket by the shell's NodeKey.
 final class ShellNodeSpec extends MicroNodeSpec {
   /// Optional segments this shell consumes before its children.
   final List<PathSegment> segments;
