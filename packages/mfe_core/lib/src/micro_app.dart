@@ -140,12 +140,18 @@ class MicroApp implements MicroComposition {
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
     final granted = <String>{...rootGrants};
+    final denied = <String>{};
     final scoped = registry.rootScope.maybeGet<graph.CapabilityGrants>();
-    if (scoped != null) granted.addAll(scoped.caps);
+    if (scoped != null) {
+      granted.addAll(scoped.caps);
+      denied.addAll(scoped.denied);
+    }
     for (final key in chain.visited) {
       final edge = mountGrants[key];
       if (edge != null) granted.addAll(edge);
     }
+    // Deny-override: explicit denies remove the capability even if granted.
+    granted.removeAll(denied);
     final missing = chain.requiredCaps.difference(granted);
     if (missing.isEmpty) return const graph.Granted();
     return graph.Denied(missing);
