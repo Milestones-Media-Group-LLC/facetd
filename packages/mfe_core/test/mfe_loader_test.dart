@@ -14,6 +14,14 @@ final class _Pong implements MicroResult {
   const _Pong();
 }
 
+
+class _StubModule extends MicroAppModule {
+  @override
+  void registerOnBus(MicroContractBus bus) {}
+  @override
+  Widget? handleRoute(String path, BuildContext context) => null;
+}
+
 class _Mod extends MicroAppModule {
   _Mod(this.scope, {this.onRegister});
 
@@ -530,6 +538,46 @@ void main() {
       bus.dispose();
     });
   });
+
+
+}
+
+MicroApp _app(
+  MicroContractBus bus,
+  MfeLoadPolicy policy,
+  Future<void> Function() loadLibrary,
+) {
+  return MicroApp(
+    bus: bus,
+    host: const MfeGraphDescriptor(
+      mfeId: 'host',
+      moduleUri: 'package:host/app.dart',
+      nodes: [
+        PageNodeSpec(id: 'home', segments: []),
+        MountNodeSpec(
+          id: 'mount_shop',
+          parent: 'home',
+          addressId: 'shop.entry',
+        ),
+      ],
+    ),
+    modules: [
+      MfeGraphDescriptor(
+        mfeId: 'shop',
+        moduleUri: 'package:shop/shop.dart',
+        defaultPolicy: policy,
+        nodes: const [
+          PageNodeSpec(id: 'browse', segments: [LiteralSegment('shop')]),
+        ],
+      ),
+    ],
+    addressBindings: const {'shop.entry': 'shop'},
+    hostBuilders: {'home': (context, params) => const Text('home')},
+    loaders: {'shop': loadLibrary},
+    moduleBuilders: {'shop': (scope) => _Mod(scope)},
+  );
+
+
 }
 
 MicroApp _app(
@@ -574,7 +622,7 @@ MicroApp _app(
       final loader = MfeLoader(
         ensureLoaded: (id) async {
           loaded.add(id);
-          return _Mod(MicroScope()); // dummy; load() only cares it completes
+          return _StubModule(); // dummy; load() only cares it completes
         },
         clock: clock,
       );
