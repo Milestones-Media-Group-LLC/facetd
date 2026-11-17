@@ -27,6 +27,7 @@ void main() {
         MountNodeSpec() => 'mount',
         RedirectNodeSpec() => 'redirect',
         GroupNodeSpec() => 'group',
+        ShellNodeSpec() => 'shell',
       };
       expect(label, 'page');
     });
