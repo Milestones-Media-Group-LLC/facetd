@@ -350,6 +350,8 @@ String _node(MicroNodeSpec node) {
     case RedirectNodeSpec():
       return 'RedirectNodeSpec(${common}segments: ${_segments(node.segments)}, '
           'toNodeId: ${_quote(node.toNodeId)})';
+    case ShellNodeSpec():
+      return 'ShellNodeSpec(${common}segments: ${_segments(node.segments)})';
   }
 }
 
