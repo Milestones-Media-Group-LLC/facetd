@@ -98,7 +98,8 @@ class MfeDescriptorEmitter {
 
   String _page(MfeModuleModel model, MfeRouteSpec route) {
     final segments = segmentsFor(route, model.routes);
-    final buffer = StringBuffer('PageNodeSpec(');
+    final kind = route.shell ? 'ShellNodeSpec' : 'PageNodeSpec';
+    final buffer = StringBuffer('$kind(');
     _rejectLiteral(route.resolvedId, 'node id');
     buffer.write("id: '${route.resolvedId}', ");
     final parent = route.parentId;
@@ -119,7 +120,11 @@ class MfeDescriptorEmitter {
         );
       }
     }
-    buffer.write('], transition: MicroTransition.${route.transition.name})');
+    buffer.write(']');
+    if (!route.shell) {
+      buffer.write(', transition: MicroTransition.${route.transition.name}');
+    }
+    buffer.write(')');
     return buffer.toString();
   }
 

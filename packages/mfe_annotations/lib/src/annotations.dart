@@ -79,11 +79,16 @@ class MicroRoute {
   /// Id of the parent node in this module, or null for a root page.
   final String? parent;
 
+  /// When true, emit a [ShellNodeSpec] instead of a [PageNodeSpec].
+  /// A shell hosts a nested navigator and emits no outer frame.
+  final bool shell;
+
   const MicroRoute(
     this.path, {
     this.transition = MicroTransition.native,
     this.id,
     this.parent,
+    this.shell = false,
   });
 }
 

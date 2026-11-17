@@ -6,6 +6,7 @@ import 'package:mfe_annotations/mfe_annotations.dart';
 
 import 'micro_federation_registry.dart';
 import 'micro_graph_adapter.dart';
+import 'shell_navigator.dart';
 
 /// A URL-addressable location in the federated app: path plus query string,
 /// independent of scheme/host so web URLs and mobile `RouteInformation`
@@ -316,19 +317,23 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         }
         final leaf = matched.frames.last;
         final ownerId = composition.mfeIdOf(leaf);
+        final shellKey = _shellKey(matched, composition);
         if (ownerId == null) {
           return MaterialPage<Object?>(
             key: key,
             name: location,
             restorationId: restorationId,
-            child: Builder(
-              builder: (context) {
-                final host = hostPageBuilder?.call(context, entry.location);
-                if (host != null) return host;
-                final builder = composition.hostBuilders[leaf.nodeId];
-                if (builder != null) return builder(context, matched.params);
-                return registry.buildNotFound(context, settings);
-              },
+            child: _maybeShell(
+              shellKey,
+              Builder(
+                builder: (context) {
+                  final host = hostPageBuilder?.call(context, entry.location);
+                  if (host != null) return host;
+                  final builder = composition.hostBuilders[leaf.nodeId];
+                  if (builder != null) return builder(context, matched.params);
+                  return registry.buildNotFound(context, settings);
+                },
+              ),
             ),
           );
         }
@@ -394,6 +399,31 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           return registry.buildNotFound(context, settings);
         },
       ),
+    );
+  }
+
+  /// First shell in the visited path, if any.
+  NodeKey? _shellKey(MatchedChain chain, MicroComposition composition) {
+    for (final key in chain.visited) {
+      for (final descriptor in composition.descriptors) {
+        for (final node in descriptor.nodes) {
+          if (node is ShellNodeSpec && node.id == key.nodeId) return key;
+        }
+      }
+    }
+    return null;
+  }
+
+  Widget _maybeShell(NodeKey? shellKey, Widget child) {
+    if (shellKey == null) return child;
+    return ShellNavigator(
+      nodeKey: shellKey,
+      pages: [
+        MaterialPage<Object?>(
+          key: ValueKey<String>('shell-page-${shellKey.nodeId}'),
+          child: child,
+        ),
+      ],
     );
   }
 
