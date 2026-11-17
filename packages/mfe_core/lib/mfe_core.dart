@@ -12,3 +12,4 @@ export 'src/micro_page.dart';
 export 'src/micro_restoration.dart';
 export 'src/micro_router.dart';
 export 'src/micro_telemetry.dart';
+export 'src/shell_navigator.dart';
