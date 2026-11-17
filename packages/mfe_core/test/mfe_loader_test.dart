@@ -540,7 +540,10 @@ void main() {
   });
 
 
+
+
 }
+
 
 MicroApp _app(
   MicroContractBus bus,
@@ -577,66 +580,5 @@ MicroApp _app(
     moduleBuilders: {'shop': (scope) => _Mod(scope)},
   );
 
-
-}
-
-MicroApp _app(
-  MicroContractBus bus,
-  MfeLoadPolicy policy,
-  Future<void> Function() loadLibrary,
-) {
-  return MicroApp(
-    bus: bus,
-    host: const MfeGraphDescriptor(
-      mfeId: 'host',
-      moduleUri: 'package:host/app.dart',
-      nodes: [
-        PageNodeSpec(id: 'home', segments: []),
-        MountNodeSpec(
-          id: 'mount_shop',
-          parent: 'home',
-          addressId: 'shop.entry',
-        ),
-      ],
-    ),
-    modules: [
-      MfeGraphDescriptor(
-        mfeId: 'shop',
-        moduleUri: 'package:shop/shop.dart',
-        defaultPolicy: policy,
-        nodes: const [
-          PageNodeSpec(id: 'browse', segments: [LiteralSegment('shop')]),
-        ],
-      ),
-    ],
-    addressBindings: const {'shop.entry': 'shop'},
-    hostBuilders: {'home': (context, params) => const Text('home')},
-    loaders: {'shop': loadLibrary},
-    moduleBuilders: {'shop': (scope) => _Mod(scope)},
-  );
-
-  group('prefetchNear', () {
-    test('schedules the next k MFEs without blocking', () async {
-      final loaded = <String>[];
-      final clock = FakeMfeClock(DateTime(2026));
-      final loader = MfeLoader(
-        ensureLoaded: (id) async {
-          loaded.add(id);
-          return _StubModule(); // dummy; load() only cares it completes
-        },
-        clock: clock,
-      );
-
-      await loader.prefetchNear(['a', 'b', 'c'], k: 2);
-
-      // Give the zero-delay pump a turn
-      await clock.delay(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(loaded, containsAll(['a', 'b']));
-      expect(loaded, isNot(contains('c')));
-      loader.dispose();
-    });
-  });
 
 }
