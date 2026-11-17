@@ -342,12 +342,17 @@ final class GraphValidation {
 
 /// Capabilities granted to a scope or collected at the composition root.
 ///
-/// Grants are read at resolution time only (navigation, deep link, restore).
-/// Mutating [caps] does not re-evaluate the current stack; reactive
-/// re-evaluation is M18.
+/// [denied] entries take precedence over [caps] for the same capability
+/// (deny-override, M18.4). Grants are read at resolution time; reactive
+/// re-evaluation of the current stack is performed by the router when
+/// this set changes.
 final class CapabilityGrants {
   final Set<String> caps;
-  const CapabilityGrants(this.caps);
+
+  /// Explicit denies. Override grants for the same capability.
+  final Set<String> denied;
+
+  const CapabilityGrants(this.caps, {this.denied = const {}});
 }
 
 /// Result of a static capability check. Decided before any chunk is loaded.
