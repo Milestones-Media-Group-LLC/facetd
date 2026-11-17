@@ -229,6 +229,7 @@ List<PathSegment> _ownSegments(MicroNodeSpec node) => switch (node) {
   PageNodeSpec(:final segments) => segments,
   GroupNodeSpec(:final segments) => segments,
   RedirectNodeSpec(:final segments) => segments,
+  ShellNodeSpec(:final segments) => segments,
   MountNodeSpec() => const [],
 };
 

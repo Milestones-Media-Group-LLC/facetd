@@ -170,6 +170,13 @@ MicroNodeSpec decodeNode(DartObject object) {
         segments: _segments(object),
         toNodeId: _field(object, 'toNodeId')?.toStringValue() ?? '',
       );
+    case 'ShellNodeSpec':
+      return ShellNodeSpec(
+        id: id,
+        parent: parent,
+        requiredCaps: requiredCaps,
+        segments: _segments(object),
+      );
     default:
       throw InvalidGenerationSourceError(
         'Unsupported host node ${kind ?? object.type}.',
