@@ -5,6 +5,7 @@
 > * **Monorepo Engine:** Dart 3.9+ Pub Workspaces (`resolution: workspace`) + Melos 8+
 > * **Core Pillars:** Zero-UI Sealed Contracts (`sealed class`), `source_gen` Codegen, W3C DTCG Design Tokens (`ThemeExtension`), Fault-Isolating `MicroBoundary` (`StatelessElement`)
 > * **State Tracker:** **MUST** read and update [`SAVEPOINT.yaml`](./SAVEPOINT.yaml) before and after every atomic milestone.
+> * **Current release:** 0.1.0 (M0–M18 complete). See [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
