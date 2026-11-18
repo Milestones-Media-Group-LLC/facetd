@@ -47,8 +47,77 @@ final class ParamSegment extends PathSegment {
   String toString() => 'ParamSegment($name, $type)';
 }
 
-/// Supported parameter types. Regex conversion is deferred to M18.
-enum ParamType { string, integer, uuid }
+/// Supported parameter types. Sealed so adding RegexParam (or others) is an
+/// exhaustive-switch change. Never part of the INV-06 surface.
+///
+/// Existing call sites that used the enum values continue to work via the
+/// static constants [string], [integer], and [uuid].
+sealed class ParamType {
+  const ParamType();
+
+  /// Any non-empty string.
+  static const string = StringParam();
+
+  /// Integer (optional leading minus).
+  static const integer = IntegerParam();
+
+  /// Canonical UUID (lowercased on bind).
+  static const uuid = UuidParam();
+}
+
+/// Any non-empty string.
+final class StringParam extends ParamType {
+  const StringParam();
+
+  @override
+  bool operator ==(Object other) => other is StringParam;
+  @override
+  int get hashCode => 0;
+  @override
+  String toString() => 'ParamType.string';
+}
+
+/// Integer (optional leading minus).
+final class IntegerParam extends ParamType {
+  const IntegerParam();
+
+  @override
+  bool operator ==(Object other) => other is IntegerParam;
+  @override
+  int get hashCode => 1;
+  @override
+  String toString() => 'ParamType.integer';
+}
+
+/// Canonical UUID (lowercased on bind).
+final class UuidParam extends ParamType {
+  const UuidParam();
+
+  @override
+  bool operator ==(Object other) => other is UuidParam;
+  @override
+  int get hashCode => 2;
+  @override
+  String toString() => 'ParamType.uuid';
+}
+
+/// Custom regular expression. Pattern is validated at composition time.
+///
+/// The matched raw segment is bound as a `String` when [pattern] matches.
+final class RegexParam extends ParamType {
+  /// Dart regular expression source (compiled with [RegExp.hasMatch]).
+  final String pattern;
+
+  const RegexParam(this.pattern);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RegexParam && other.pattern == pattern;
+  @override
+  int get hashCode => pattern.hashCode;
+  @override
+  String toString() => 'RegexParam($pattern)';
+}
 
 // ---------------------------------------------------------------------------
 // Node specs (const, pure Dart)
@@ -291,6 +360,15 @@ final class ParamMismatch extends MicroGraphError {
   const ParamMismatch(this.addressId);
   @override
   String toString() => 'ParamMismatch($addressId)';
+}
+
+/// A [RegexParam] whose pattern is not a valid Dart regular expression.
+final class InvalidRegexParam extends MicroGraphError {
+  final String nodeId;
+  final String pattern;
+  const InvalidRegexParam(this.nodeId, this.pattern);
+  @override
+  String toString() => 'InvalidRegexParam($nodeId, $pattern)';
 }
 
 /// Liveness findings. Reported, never fatal.
