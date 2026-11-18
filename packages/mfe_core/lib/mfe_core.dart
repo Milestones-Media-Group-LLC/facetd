@@ -13,3 +13,4 @@ export 'src/micro_restoration.dart';
 export 'src/micro_router.dart';
 export 'src/micro_telemetry.dart';
 export 'src/shell_navigator.dart';
+export 'src/mfe_bundles_panel.dart';
