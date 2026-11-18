@@ -167,6 +167,43 @@ void main() {
       expect(chainB.visited.map((node) => node.nodeId), contains('m2'));
     });
 
+    test('regex ParamType binds a deep category tree', () {
+      final segments = [
+        for (var i = 0; i < 12; i++) 'cat$i',
+      ];
+      final result = match(
+        [
+          _descriptor('catalog', [
+            GroupNodeSpec(
+              id: 'category',
+              segments: [
+                ParamSegment(
+                  'slug',
+                  type: const RegexParam(r'^[a-z0-9-]+$'),
+                ),
+              ],
+            ),
+            const PageNodeSpec(id: 'leaf', parent: 'category', segments: []),
+            const MountNodeSpec(
+              id: 'nest',
+              parent: 'category',
+              addressId: 'self',
+            ),
+          ]),
+        ],
+        Uri.parse('/${segments.join('/')}'),
+        addressBindings: {'self': 'catalog'},
+      );
+      expect(result, isA<MatchedChain>());
+      final chain = result as MatchedChain;
+      expect(chain.frames.single.nodeId, 'leaf');
+      expect(chain.params['slug'], 'cat11');
+      expect(
+        chain.visited.where((node) => node.nodeId == 'category'),
+        hasLength(12),
+      );
+    });
+
     test('consuming cycle resolves a 50-segment url', () {
       final names = [for (var i = 0; i < 50; i++) 'n$i'];
       final result = match(
