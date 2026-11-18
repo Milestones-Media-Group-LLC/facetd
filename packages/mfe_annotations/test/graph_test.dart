@@ -396,6 +396,67 @@ void main() {
       expect(key, viaA);
     });
   });
+
+  group('RegexParam (M18.5)', () {
+    test('binds when pattern matches', () {
+      final descriptors = [
+        MfeGraphDescriptor(
+          mfeId: 'catalog',
+          moduleUri: 'package:catalog/catalog.dart',
+          nodes: [
+            PageNodeSpec(
+              id: 'category',
+              segments: [
+                LiteralSegment('cat'),
+                ParamSegment('slug', type: RegexParam(r'^[a-z0-9-]+$')),
+              ],
+            ),
+          ],
+        ),
+      ];
+      final hit = match(descriptors, Uri.parse('/cat/electronics'));
+      expect(hit, isA<MatchedChain>());
+      expect((hit as MatchedChain).params['slug'], 'electronics');
+    });
+
+    test('rejects non-matching segment', () {
+      final descriptors = [
+        MfeGraphDescriptor(
+          mfeId: 'catalog',
+          moduleUri: 'package:catalog/catalog.dart',
+          nodes: [
+            PageNodeSpec(
+              id: 'category',
+              segments: [
+                LiteralSegment('cat'),
+                ParamSegment('slug', type: RegexParam(r'^[a-z0-9-]+$')),
+              ],
+            ),
+          ],
+        ),
+      ];
+      final miss = match(descriptors, Uri.parse('/cat/Electronics!'));
+      expect(miss, isA<NoMatch>());
+    });
+
+    test('validate rejects ill-formed regex', () {
+      final descriptors = [
+        MfeGraphDescriptor(
+          mfeId: 'bad',
+          moduleUri: 'package:bad/bad.dart',
+          nodes: [
+            PageNodeSpec(
+              id: 'node',
+              segments: [ParamSegment('x', type: RegexParam(r'['))],
+            ),
+          ],
+        ),
+      ];
+      final validation = validate(descriptors);
+      expect(validation.errors, isNotEmpty);
+      expect(validation.errors.any((e) => e is InvalidRegexParam), isTrue);
+    });
+  });
 }
 
 MfeGraphDescriptor _descriptor(String id, List<MicroNodeSpec> nodes) {

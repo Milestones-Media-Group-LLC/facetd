@@ -362,10 +362,13 @@ String _segments(List<PathSegment> segments) {
 
 String _segment(PathSegment segment) => switch (segment) {
   LiteralSegment(:final value) => 'LiteralSegment(${_quote(value)})',
-  ParamSegment(:final name, :final type) =>
-    type == ParamType.string
-        ? 'ParamSegment(${_quote(name)})'
-        : 'ParamSegment(${_quote(name)}, type: ParamType.${type.name})',
+  ParamSegment(:final name, :final type) => switch (type) {
+    StringParam() => 'ParamSegment(${_quote(name)})',
+    IntegerParam() => 'ParamSegment(${_quote(name)}, type: ParamType.integer)',
+    UuidParam() => 'ParamSegment(${_quote(name)}, type: ParamType.uuid)',
+    RegexParam(:final pattern) =>
+      'ParamSegment(${_quote(name)}, type: RegexParam(${_quote(pattern)}))',
+  },
 };
 
 String _set(Set<String> values) {

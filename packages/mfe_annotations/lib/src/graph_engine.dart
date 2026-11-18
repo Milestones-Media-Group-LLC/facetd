@@ -158,6 +158,7 @@ GraphValidation validate(
   }
 
   errors.addAll(_nonConsumingCycles(descriptors, addressBindings));
+  errors.addAll(_invalidRegexParams(descriptors));
 
   final sites = _staticSites(
     descriptors,
@@ -221,6 +222,25 @@ MfeGraphDescriptor? _bound(
   Map<String, String> bindings,
   String addressId,
 ) => _Index(descriptors, bindings).bound(addressId);
+
+List<MicroGraphError> _invalidRegexParams(List<MfeGraphDescriptor> descriptors) {
+  final errors = <MicroGraphError>[];
+  for (final descriptor in descriptors) {
+    for (final node in descriptor.nodes) {
+      for (final segment in _ownSegments(node)) {
+        if (segment is! ParamSegment) continue;
+        final type = segment.type;
+        if (type is! RegexParam) continue;
+        try {
+          RegExp(type.pattern);
+        } on FormatException {
+          errors.add(InvalidRegexParam(node.id, type.pattern));
+        }
+      }
+    }
+  }
+  return errors;
+}
 
 List<String> _segmentsOf(Uri location) =>
     location.pathSegments.where((segment) => segment.isNotEmpty).toList();
@@ -508,10 +528,22 @@ _Taken? _take(
 }
 
 Object? _parseParam(ParamType type, String raw) => switch (type) {
-  ParamType.string => raw.isEmpty ? null : raw,
-  ParamType.integer => _integer.hasMatch(raw) ? int.parse(raw) : null,
-  ParamType.uuid => _uuid.hasMatch(raw) ? raw.toLowerCase() : null,
+  StringParam() => raw.isEmpty ? null : raw,
+  IntegerParam() => _integer.hasMatch(raw) ? int.parse(raw) : null,
+  UuidParam() => _uuid.hasMatch(raw) ? raw.toLowerCase() : null,
+  RegexParam(:final pattern) =>
+    _safeRegex(pattern).hasMatch(raw) ? raw : null,
 };
+
+/// Returns a compiled RegExp or a never-matching one if the pattern is invalid.
+/// Validation of the pattern itself happens in [validate].
+RegExp _safeRegex(String pattern) {
+  try {
+    return RegExp(pattern);
+  } on FormatException {
+    return RegExp(r'(?!x)x'); // never matches
+  }
+}
 
 String _join(List<String> consumed) =>
     consumed.isEmpty ? '' : '/${consumed.join('/')}';
