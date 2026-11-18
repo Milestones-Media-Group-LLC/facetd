@@ -96,10 +96,6 @@ class _RoutedFederation extends MicroAppModule {
   }
 
   @override
-  Widget? handleRoute(String path, BuildContext context) {
-    if (!Uri.parse(path).path.startsWith('/shop')) return null;
-    final child = childScopes[path] ??= scope.createChildScope()
-      ..onDispose(() => disposedRoutes.add(path));
     return MicroBoundary(
       scope: child,
       child: Scaffold(

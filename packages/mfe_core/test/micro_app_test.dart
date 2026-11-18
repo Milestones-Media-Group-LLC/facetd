@@ -45,20 +45,6 @@ class _ShopModule extends MicroAppModule {
   void registerOnBus(MicroContractBus bus) {}
 
   @override
-  Widget? handleRoute(String path, BuildContext context) => Text('loaded $path');
-
-  @override
-  Page<Object?>? buildPage(
-    RouteSettings settings, {
-    LocalKey? key,
-    String? restorationId,
-  }) {
-    return MaterialPage<Object?>(
-      key: key,
-      name: settings.name,
-      restorationId: restorationId,
-      child: Text('loaded ${settings.name}'),
-    );
   }
 }
 

@@ -19,11 +19,6 @@ class _StubModule extends MicroAppModule {
   @override
   void registerOnBus(MicroContractBus bus) {}
   @override
-  Widget? handleRoute(String path, BuildContext context) => null;
-}
-
-class _Mod extends MicroAppModule {
-  _Mod(this.scope, {this.onRegister});
 
   final MicroScope scope;
   final void Function(MicroContractBus bus)? onRegister;
@@ -34,26 +29,6 @@ class _Mod extends MicroAppModule {
   }
 
   @override
-  Widget? handleRoute(String path, BuildContext context) => Text('ready $path');
-}
-
-MfeManifest _manifest(
-  String id,
-  Future<void> Function() loadLibrary, {
-  List<MicroRouteGuard> guards = const [],
-  Map<String, String> requires = const {},
-  Set<Type> intents = const {},
-  void Function(MicroContractBus bus)? onRegister,
-}) {
-  return MfeManifest(
-    id: id,
-    routePrefixes: <String>['/$id'],
-    loadLibrary: loadLibrary,
-    builder: (scope) => _Mod(scope, onRegister: onRegister),
-    guards: guards,
-    intents: intents,
-    requires: requires,
-  );
 }
 
 String _label(MfeLoadState state) => switch (state) {

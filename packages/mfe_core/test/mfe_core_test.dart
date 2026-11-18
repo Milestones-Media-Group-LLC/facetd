@@ -62,12 +62,6 @@ class _FakeFederation extends MicroAppModule {
   }
 
   @override
-  Widget? handleRoute(String path, BuildContext context) {
-    if (!Uri.parse(path).path.startsWith(prefix)) return null;
-    return MicroBoundary<TestIntent, TestResult>(
-      scope: scope.createChildScope(),
-      child: Text('Mounted $path'),
-    );
   }
 }
 

@@ -212,19 +212,7 @@ abstract class MicroAppModule {
   /// Registers the necessary intent handlers and dependencies for this module.
   void registerOnBus(MicroContractBus bus);
 
-  /// Resolves a route path directly to a widget if supported by this module.
-  ///
-  /// Pageless entry point. The host builds pages through [buildPage].
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  Widget? handleRoute(String path, BuildContext context) => null;
-
-  /// Generates a [Route] for the given [settings] if matched by this module.
-  ///
-  /// Pageless entry point. The host builds pages through [buildPage].
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) => null;
-
-  /// Page-API counterpart of `onGenerateRoute` used by `MicroRouterDelegate`:
+  /// Page-API entry point used by `MicroRouterDelegate`:
   /// a transition-aware [Page] for [settings] (keyed by [key], restorable via
   /// [restorationId]) if matched by this module.
   Page<Object?>? buildPage(
