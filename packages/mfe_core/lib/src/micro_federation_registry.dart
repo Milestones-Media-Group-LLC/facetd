@@ -89,6 +89,9 @@ class CallbackRouteGuard extends MicroRouteGuard {
 ///
 /// The manifest is pure metadata: the MFE's code is only pulled in when
 /// [MicroFederationRegistry.ensureLoaded] runs [loadLibrary].
+/// @deprecated Use generated graph descriptors and host composition (M17+).
+/// Removed in M18.7. Call sites should move to [MicroComposition].
+@Deprecated('Use generated graph descriptors and host composition.')
 class MfeManifest {
   /// Unique MFE identifier, matching `@MicroFrontend(id)`.
   final String id;
