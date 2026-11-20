@@ -3,7 +3,10 @@
 ## Unreleased
 
 ### Changed
-- Melos auto-versioning enabled. Use `dart run melos version` to bump package versions from conventional commits and update this changelog.
+- Melos auto-versioning enabled.
+  - Each package has its own `version` and `CHANGELOG.md`.
+  - `dart run melos version` bumps only the packages that changed (from conventional commits).
+  - The root changelog records the set of compatible package versions that ship together as a repo release.
 
 ## [0.1.0] - 2026-11-18
 
