@@ -1,0 +1,37 @@
+{
+  "name": "checkout",
+  "version": "1.1.0",
+  "sealedRoots": {
+    "CheckoutAddress": [
+      "CheckoutCartAddress"
+    ],
+    "CheckoutIntent": [
+      "OneClickBuyIntent",
+      "StartCheckoutIntent"
+    ],
+    "CheckoutResult": [
+      "CartModifiedResult"
+    ]
+  },
+  "leaves": {
+    "CartModifiedResult": [
+      "{required String cartId}"
+    ],
+    "CheckoutCartAddress": [
+      "{required String cartId}"
+    ],
+    "OneClickBuyIntent": [
+      "{required String productId}"
+    ],
+    "PaymentAuthorized": [
+      "{required String transactionId}"
+    ],
+    "StartCheckoutIntent": [
+      "{required String cartId}"
+    ]
+  },
+  "routes": {
+    "CheckoutCartAddress.nodeId": "checkout.cart",
+    "CheckoutRoutes.prefix": "/checkout"
+  }
+}

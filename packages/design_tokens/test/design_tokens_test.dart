@@ -41,6 +41,19 @@ void main() {
       expect(tokens.surfaceBackground.color, const Color(0xFFFFFFFF));
     });
 
+    test('omitted onPrimary contrasts with a remote primary', () {
+      final darkPrimary = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+      });
+      expect(darkPrimary.surfaceOnPrimary.color, const Color(0xFFFFFFFF));
+
+      final explicit = MfeDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#1E1E2E',
+        'semantic.surface.onPrimary': '#FFD700',
+      });
+      expect(explicit.surfaceOnPrimary.color, const Color(0xFFFFD700));
+    });
+
     test('copyWith updates specified fields', () {
       final tokens = MfeDesignTokens.baseline();
       final updated = tokens.copyWith(
@@ -71,6 +84,255 @@ void main() {
       expect(lerped.surfaceBackground.color, expectedColor);
 
       expect(lerped.spacingMd.value, 24.0);
+    });
+  });
+
+  group('M9: typography, elevation, motion', () {
+    test('baseline exposes compiled typography tokens', () {
+      final tokens = MfeDesignTokens.baseline();
+
+      expect(tokens.typographyHeadingLg.style.fontSize, 28);
+      expect(tokens.typographyHeadingLg.style.fontWeight, FontWeight.w700);
+      expect(tokens.typographyHeadingLg.style.height, 1.2);
+
+      expect(tokens.typographyHeadingMd.style.fontSize, 20);
+      expect(tokens.typographyHeadingMd.style.fontWeight, FontWeight.w500);
+      expect(tokens.typographyHeadingMd.style.height, 1.25);
+
+      expect(tokens.typographyBodyMd.style.fontSize, 16);
+      expect(tokens.typographyBodyMd.style.fontWeight, FontWeight.w400);
+      expect(tokens.typographyBodyMd.style.height, 1.5);
+
+      expect(tokens.typographyCaption.style.fontSize, 12);
+      expect(tokens.typographyCaption.style.fontWeight, FontWeight.w400);
+      expect(tokens.typographyCaption.style.height, 1.4);
+    });
+
+    test('baseline exposes elevation and motion tokens', () {
+      final tokens = MfeDesignTokens.baseline();
+
+      expect(tokens.elevationNone.value, 0);
+      expect(tokens.elevationLow.value, 2);
+      expect(tokens.elevationMedium.value, 6);
+      expect(tokens.elevationHigh.value, 12);
+
+      expect(tokens.motionFast.duration, const Duration(milliseconds: 100));
+      expect(tokens.motionNormal.duration, const Duration(milliseconds: 250));
+      expect(tokens.motionSlow.duration, const Duration(milliseconds: 400));
+    });
+
+    test('resolveTypography/Elevation/Motion resolve sealed subclasses exhaustively', () {
+      final tokens = MfeDesignTokens.baseline();
+
+      expect(
+        tokens.resolveTypography(const TypographyHeadingLg(TextStyle())),
+        tokens.typographyHeadingLg.style,
+      );
+      expect(
+        tokens.resolveTypography(const TypographyCaption(TextStyle())).fontSize,
+        12,
+      );
+      expect(tokens.resolveElevation(const ElevationMedium(0)), 6);
+      expect(tokens.resolveElevation(const ElevationHigh(0)), 12);
+      expect(tokens.resolveMotion(const MotionSlow(Duration.zero)), const Duration(milliseconds: 400));
+      expect(tokens.resolveMotion(const MotionFast(Duration.zero)), const Duration(milliseconds: 100));
+    });
+
+    test('sealed token hierarchies support exhaustive switches', () {
+      String describe(TypographyToken t) => switch (t) {
+            TypographyHeadingLg() => 'headingLg',
+            TypographyHeadingMd() => 'headingMd',
+            TypographyBodyMd() => 'bodyMd',
+            TypographyCaption() => 'caption',
+          };
+      String level(ElevationToken e) => switch (e) {
+            ElevationNone() => 'none',
+            ElevationLow() => 'low',
+            ElevationMedium() => 'medium',
+            ElevationHigh() => 'high',
+          };
+      String speed(MotionToken m) => switch (m) {
+            MotionFast() => 'fast',
+            MotionNormal() => 'normal',
+            MotionSlow() => 'slow',
+          };
+
+      final tokens = MfeDesignTokens.baseline();
+      expect(describe(tokens.typographyBodyMd), 'bodyMd');
+      expect(level(tokens.elevationHigh), 'high');
+      expect(speed(tokens.motionNormal), 'normal');
+    });
+
+    test('copyWith updates new token fields', () {
+      final updated = MfeDesignTokens.baseline().copyWith(
+        typographyBodyMd: const TypographyBodyMd(TextStyle(fontSize: 18)),
+        elevationHigh: const ElevationHigh(24),
+        motionFast: const MotionFast(Duration(milliseconds: 50)),
+      );
+
+      expect(updated.typographyBodyMd.style.fontSize, 18);
+      expect(updated.elevationHigh.value, 24);
+      expect(updated.motionFast.duration, const Duration(milliseconds: 50));
+      // Untouched fields keep baseline values.
+      expect(updated.typographyHeadingLg.style.fontSize, 28);
+      expect(updated.elevationLow.value, 2);
+      expect(updated.motionSlow.duration, const Duration(milliseconds: 400));
+    });
+
+    test('lerp interpolates typography, elevation and motion', () {
+      final a = MfeDesignTokens.baseline();
+      final b = a.copyWith(
+        typographyHeadingLg: const TypographyHeadingLg(
+          TextStyle(fontSize: 36, fontWeight: FontWeight.w700, height: 1.2),
+        ),
+        elevationMedium: const ElevationMedium(10),
+        motionNormal: const MotionNormal(Duration(milliseconds: 750)),
+      );
+
+      final lerped = a.lerp(b, 0.5);
+
+      expect(lerped.typographyHeadingLg.style.fontSize, 32);
+      expect(lerped.typographyHeadingLg.style.fontWeight, FontWeight.w700);
+      expect(lerped.elevationMedium.value, 8);
+      expect(lerped.motionNormal.duration, const Duration(milliseconds: 500));
+      // Unchanged fields lerp to themselves.
+      expect(lerped.elevationHigh.value, 12);
+      expect(lerped.motionFast.duration, const Duration(milliseconds: 100));
+    });
+
+    test('lerp returns this when other is not MfeDesignTokens', () {
+      final a = MfeDesignTokens.baseline();
+      expect(identical(a.lerp(null, 0.5), a), isTrue);
+    });
+  });
+
+  group('M9: dark mode', () {
+    test('dark() applies semantic.dark.* surface overrides only', () {
+      final dark = MfeDesignTokens.dark();
+      final base = MfeDesignTokens.baseline();
+
+      expect(dark.surfaceBackground.color, const Color(0xFF121212));
+      expect(dark.surfaceSurface.color, const Color(0xFF212121));
+      expect(dark.surfacePrimary.color, const Color(0xFF90CAF9));
+      expect(dark.surfaceTextPrimary.color, const Color(0xFFFFFFFF));
+      expect(dark.surfaceTextSecondary.color, const Color(0xFF9E9E9E));
+      expect(dark.surfaceOnPrimary.color, const Color(0xFF212121));
+
+      // Non-overridden categories stay at baseline.
+      expect(dark.spacingMd.value, 16);
+      expect(dark.radiusLarge.value, base.radiusLarge.value);
+      expect(dark.typographyHeadingLg.style, base.typographyHeadingLg.style);
+      expect(dark.elevationMedium.value, base.elevationMedium.value);
+      expect(dark.motionNormal.duration, base.motionNormal.duration);
+    });
+
+    test('baseline().lerp(dark(), 0.5) interpolates surfaces and keeps shared values', () {
+      final base = MfeDesignTokens.baseline();
+      final dark = MfeDesignTokens.dark();
+
+      final mid = base.lerp(dark, 0.5);
+
+      expect(
+        mid.surfaceBackground.color,
+        Color.lerp(const Color(0xFFFFFFFF), const Color(0xFF121212), 0.5)!,
+      );
+      expect(
+        mid.surfacePrimary.color,
+        Color.lerp(const Color(0xFF2196F3), const Color(0xFF90CAF9), 0.5)!,
+      );
+      // Values identical in both presets are unchanged by lerp.
+      expect(mid.typographyHeadingLg.style.fontSize, 28);
+      expect(mid.typographyBodyMd.style.height, 1.5);
+      expect(mid.elevationHigh.value, 12);
+      expect(mid.motionSlow.duration, const Duration(milliseconds: 400));
+      expect(mid.spacingMd.value, 16);
+    });
+
+    test('dark() is usable as a ThemeExtension via context.tokens', () {
+      final theme = ThemeData(extensions: [MfeDesignTokens.dark()]);
+      final ext = theme.extension<MfeDesignTokens>();
+      expect(ext, isNotNull);
+      expect(ext!.surfaceBackground.color, const Color(0xFF121212));
+    });
+  });
+
+  group('M9: fromRemoteJson', () {
+    test('parses motion, elevation and typography overrides', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        'semantic.motion.fast': '80ms',
+        'semantic.elevation.high': 20,
+        'semantic.typography.bodyMd': {'fontSize': 18, 'fontWeight': 500},
+      });
+
+      expect(tokens.motionFast.duration, const Duration(milliseconds: 80));
+      expect(tokens.elevationHigh.value, 20);
+      expect(tokens.typographyBodyMd.style.fontSize, 18);
+      expect(tokens.typographyBodyMd.style.fontWeight, FontWeight.w500);
+      // Unspecified typography properties fall back to baseline.
+      expect(tokens.typographyBodyMd.style.height, 1.5);
+
+      // Everything else remains baseline.
+      expect(tokens.motionNormal.duration, const Duration(milliseconds: 250));
+      expect(tokens.elevationMedium.value, 6);
+      expect(tokens.typographyHeadingLg.style.fontSize, 28);
+      expect(tokens.surfacePrimary.color, const Color(0xFF2196F3));
+    });
+
+    test('accepts alternate motion, weight and size encodings', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        'semantic.motion.slow': '1.5s',
+        'semantic.motion.normal': 300,
+        'semantic.typography.headingLg': {'fontSize': '32px', 'fontWeight': 'bold', 'lineHeight': 1.1},
+        'semantic.typography.headingMd': {'fontWeight': 'w600'},
+        'semantic.typography.caption': {'height': 2, 'letterSpacing': 0.5, 'fontFamily': 'Inter'},
+      });
+
+      expect(tokens.motionSlow.duration, const Duration(milliseconds: 1500));
+      expect(tokens.motionNormal.duration, const Duration(milliseconds: 300));
+
+      expect(tokens.typographyHeadingLg.style.fontSize, 32);
+      expect(tokens.typographyHeadingLg.style.fontWeight, FontWeight.w700);
+      expect(tokens.typographyHeadingLg.style.height, 1.1);
+
+      expect(tokens.typographyHeadingMd.style.fontWeight, FontWeight.w600);
+      expect(tokens.typographyHeadingMd.style.fontSize, 20);
+
+      expect(tokens.typographyCaption.style.height, 2);
+      expect(tokens.typographyCaption.style.letterSpacing, 0.5);
+      expect(tokens.typographyCaption.style.fontFamily, 'Inter');
+      expect(tokens.typographyCaption.style.fontSize, 12);
+    });
+
+    test('supports nested DTCG shape and camelCase field keys', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        'semantic': <String, dynamic>{
+          'elevation': <String, dynamic>{
+            'low': <String, dynamic>{r'$value': 4, r'$type': 'number'},
+          },
+          'motion': <String, dynamic>{
+            'fast': <String, dynamic>{r'$value': '120ms', r'$type': 'duration'},
+          },
+        },
+        'elevationMedium': 7,
+      });
+
+      expect(tokens.elevationLow.value, 4);
+      expect(tokens.motionFast.duration, const Duration(milliseconds: 120));
+      expect(tokens.elevationMedium.value, 7);
+    });
+
+    test('ignores malformed values and keeps baseline', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        'semantic.motion.fast': 'soon',
+        'semantic.elevation.high': 'tall',
+        'semantic.typography.bodyMd': 'not-a-map',
+        'semantic.typography.caption': {'fontWeight': 'unknown-weight'},
+      });
+
+      expect(tokens.motionFast.duration, const Duration(milliseconds: 100));
+      expect(tokens.elevationHigh.value, 12);
+      expect(tokens.typographyBodyMd.style.fontSize, 16);
+      expect(tokens.typographyCaption.style.fontWeight, FontWeight.w400);
     });
   });
 }

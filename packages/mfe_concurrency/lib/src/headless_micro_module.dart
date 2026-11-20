@@ -4,7 +4,7 @@ import 'isolate_manager.dart';
 
 /// Base class for headless Microfrontends that run without UI widgets
 /// (e.g., background synchronizers, analytics collectors, receipt generators).
-abstract class HeadlessMicroModule implements MicroAppModule {
+abstract class HeadlessMicroModule extends MicroAppModule {
   final MicroScope scope;
   final IsolateManager isolateManager;
 

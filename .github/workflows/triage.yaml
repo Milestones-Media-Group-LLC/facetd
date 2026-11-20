@@ -1,0 +1,161 @@
+name: Triage
+
+# M13.4: Issue/PR triage automation for the GitHub work-item bus.
+# - Label PRs with area:* by changed paths.
+# - Enforce exactly one state:* label on issues (bot comment if zero or two+).
+# - Move state:code-review when a PR referencing the issue opens;
+#   state:done when a PR with "Closes #N" merges.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  issues:
+    types: [opened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  pr-area-labels:
+    name: PR area labels
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply area labels by path
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const areas = new Set();
+            const rules = [
+              { label: 'area:core', re: /^packages\/mfe_core\// },
+              { label: 'area:codegen', re: /^packages\/mfe_codegen\// },
+              { label: 'area:tokens', re: /^packages\/design_tokens\// },
+              { label: 'area:lints', re: /^packages\/mfe_lints\// },
+              { label: 'area:annotations', re: /^packages\/mfe_annotations\// },
+              { label: 'area:concurrency', re: /^packages\/mfe_concurrency\// },
+              { label: 'area:contracts', re: /^contracts\// },
+              { label: 'area:features', re: /^features\// },
+              { label: 'area:host', re: /^apps\/host_shell\// },
+              { label: 'area:ci', re: /^\.github\// },
+            ];
+            for (const file of files) {
+              for (const rule of rules) {
+                if (rule.re.test(file.filename)) areas.add(rule.label);
+              }
+            }
+            if (areas.size === 0) return;
+            const { data: existing } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+            });
+            const current = new Set(existing.map(l => l.name));
+            for (const label of areas) {
+              if (!current.has(label)) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  labels: [label],
+                });
+              }
+            }
+            core.info(`Applied area labels: ${[...areas].join(', ')}`);
+
+  issue-state-enforcement:
+    name: Enforce exactly one state:* label
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check state labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const { data: labels } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+            });
+            const stateLabels = labels.filter(l => l.name.startsWith('state:'));
+            if (stateLabels.length === 1) {
+              core.info(`OK: exactly one state label (${stateLabels[0].name})`);
+              return;
+            }
+            const msg = stateLabels.length === 0
+              ? 'This issue has **zero** `state:*` labels. Exactly one is required (`state:backlog`, `state:ready`, `state:in-progress`, `state:code-review`, `state:done`, or `state:blocked`).'
+              : `This issue has **${stateLabels.length}** `state:*` labels (${stateLabels.map(l => l.name).join(', ')}). Exactly one is required.`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: msg,
+            });
+            core.warning(msg);
+
+  pr-state-transitions:
+    name: PR open/merge state transitions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update linked issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+            // Match bare-line "Closes #N" (and Fixes/Resolves) as required by agent-workflow.md
+            const closeRe = /^(Closes|Fixes|Resolves)\s+#(\d+)\s*$/gmi;
+            const closes = [];
+            let m;
+            while ((m = closeRe.exec(body)) !== null) closes.push(Number(m[2]));
+            if (closes.length === 0) {
+              core.info('No Closes #N lines found');
+              return;
+            }
+            const isMerge = context.payload.action === 'closed' && pr.merged === true;
+            const targetState = isMerge ? 'state:done' : 'state:code-review';
+            for (const num of closes) {
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: num,
+                });
+                const currentStates = issue.labels
+                  .map(l => typeof l === 'string' ? l : l.name)
+                  .filter(n => n.startsWith('state:'));
+                // Remove other state:* labels, add the target
+                for (const s of currentStates) {
+                  if (s !== targetState) {
+                    await github.rest.issues.removeLabel({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      issue_number: num,
+                      name: s,
+                    }).catch(() => {});
+                  }
+                }
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: num,
+                  labels: [targetState],
+                });
+                core.info(`#${num} → ${targetState}`);
+              } catch (e) {
+                core.warning(`Could not update #${num}: ${e.message}`);
+              }
+            }

@@ -4,6 +4,12 @@ import 'package:build/build.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:source_gen/source_gen.dart';
 
+import 'mfe_federation_emitter.dart';
+
+/// Generates a standalone `main()` workbench (`.sandbox.g.dart`) for every
+/// `@MicroFrontend` class: mounts routes through the generated federation,
+/// toggles between `MfeDesignTokens.baseline()` and `MfeDesignTokens.dark()`,
+/// offers quick-launch chips for every `@MicroRoute`, and logs bus events.
 class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
   const MicroSandboxGenerator();
 
@@ -36,19 +42,26 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
       TypeChecker.fromUrl('package:mfe_annotations/mfe_annotations.dart#MicroRoute'),
     ]);
 
-    String defaultRoute = '/';
+    // Turn every @MicroRoute pattern (e.g. /checkout/:cartId) into a demo path
+    // (/checkout/demo-cartId) for the quick-launch chips; the first one seeds
+    // the route text field.
+    final quickRoutes = <String>[];
     for (final method in element.methods) {
       if (routeChecker.hasAnnotationOf(method)) {
         final routeAnnotation = routeChecker.firstAnnotationOf(method)!;
         final path = ConstantReader(routeAnnotation).read('path').stringValue;
-        // Turn /checkout/:cartId into /checkout/demo-cart-123 for default sandbox route text
-        defaultRoute = path.replaceAllMapped(
-          RegExp(r':([a-zA-Z0-9_]+)'),
-          (match) => 'demo-${match.group(1)}',
-        );
-        break;
+        final demo = MfeFederationEmitter.demoPath(path);
+        if (demo.contains("'")) {
+          throw InvalidGenerationSourceError(
+            "@MicroRoute path '$path' must not contain single quotes.",
+            element: method,
+          );
+        }
+        quickRoutes.add(demo);
       }
     }
+    final defaultRoute = quickRoutes.isEmpty ? '/' : quickRoutes.first;
+    final quickRouteList = quickRoutes.map((r) => "'$r'").join(', ');
 
     final buffer = StringBuffer();
     buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
@@ -77,6 +90,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('  final List<MicroEvent> _eventsLog = [];');
     buffer.writeln('  bool _isDarkMode = false;');
     buffer.writeln("  late final TextEditingController _routeController;");
+    buffer.writeln('  static const List<String> _quickRoutes = [$quickRouteList];');
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void initState() {');
@@ -106,14 +120,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  Widget build(BuildContext context) {');
-    buffer.writeln('    final tokens = _isDarkMode');
-    buffer.writeln('        ? MfeDesignTokens.baseline().copyWith(');
-    buffer.writeln('            surfaceBackground: const SurfaceBackground(Color(0xFF121212)),');
-    buffer.writeln('            surfaceSurface: const SurfaceSurface(Color(0xFF1E1E1E)),');
-    buffer.writeln('            surfaceTextPrimary: const SurfaceTextPrimary(Color(0xFFFFFFFF)),');
-    buffer.writeln('            surfaceTextSecondary: const SurfaceTextSecondary(Color(0xFFB0B0B0)),');
-    buffer.writeln('          )');
-    buffer.writeln('        : MfeDesignTokens.baseline();');
+    buffer.writeln('    final tokens = _isDarkMode ? MfeDesignTokens.dark() : MfeDesignTokens.baseline();');
     buffer.writeln();
     buffer.writeln('    return MaterialApp(');
     buffer.writeln("      title: '$className Sandbox',");
@@ -137,23 +144,41 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('            Container(');
     buffer.writeln('              padding: const EdgeInsets.all(12),');
     buffer.writeln('              color: tokens.surfaceSurface.color,');
-    buffer.writeln('              child: Row(');
+    buffer.writeln('              child: Column(');
+    buffer.writeln('                crossAxisAlignment: CrossAxisAlignment.stretch,');
     buffer.writeln('                children: [');
-    buffer.writeln('                  Expanded(');
-    buffer.writeln('                    child: TextField(');
-    buffer.writeln('                      controller: _routeController,');
-    buffer.writeln('                      decoration: const InputDecoration(');
-    buffer.writeln("                        labelText: 'Route URI',");
-    buffer.writeln('                        border: OutlineInputBorder(),');
-    buffer.writeln('                        isDense: true,');
+    buffer.writeln('                  Row(');
+    buffer.writeln('                    children: [');
+    buffer.writeln('                      Expanded(');
+    buffer.writeln('                        child: TextField(');
+    buffer.writeln('                          controller: _routeController,');
+    buffer.writeln('                          decoration: const InputDecoration(');
+    buffer.writeln("                            labelText: 'Route URI',");
+    buffer.writeln('                            border: OutlineInputBorder(),');
+    buffer.writeln('                            isDense: true,');
+    buffer.writeln('                          ),');
+    buffer.writeln('                        ),');
     buffer.writeln('                      ),');
-    buffer.writeln('                    ),');
+    buffer.writeln('                      const SizedBox(width: 8),');
+    buffer.writeln('                      ElevatedButton.icon(');
+    buffer.writeln('                        icon: const Icon(Icons.refresh),');
+    buffer.writeln("                        label: const Text('Mount Route'),");
+    buffer.writeln('                        onPressed: () => setState(() {}),');
+    buffer.writeln('                      ),');
+    buffer.writeln('                    ],');
     buffer.writeln('                  ),');
-    buffer.writeln('                  const SizedBox(width: 8),');
-    buffer.writeln('                  ElevatedButton.icon(');
-    buffer.writeln('                    icon: const Icon(Icons.refresh),');
-    buffer.writeln("                    label: const Text('Mount Route'),");
-    buffer.writeln('                    onPressed: () => setState(() {}),');
+    buffer.writeln('                  const SizedBox(height: 8),');
+    buffer.writeln('                  Wrap(');
+    buffer.writeln('                    spacing: 8,');
+    buffer.writeln('                    runSpacing: 4,');
+    buffer.writeln('                    children: [');
+    buffer.writeln('                      for (final route in _quickRoutes)');
+    buffer.writeln('                        ActionChip(');
+    buffer.writeln('                          avatar: const Icon(Icons.route, size: 16),');
+    buffer.writeln('                          label: Text(route),');
+    buffer.writeln('                          onPressed: () => setState(() => _routeController.text = route),');
+    buffer.writeln('                        ),');
+    buffer.writeln('                    ],');
     buffer.writeln('                  ),');
     buffer.writeln('                ],');
     buffer.writeln('              ),');
@@ -162,6 +187,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('              child: Builder(');
     buffer.writeln('                builder: (routeContext) {');
     buffer.writeln('                  final path = _routeController.text.trim();');
+    buffer.writeln('                  // ignore: deprecated_member_use_from_same_package');
     buffer.writeln('                  final widget = _federation.handleRoute(path, routeContext);');
     buffer.writeln('                  if (widget == null) {');
     buffer.writeln('                    return Center(');
@@ -221,6 +247,7 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('          ],');
     buffer.writeln('        ),');
     buffer.writeln('      ),');
+    buffer.writeln('      // ignore: deprecated_member_use_from_same_package');
     buffer.writeln('      onGenerateRoute: _federation.onGenerateRoute,');
     buffer.writeln('    );');
     buffer.writeln('  }');

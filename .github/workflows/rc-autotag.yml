@@ -1,0 +1,50 @@
+name: RC auto-tag
+
+# M13.5: Tag main after a successful hardening run on push.
+# Tag format: vX.Y.Z-rc.N derived from the root VERSION file.
+# Does not re-tag commits that already have a matching tag.
+
+on:
+  workflow_run:
+    workflows: ["Hardening"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag release candidate
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Derive and apply RC tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          if [[ -z "$VERSION" ]]; then
+            echo "VERSION file is empty" >&2
+            exit 1
+          fi
+          SHA="${{ github.event.workflow_run.head_sha }}"
+          # Count existing tags for this version to pick the next rc number
+          EXISTING=$(git tag -l "v${VERSION}-rc.*" | wc -l | tr -d ' ')
+          NEXT=$((EXISTING + 1))
+          TAG="v${VERSION}-rc.${NEXT}"
+          # Skip if this exact SHA is already tagged with any v*-rc.*
+          if git tag --points-at "$SHA" | grep -q '^v.*-rc\.'; then
+            echo "SHA $SHA already has an RC tag; skipping"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release candidate $TAG" "$SHA"
+          git push origin "$TAG"
+          echo "Tagged $SHA as $TAG"

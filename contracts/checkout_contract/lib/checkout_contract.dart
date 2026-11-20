@@ -1,4 +1,20 @@
+@MicroContract('checkout', version: '1.1.0')
+library checkout_contract;
+
 import 'package:mfe_annotations/mfe_annotations.dart';
+
+/// Version of this contract; must match `@MicroContract` (checked by INV-06).
+const String checkoutContractVersion = '1.1.0';
+
+// --- Routes ---
+
+/// Route paths owned by the checkout MFE, so other MFEs can navigate into it
+/// without importing `checkout_mfe` (INV-01).
+abstract final class CheckoutRoutes {
+  static const String prefix = '/checkout';
+
+  static String cart(String cartId) => '$prefix/$cartId';
+}
 
 // --- Intents ---
 
@@ -28,4 +44,20 @@ final class CartModifiedResult extends CheckoutResult {
 final class PaymentAuthorized implements MicroEvent {
   final String transactionId;
   PaymentAuthorized({required this.transactionId});
+}
+
+// --- Addresses ---
+
+/// Navigation addresses exported by the checkout contract.
+sealed class CheckoutAddress implements MicroNodeAddress {
+  const CheckoutAddress();
+}
+
+/// A checkout cart. [cartId] is the path parameter of that page.
+final class CheckoutCartAddress extends CheckoutAddress {
+  static const String nodeId = 'checkout.cart';
+
+  final String cartId;
+
+  const CheckoutCartAddress({required this.cartId});
 }

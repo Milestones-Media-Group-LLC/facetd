@@ -1,4 +1,5 @@
 name: flutter_mfe_workspace
+description: Dart/Flutter Microfrontend Framework (0.1.0 — M0–M18)
 environment:
   sdk: "^3.9.0"
 
@@ -11,7 +12,10 @@ workspace:
   - packages/mfe_concurrency
   - packages/mfe_lints
   - contracts/checkout_contract
+  - contracts/catalog_contract
   - features/checkout_mfe
+  - features/catalog_mfe
+  - features/receipt_mfe
 
 dev_dependencies:
   melos: ^8.0.0
@@ -21,14 +25,34 @@ dev_dependencies:
 melos:
   scripts:
     codegen:
-      run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
+      run: dart run melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
       description: "Run code generation across packages that depend on build_runner"
     codegen:watch:
-      run: melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
+      run: dart run melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
       description: "Run code generation watcher across packages that depend on build_runner"
+    codegen:check:
+      run: >-
+        dart run melos run codegen &&
+        if [ -n "$(git status --porcelain -- '*.g.dart')" ]; then
+        echo "Generated files are stale; run 'dart run melos run codegen' and commit:";
+        git status --porcelain -- '*.g.dart'; git --no-pager diff --stat -- '*.g.dart'; exit 1;
+        fi
+      description: "Regenerate code and fail if any committed *.g.dart is stale, hand-edited or missing"
     test:changed:
-      run: melos exec -- "flutter test"
-      description: "Run flutter tests across packages"
+      run: dart run melos exec --dir-exists="test" -- "flutter test --exclude-tags golden"
+      description: "Run flutter tests across packages (goldens excluded; see test:goldens)"
+    test:goldens:
+      run: dart run melos exec -c 1 --dir-exists="test/goldens" -- "flutter test test/goldens --tags golden"
+      description: "Run pixel golden tests (macOS reference images; CI runs them on macOS only)"
+    test:goldens:update:
+      run: dart run melos exec -c 1 --dir-exists="test/goldens" -- "flutter test test/goldens --tags golden --update-goldens"
+      description: "Regenerate golden reference images after an intentional visual change (on macOS)"
+    lint:invariants:
+      run: dart run packages/mfe_lints/bin/mfe_lint.dart
+      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
     sandbox:checkout:
-      run: melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
+      run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"
+    sandbox:catalog:
+      run: dart run melos exec --scope="catalog_mfe" -- "flutter run -t lib/catalog_module.sandbox.g.dart"
+      description: "Launch isolated catalog MFE sandbox harness"

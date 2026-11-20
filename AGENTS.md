@@ -5,6 +5,7 @@
 > * **Monorepo Engine:** Dart 3.9+ Pub Workspaces (`resolution: workspace`) + Melos 8+
 > * **Core Pillars:** Zero-UI Sealed Contracts (`sealed class`), `source_gen` Codegen, W3C DTCG Design Tokens (`ThemeExtension`), Fault-Isolating `MicroBoundary` (`StatelessElement`)
 > * **State Tracker:** **MUST** read and update [`SAVEPOINT.yaml`](./SAVEPOINT.yaml) before and after every atomic milestone.
+> * **Current release:** 0.1.0 (M0–M18 complete). See [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
@@ -30,9 +31,11 @@ All autonomous agents operating in this repository **MUST** enforce these non-ne
 
 * **INV-01 (Strict MFE Isolation):** A package under `features/*_mfe` **MUST NEVER** import another `features/*_mfe` package. All cross-MFE communication occurs strictly via `contracts/*_contract` packages over `MicroContractBus`.
 * **INV-02 (Pure Dart Contracts):** Packages in `packages/mfe_annotations` and `contracts/*_contract` **MUST NOT** depend on `flutter` or `dart:ui`. They must remain 100% pure Dart for sub-second analyzer and CLI execution.
-* **INV-03 (Exhaustive Sealed Unions):** Every `MicroIntent`, `MicroResult`, `MicroResolution<R>`, and generated Semantic Token (`SurfaceToken`, `SpacingToken`, `RadiusToken`) **MUST** use Dart 3 `sealed class` hierarchies so switch expressions are compile-time exhaustive.
+* **INV-03 (Exhaustive Sealed Unions):** Every `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated Semantic Token (`SurfaceToken`, `SpacingToken`, `RadiusToken`) **MUST** use Dart 3 `sealed class` hierarchies so switch expressions are compile-time exhaustive. Address leaves are `final`, `const`, and declare `static const String nodeId` (part of the INV-06 lock surface).
 * **INV-04 (Zero Raw Visual Literals in MFEs):** Feature MFEs **MUST NOT** hardcode `Color(0x...)` or `Colors.*`. Visual properties must project state onto sealed semantic tokens resolved via `context.tokens.resolve*(...)`.
 * **INV-05 (Subtree Crash Containment):** Every mounted MFE route **MUST** be wrapped in `MicroBoundary<I, R>` to trap build/layout exceptions inside a custom `StatelessElement` and deterministically dispose `MicroScope` on route pop.
+* **INV-06 (Contract Versioning):** Every `contracts/*` library **MUST** declare `@MicroContract(name, version:)` and commit a `contract.lock.json` (`mfe_lint --update-contract-locks`). Breaking public-surface changes **MUST** bump the major version; additive changes **SHOULD** bump the minor version. Hosts **MUST NOT** load an MFE whose `@MicroFrontend(requires:)` constraints are unsatisfied by the linked contract versions. Address `nodeId` values are lock-file constants.
+* **INV-07 (Descriptor and Chunk Imports):** `*.descriptor.g.dart` is scanner-literal and may import only `mfe_annotations` and `*_contract`. Duplicate node ids are `IdClash`. A mount `addressId` with no contract `nodeId` is `DanglingAddress`. A UI MFE (one that ships a descriptor) is imported `deferred as` from outside its package; `*.descriptor.g.dart` is the eager exception. `handleRoute` / `onGenerateRoute` on `MicroAppModule` are deprecated and removed in M18.
 
 ---
 
@@ -130,8 +133,9 @@ dart run melos run codegen
 # 3. Run static analysis across all workspace packages
 dart analyze --fatal-infos
 
-# 4. Run unit and widget fault-isolation tests
-flutter test
+# 4. Run unit and widget tests (pixel goldens are `test:goldens`, macOS CI only)
+dart run melos run test:changed
+dart run melos run test:goldens
 
 # 5. Launch isolated MFE Sandbox Harness (Desktop/Mobile/Web)
 cd features/checkout_mfe && flutter run -t lib/src/checkout_module.sandbox.g.dart

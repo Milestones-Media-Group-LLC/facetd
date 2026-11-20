@@ -7,6 +7,14 @@ abstract interface class MicroResult {}
 /// Marker interface for all broadcast events dispatched across the MicroContractBus.
 abstract interface class MicroEvent {}
 
+/// Marker for a contract-exported navigation address.
+///
+/// Final leaves under a sealed root that implements this marker export the
+/// address id as `static const String nodeId` (an INV-06 route constant).
+/// Dart forbids a static and an instance member of the same name, so the id
+/// is the static constant rather than a getter.
+abstract interface class MicroNodeAddress {}
+
 /// Represents the final resolution of a dispatched [MicroIntent].
 sealed class MicroResolution<R extends MicroResult> {
   const MicroResolution();

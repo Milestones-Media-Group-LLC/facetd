@@ -1,0 +1,54 @@
+{
+  "name": "catalog",
+  "version": "1.1.0",
+  "sealedRoots": {
+    "CatalogAddress": [
+      "CatalogPageAddress",
+      "CatalogProductAddress"
+    ],
+    "CatalogIntent": [
+      "BrowseCatalogIntent",
+      "InspectProductIntent"
+    ],
+    "CatalogResult": [
+      "CatalogBrowsedResult",
+      "ProductSelectedResult"
+    ]
+  },
+  "leaves": {
+    "BrowseCatalogIntent": [
+      "{String? category}"
+    ],
+    "CartUpdatedEvent": [
+      "{required String cartId}",
+      "{required int itemCount}"
+    ],
+    "CatalogBrowsedResult": [
+      "{required List<String> productIds}"
+    ],
+    "CatalogPageAddress": [],
+    "CatalogProductAddress": [
+      "{required String productId}"
+    ],
+    "InspectProductIntent": [
+      "{required String productId}"
+    ],
+    "ProductSelectedResult": [
+      "{required String productId}",
+      "{required String name}",
+      "{required int priceCents}"
+    ],
+    "ReceiptGeneratedEvent": [
+      "{required String transactionId}",
+      "{required String sha256Digest}",
+      "{required int byteLength}",
+      "{required DateTime issuedAt}",
+      "{required Object receiptEnvelope}"
+    ]
+  },
+  "routes": {
+    "CatalogPageAddress.nodeId": "catalog.page",
+    "CatalogProductAddress.nodeId": "catalog.product",
+    "CatalogRoutes.catalog": "/catalog"
+  }
+}

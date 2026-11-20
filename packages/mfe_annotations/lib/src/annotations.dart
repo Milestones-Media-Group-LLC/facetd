@@ -31,13 +31,39 @@ class MicroFrontend {
   /// classes). Override when the token package or output file differs.
   final String tokensImport;
 
+  /// Contract name → semver constraint this MFE was built against, e.g.
+  /// `{'checkout': '^1.0.0'}`. Emitted as the generated federation's
+  /// `contractRequirements`; the host refuses to load the MFE when its linked
+  /// contract versions do not satisfy them.
+  final Map<String, String> requires;
+
   const MicroFrontend(
     this.id, {
     this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+    this.requires = const {},
   });
 }
 
+/// Library-level annotation declaring a `contracts/*` package's name and
+/// semantic version. `mfe_lint` (INV-06) diffs the contract's public surface
+/// against its committed `contract.lock.json` and requires a major bump for
+/// breaking changes and a minor bump for additive ones.
+@Target({TargetKind.library})
+class MicroContract {
+  /// Contract name referenced by `MicroFrontend.requires`.
+  final String name;
+
+  /// Semantic version, mirrored by the contract's `*ContractVersion` constant.
+  final String version;
+
+  const MicroContract(this.name, {required this.version});
+}
+
 /// Annotation indicating a static method or class acts as a route within a MicroFrontend.
+///
+/// [parent] names another route's [id] in the same module. Child path segments
+/// are relative to that parent when the descriptor is generated. [id] defaults
+/// to the method name.
 @Target({TargetKind.classType, TargetKind.method})
 class MicroRoute {
   /// The path for this route (e.g., '/checkout' or '/product/:id').
@@ -46,7 +72,24 @@ class MicroRoute {
   /// The transition to use when navigating to this route.
   final MicroTransition transition;
 
-  const MicroRoute(this.path, {this.transition = MicroTransition.native});
+  /// Stable node id in the generated descriptor and builders map.
+  /// Defaults to the annotated method's name when omitted.
+  final String? id;
+
+  /// Id of the parent node in this module, or null for a root page.
+  final String? parent;
+
+  /// When true, emit a [ShellNodeSpec] instead of a [PageNodeSpec].
+  /// A shell hosts a nested navigator and emits no outer frame.
+  final bool shell;
+
+  const MicroRoute(
+    this.path, {
+    this.transition = MicroTransition.native,
+    this.id,
+    this.parent,
+    this.shell = false,
+  });
 }
 
 /// Annotation indicating a constructor parameter is mapped from a route path segment.
