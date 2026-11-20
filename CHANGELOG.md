@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Melos auto-versioning enabled. Use `dart run melos version` to bump package versions from conventional commits and update this changelog.
+
 ## [0.1.0] - 2026-11-18
 
 ### Added

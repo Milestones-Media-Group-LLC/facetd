@@ -24,6 +24,13 @@ dev_dependencies:
     sdk: flutter
 
 melos:
+  command:
+    version:
+      # Conventional commits drive the bump.
+      # Use `dart run melos version` to update package versions and CHANGELOG.md.
+      changelog: true
+      linkToCommits: true
+      workspaceChangelog: true
   scripts:
     codegen:
       run: dart run melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
