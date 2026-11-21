@@ -248,7 +248,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       for (final declaration in node.declarations) {
         if (declaration is ClassDeclaration &&
             declaration.sealedKeyword != null) {
-          _sealedClassNames.add(declaration.name.lexeme);
+          _sealedClassNames.add(declaration.namePart.typeName.lexeme);
         }
       }
       _addressRoots.addAll(_addressRootsIn(node));
@@ -264,7 +264,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       changed = false;
       for (final declaration in classes) {
         if (declaration.sealedKeyword == null) continue;
-        final name = declaration.name.lexeme;
+        final name = declaration.namePart.typeName.lexeme;
         if (roots.contains(name)) continue;
         final implementsAddress =
             declaration.implementsClause?.interfaces.any(
@@ -352,7 +352,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
   void visitClassDeclaration(ClassDeclaration node) {
     // INV-03: Sealed contract hierarchies.
     if (_context.isContractFile) {
-      final className = node.name.lexeme;
+      final className = node.namePart.typeName.lexeme;
       final isSealedOrFinal =
           node.sealedKeyword != null || node.finalKeyword != null;
 
@@ -490,12 +490,12 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       name == 'MicroResult' ||
       name == 'MicroNodeAddress';
 
-  static bool _hasConstConstructor(ClassDeclaration node) => node.members
+  static bool _hasConstConstructor(ClassDeclaration node) => node.body.members
       .whereType<ConstructorDeclaration>()
       .any((constructor) => constructor.constKeyword != null);
 
   static bool _hasNodeId(ClassDeclaration node) {
-    for (final member in node.members.whereType<FieldDeclaration>()) {
+    for (final member in node.body.members.whereType<FieldDeclaration>()) {
       if (!member.isStatic || !member.fields.isConst) continue;
       for (final variable in member.fields.variables) {
         if (variable.name.lexeme == 'nodeId') return true;

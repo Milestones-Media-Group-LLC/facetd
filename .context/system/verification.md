@@ -1,0 +1,80 @@
+# Verification & Workspace Commands
+
+Dart 3.9+ Pub Workspace (single root `pubspec.lock`) driven by Melos 8 scripts configured in root [`pubspec.yaml`](../../pubspec.yaml).
+
+## Standard Gate
+
+Run these four commands from the workspace root before marking any work complete or requesting review (enforced alongside **Web build** in [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)):
+
+```bash
+dart analyze --fatal-infos
+dart run melos run test:changed
+dart run melos run lint:invariants
+dart run melos run codegen:check
+```
+
+## Workspace Commands
+
+```bash
+# Bootstrap & link all 12 workspace packages into root pubspec.lock
+dart pub get
+
+# Run build_runner across all packages depending on build_runner
+dart run melos run codegen
+dart run melos run codegen:watch
+dart run melos run codegen:check        # fails if any committed *.g.dart is stale/untracked
+
+# Static analysis (strict-casts / strict-inference / strict-raw-types)
+dart analyze --fatal-infos
+
+# Unit & widget tests (excludes @Tags(['golden']))
+dart run melos run test:changed
+
+# Pixel goldens (macOS reference images; CI job runs on macOS only)
+dart run melos run test:goldens
+dart run melos run test:goldens:update # regenerate goldens on macOS after deliberate visual changes
+
+# Architectural invariants INV-01..INV-07
+dart run melos run lint:invariants
+dart run packages/mfe_lints/bin/mfe_lint.dart [root] [--quiet]
+dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks  # after contract change + version bump
+
+# Launch standalone generated MFE sandboxes
+dart run melos run sandbox:checkout
+dart run melos run sandbox:catalog
+
+# Web production build check (from apps/host_shell)
+cd apps/host_shell && flutter build web
+```
+
+## Single-Package & Single-Test Recipes
+
+```bash
+# Flutter packages & feature MFEs
+cd packages/mfe_core && flutter test test/mfe_core_test.dart
+cd packages/mfe_core && flutter test --plain-name "MicroBoundary"
+
+# Pure-Dart packages (mfe_annotations, mfe_codegen, mfe_lints, contracts/*)
+cd packages/mfe_annotations && dart test
+cd packages/mfe_lints && dart test
+
+# Codegen for a single package
+cd features/checkout_mfe && dart run build_runner build --delete-conflicting-outputs
+```
+
+## Codegen Ordering Rules
+
+- Generated files (`*.tokens.g.dart`, `*.mfe.g.dart`, `*.descriptor.g.dart`, `*.host.g.dart`, `*.sandbox.g.dart`) use `build_to: source` and are committed to git — **never hand-edit them**.
+- When token categories or definitions in `packages/design_tokens/lib/tokens/default.tokens.json` change, regenerate `packages/design_tokens` first, then regenerate every `features/*_mfe`, and finally regenerate `apps/host_shell` if descriptors or host composition changed.
+
+## Context-Only Verification
+
+When editing `.context/` files, root or layer shims (`AGENTS.md`), or `.github/` templates/workflows:
+
+```bash
+dart run melos run context:check
+dart run tool/check_context.dart --resolve features/checkout_mfe
+```
+
+1. `context:check` parses every `.yaml` / `.yml` file under `.context/` and `.github/`, checks DAG acyclicity (`layers.*.inherits` and `nodes.*.depends_on`), verifies all `knowledge_graph.yaml` and `registry.yaml` IDs and disk paths, and validates active Markdown links.
+2. Run `dart analyze --fatal-infos` and `dart run melos run lint:invariants` if any Dart code, doc comments, or templates changed.

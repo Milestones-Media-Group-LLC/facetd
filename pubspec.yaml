@@ -18,6 +18,7 @@ workspace:
 
 dev_dependencies:
   melos: ^8.0.0
+  yaml: ^3.1.2
   flutter_test:
     sdk: flutter
 
@@ -49,6 +50,9 @@ melos:
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
       description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
+    context:check:
+      run: dart run tool/check_context.dart
+      description: "Validate .context/ YAML, knowledge_graph DAG acyclicity, contract registry paths, and active Markdown links"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

@@ -1,6 +1,6 @@
 name: CI
 
-# Standard gate (docs/agent-workflow.md): analyze, invariants, tests and
+# Standard gate (.context/orchestration/workflow.md): analyze, invariants, tests and
 # generated-code drift. Job names are referenced by the Integration and Main
 # rulesets as required status checks; rename them only together with the rulesets.
 
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.38.3"
+  FLUTTER_VERSION: "3.50.0"
 
 jobs:
   analyze:

@@ -3,7 +3,7 @@
 /// Specs are const data: matching, locate(), validate(), and prefetch planning
 /// run against them before any deferred chunk is loaded.
 ///
-/// See .air/plans/m17-m18-navigation-graph.plan.md sections 2-4.
+/// See .context/docs/plans/m17-m18-navigation-graph.plan.md sections 2-4.
 
 library;
 
