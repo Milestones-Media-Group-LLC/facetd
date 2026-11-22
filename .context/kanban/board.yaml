@@ -1,0 +1,323 @@
+version: 1
+board_id: flutter-mfe
+project_name: flutter_mfe_workspace
+upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
+current_release: "0.1.0"
+active_milestone_id: null
+last_updated: "2026-11-22"
+overall_health: GREEN # GREEN | YELLOW | RED
+
+states:
+  - BACKLOG
+  - READY
+  - IN_PROGRESS
+  - CODE_REVIEW
+  - DONE
+  - BLOCKED
+
+milestones:
+  - id: "M0"
+    title: "Workspace Root & Tooling Scaffold"
+    status: DONE
+    depends_on: []
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
+    started_at: "2026-10-31T22:08:00Z"
+    checklist:
+      - "[x] Create directory structure (apps/, packages/, contracts/, features/)"
+      - "[x] Create root pubspec.yaml with Pub Workspace & Melos 8+ scripts"
+      - "[x] Create strict root analysis_options.yaml"
+      - "[x] Create minimal placeholder pubspec.yaml in sub-packages so `dart pub get` succeeds"
+
+  - id: "M1"
+    title: "Pure Dart Annotations & Sealed Contracts (`packages/mfe_annotations`)"
+    status: DONE
+    depends_on: ["M0"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
+    started_at: "2026-11-01T02:40:00Z"
+    completed_at: "2026-11-01T02:56:03Z"
+
+  - id: "M2"
+    title: "Runtime Engine & Fault-Isolating Boundary (`packages/mfe_core`)"
+    status: DONE
+    depends_on: ["M1"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
+    started_at: "2026-11-01T02:56:03Z"
+    completed_at: "2026-11-01T03:33:32Z"
+
+  - id: "M3"
+    title: "W3C DTCG Design Token Compiler (`packages/design_tokens`)"
+    status: DONE
+    depends_on: ["M0"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
+    started_at: "2026-11-01T13:50:00Z"
+    completed_at: "2026-11-01T14:05:00Z"
+    checklist:
+      - "[x] W3C DTCG JSON parser and recursive alias resolution"
+      - "[x] Generated SurfaceToken, SpacingToken, RadiusToken sealed hierarchies"
+      - "[x] MfeDesignTokens ThemeExtension with resolve*, fromRemoteJson, copyWith, lerp"
+      - "[x] BuildContext extension for zero-literal token resolution"
+
+  - id: "M4"
+    title: "Federation & Sandbox Harness Code Generators (`packages/mfe_codegen`)"
+    status: DONE
+    depends_on: ["M1", "M2"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
+    started_at: "2026-11-01T14:05:00Z"
+    completed_at: "2026-11-01T14:18:00Z"
+    checklist:
+      - "[x] MicroModuleGenerator emitting $ClassNameFederation (.mfe.g.dart)"
+      - "[x] Regex-based URL path parameter & query parameter extractors"
+      - "[x] MicroBoundary route encapsulation inside Builder"
+      - "[x] MicroSandboxGenerator emitting standalone runnable workbench (.sandbox.g.dart)"
+
+  - id: "M5"
+    title: "Architectural Invariant Linter (`packages/mfe_lints`)"
+    status: DONE
+    depends_on: ["M0"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml#M5"
+    started_at: "2026-11-01T14:30:00Z"
+    completed_at: "2026-11-01T14:42:00Z"
+    checklist:
+      - "[x] NoCrossMfeImportRule enforcing INV-01 isolation"
+      - "[x] PureDartContractRule enforcing INV-02 pure Dart contracts"
+      - "[x] NoRawColorLiteralRule enforcing INV-04 token projection"
+
+  - id: "M6"
+    title: "Zero-Copy Isolate Concurrency (`packages/mfe_concurrency`)"
+    status: DONE
+    depends_on: ["M1", "M2"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml#M6"
+    started_at: "2026-11-01T14:42:00Z"
+    completed_at: "2026-11-01T14:50:00Z"
+    checklist:
+      - "[x] TransferableDataEnvelope for zero-copy binary data plane"
+      - "[x] IsolateManager for worker pooling and compute task offloading"
+      - "[x] HeadlessMicroModule for background non-UI services"
+
+  - id: "M7"
+    title: "Feature MFE, Reference Contract & Interactive Showcase App (`apps/host_shell`)"
+    status: DONE
+    depends_on: ["M0", "M1", "M2", "M3", "M4", "M5", "M6"]
+    spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml#M7"
+    started_at: "2026-11-01T14:50:00Z"
+    completed_at: "2026-11-01T15:00:00Z"
+    checklist:
+      - "[x] Pure Dart checkout_contract with sealed CheckoutIntent and CheckoutResult"
+      - "[x] checkout_mfe feature module with design token state projection"
+      - "[x] host_shell showcase application with deferred loading, theme hot-swapping, isolate concurrency, and telemetry"
+      - "[x] End-to-end integration tests validating intent routing, route navigation, and fault isolation"
+
+  - id: "M8"
+    title: "Runtime Engine Hardening — Typed MicroScope DI, Bus Interceptors & Subtree-Isolated MicroBoundary (`packages/mfe_core`)"
+    status: DONE
+    depends_on: ["M2"]
+    spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-1-milestone-m8"
+    started_at: "2026-11-01T23:38:00Z"
+    completed_at: "2026-11-02T01:10:00Z"
+    checklist:
+      - "[x] MicroScope registerSingleton / registerLazySingleton / registerFactory / get / maybeGet / createChildScope with parent fallback and LIFO disposal"
+      - "[x] MicroScopeProvider InheritedWidget (installed by MicroBoundary) so route widgets reach their scope and bus"
+      - "[x] MicroContractBus: BusSubscription from registerIntentHandler, MicroBusInterceptor hooks, dispatch timeout, uncaught/async exceptions -> MicroFaulted, StateError preserved when unhandled, lazyHandlerResolver hook"
+      - "[x] MicroBoundary: _FaultIsolatingElement traps subtree build errors (global hooks swapped only for the synchronous build and restored in finally), localeOverride, Retry button remounting the child, fallbackBuilder"
+      - "[x] HeadlessMicroModule extends MicroAppModule"
+      - "[x] mfe_core_test.dart: 41 tests (scope DI, interceptors, timeouts, unregistration, retry recovery, registry)"
+
+  - id: "M9"
+    title: "Expanded W3C DTCG Design Tokens — Typography, Elevation, Motion & Dark Mode (`packages/design_tokens`)"
+    status: DONE
+    depends_on: ["M3"]
+    spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-2-milestone-m9"
+    started_at: "2026-11-02T00:00:00Z"
+    completed_at: "2026-11-02T00:35:00Z"
+    checklist:
+      - "[x] primitive.fontSize / fontWeight / elevation / duration + dark gray/blue primitives; semantic.typography|elevation|motion; semantic.dark.surface.* aliases"
+      - "[x] Builder resolves aliases inside composite (typography) values with cycle detection"
+      - "[x] Generated sealed TypographyToken(TextStyle) / ElevationToken(double) / MotionToken(Duration) + final variants"
+      - "[x] MfeDesignTokens.dark(), resolveTypography/Elevation/Motion, copyWith/lerp/fromRemoteJson cover all six categories"
+      - "[x] design_tokens_test.dart: 19 tests"
+
+  - id: "M10"
+    title: "Federated Router Registry, Route Guards & MicroTransition Codegen (`packages/mfe_core`, `packages/mfe_codegen`)"
+    status: DONE
+    depends_on: ["M8", "M9"]
+    spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-3-milestone-m10"
+    started_at: "2026-11-02T00:40:00Z"
+    completed_at: "2026-11-02T02:30:00Z"
+    checklist:
+      - "[x] micro_federation_registry.dart: MfeManifest, MicroRouteGuard / CallbackRouteGuard, MicroFederationRegistry"
+      - "[x] Registry installs itself as bus.lazyHandlerResolver so raw bus dispatches load the owning MFE"
+      - "[x] MfeFederationEmitter + MicroModuleGenerator: scope.createChildScope() per route, transition-aware routes, routeTransitions map"
+      - "[x] MicroSandboxGenerator: MfeDesignTokens.dark() toggle + quick-launch ActionChips for every @MicroRoute"
+      - "[x] mfe_codegen_test.dart: 13 tests asserting emitted transitions, child scopes and regex/param extraction"
+
+  - id: "M11"
+    title: "Executable Architectural Linter CLI & Full Invariant Coverage (`packages/mfe_lints`)"
+    status: DONE
+    depends_on: ["M5"]
+    spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-4-milestone-m11"
+    started_at: "2026-11-02T00:00:00Z"
+    completed_at: "2026-11-02T00:30:00Z"
+    checklist:
+      - "[x] INV-01 catches any cross package:*_mfe import"
+      - "[x] INV-03 sealed/final enforcement for MicroIntent/MicroResult implementers and subclasses of sealed classes in contracts/"
+      - "[x] INV-05 handleRoute/onGenerateRoute in features/ must instantiate MicroBoundary"
+      - "[x] MfeWorkspaceScanner + MfeLintReport and bin/mfe_lint.dart CLI"
+      - "[x] mfe_lints_test.dart: 27 tests including workspace-wide clean scan"
+
+  - id: "M12"
+    title: "Multi-MFE Federation Showcase — catalog_mfe, headless receipt_mfe & host orchestration"
+    status: DONE
+    depends_on: ["M8", "M9", "M10", "M11"]
+    spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-5-milestone-m12"
+    started_at: "2026-11-02T02:30:00Z"
+    completed_at: "2026-11-02T06:05:00Z"
+    checklist:
+      - "[x] contracts/catalog_contract: CatalogRoutes, sealed CatalogIntent, sealed CatalogResult, CartUpdatedEvent, ReceiptGeneratedEvent"
+      - "[x] checkout_contract: CheckoutRoutes"
+      - "[x] features/catalog_mfe: @MicroFrontend('catalog'), /catalog (fade) + /catalog/product/:productId (modal)"
+      - "[x] features/receipt_mfe: ReceiptServiceModule extends HeadlessMicroModule"
+      - "[x] checkout_mfe owns StartCheckoutIntent + OneClickBuyIntent; transient ?fault=true recovers via Retry"
+      - "[x] host_shell showcase application + Verified Isolate Receipts feed"
+
+  - id: "M13"
+    title: "CI Pipeline, Codegen Drift Gate & Contract Tests"
+    status: DONE
+    depends_on: ["M12"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/5"
+    spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
+    checklist:
+      - "[x] Melos `codegen:check` drift detection script in root pubspec.yaml"
+      - "[x] Pure-Dart contract test suites under contracts/checkout_contract/test and contracts/catalog_contract/test"
+      - "[x] CI workflow (.github/workflows/ci.yaml) running Analyze, Invariants, Test, Codegen drift, and Web build"
+
+  - id: "M14"
+    title: "Semantic Contract Versioning & INV-06"
+    status: DONE
+    depends_on: ["M13"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
+    spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
+    checklist:
+      - "[x] @MicroContract annotation and MicroFrontend.requires constraints in mfe_annotations"
+      - "[x] Committed contract.lock.json files for checkout_contract and catalog_contract"
+      - "[x] INV-06 ContractSurface / ContractDiff enforcement and --update-contract-locks CLI in mfe_lints"
+      - "[x] Runtime contract semver validation in MicroFederationRegistry"
+
+  - id: "M15"
+    title: "Router API Deep Links & State Restoration"
+    status: DONE
+    depends_on: ["M13", "M14"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
+    spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
+    checklist:
+      - "[x] MicroRouteInformationParser, MicroRouteConfiguration, MicroRouterDelegate, MicroRouterConfig, and MicroNavigation"
+      - "[x] Transition-aware MicroPage and MicroRestorableState restoration support"
+      - "[x] Host shell MaterialApp.router integration and path URL strategy on web"
+
+  - id: "M16"
+    title: "Observability, Fault Reporting, Goldens & Accessibility"
+    status: DONE
+    depends_on: ["M14", "M15"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
+    spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
+    checklist:
+      - "[x] MicroTraceInterceptor, InMemoryTelemetrySink (p50/p95), and DeveloperTimelineSink"
+      - "[x] MicroFaultReporter / InMemoryFaultReporter integration in MicroBoundary and host_shell"
+      - "[x] macOS pixel golden suites (@Tags(['golden'])) and .github/workflows/goldens.yaml"
+      - "[x] Accessibility guideline tests across feature MFEs and host_shell"
+
+  - id: "M17"
+    title: "Typed Navigation Graph & Deferred Loading Framework"
+    status: DONE
+    depends_on: ["M16"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/46"
+    spec_ref: ".context/docs/plans/m17-m18-navigation-graph.plan.md"
+    started_at: "2026-11-13T02:49:19Z"
+    completed_at: "2026-11-13T16:20:26Z"
+    checklist:
+      - "[x] M17.1 sealed graph model (#48, PR #54, a185d43)"
+      - "[x] M17.1b iterative matcher, locate(), validate() (#55, PR #56, 94325ca)"
+      - "[x] M17.2 delegate integration (#49, PR #57, 5e46b7e)"
+      - "[x] M17.3 descriptor codegen (#50, PR #58)"
+      - "[x] M17.4 generated host composition, addresses, ACLs (#51, PR #59, 21e25ca)"
+      - "[x] M17.5 MfeLoader retry, prefetch, preemption (#52, PR #60, 8540a14)"
+      - "[x] M17.6 GraphDescriptorSurface, INV-07, deprecations (#53, PR #61, ecf3831)"
+    verification:
+      - "CI on ecf3831 (run 43461745722) success: analyze, invariants, test, codegen drift, web build"
+
+  - id: "M18"
+    title: "Navigation Graph Extensions & Ecosystem Completion"
+    status: DONE
+    depends_on: ["M17"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/47"
+    github_milestone: 6
+    spec_ref: ".context/docs/plans/m17-m18-navigation-graph.plan.md#10"
+    design_ref: ".context/docs/designs/m18-navigation-graph-extensions.md"
+    completed_at: "2026-11-19T14:22:23Z"
+    checklist:
+      - "[x] M18.1: ShellNodeSpec, ShellNavigator & nested restoration scopes (#67, PR #76, ea49a96)"
+      - "[x] M18.2: mostSpecific matching & locate(via:) disambiguation (#68, PR #74, 4d483c5)"
+      - "[x] M18.3: prefetchNear(k) parallel deep-link prefetch (#69, PR #75, 306e029)"
+      - "[x] M18.4: deny-override ACL evaluator & reactive reevaluateGrants() (#70, PR #77, baeac62)"
+      - "[x] M18.5: sealed ParamType + RegexParam & catalog category-tree demo (#71, PR #79, b37cfec)"
+      - "[x] M18.6: toMermaid exporter & MfeBundlesPanel dashboard panel (#72, PR #80, 7af445f)"
+      - "[x] M18.7: deprecate MfeManifest ahead of post-0.1.0 removal (#73, PR #81, 5e82ccc)"
+      - "[x] 0.1.0 release notes & promotion to main (PR #82, 4fb160d; PR #83, 056bffe, tag v0.1.0)"
+    blockers: []
+    next_action: "Plan post-0.1.0 epic (finish MfeManifest removal, Android deferred components, CI byte budgets, profiling-backed depth/resource guards per CHANGELOG.md)."
+
+blockers: []
+
+architectural_notes:
+  - timestamp: "2026-11-01T15:00:00Z"
+    milestone: "M7"
+    note: >
+      All workspace packages include cross-platform web runtime compatibility in
+      TransferableDataEnvelope and IsolateManager with error containment.
+  - timestamp: "2026-11-02T06:10:00Z"
+    milestone: "M8"
+    note: >
+      MicroBoundary cannot observe a child element's build exception without hooks: Flutter's
+      ComponentElement catches it and routes it to FlutterError.onError / ErrorWidget.builder.
+      _FaultIsolatingElement therefore swaps both hooks only for the synchronous duration of its
+      own performRebuild and restores them in `finally` (asserted by tests); no persistent global
+      state is mutated.
+  - timestamp: "2026-11-02T06:10:00Z"
+    milestone: "M12"
+    note: >
+      ReceiptGeneratedEvent.receiptEnvelope is typed `Object` because TransferableDataEnvelope
+      lives in mfe_concurrency (depends on flutter) and contracts must stay pure Dart (INV-02).
+      Consumers pattern-match on TransferableDataEnvelope; the envelope caches materialized bytes
+      so it can be re-read repeatedly (receipt MFE hashes it, host dashboard re-verifies it).
+  - timestamp: "2026-11-02T06:10:00Z"
+    milestone: "M12"
+    note: >
+      Widget-test gotchas: (1) under `flutter test` fake-async only the first deferred
+      `loadLibrary()` per isolate completes without a real event-loop turn — host tests call
+      `setUpAll(warmUpFederatedLibraries)`; (2) the dashboard's repeating spinner means
+      `pumpAndSettle` never settles while it is the top route — use fixed pumps; (3) real isolates
+      (`compute`) awaited from fake-async code deadlock inside `runAsync` — inject an inline
+      IsolateManager for deterministic pipelines.
+  - timestamp: "2026-11-02T12:00:00Z"
+    milestone: "M12"
+    note: >
+      `melos run test:changed` uses `melos exec --dir-exists="test"` so pure-contract packages
+      without tests do not fail, and excludes `@Tags(['golden'])` tests (run via `test:goldens`
+      on macOS).
+  - timestamp: "2026-11-13T16:26:00Z"
+    milestone: "M17"
+    note: >
+      Epic #46 closed on integration commit ecf3831 (CI run 43461745722 green).
+      M18 (#47) design spec finalized at .context/docs/designs/m18-navigation-graph-extensions.md.
+  - timestamp: "2026-11-15T00:00:00Z"
+    milestone: "CTX"
+    note: >
+      Consolidated scattered agent docs, plans, reviews, and SAVEPOINT.yaml into the
+      domain-driven .context/ harness aligned with RIVET and dart_build_engine.
+  - timestamp: "2026-11-22T00:00:00Z"
+    milestone: "M18"
+    note: >
+      M13.4/M13.5 (triage, hardening, rc-autotag) and M18.1-M18.7 landed on integration
+      (4fb160d) and promoted to main as v0.1.0 (056bffe, PR #83). GitHub Project #4 (40/40
+      Done), epic state:done labels (#5, #47), and closed Milestones #1-#6 (M13-M18) synced.
+      Note: MfeManifest and @Deprecated handleRoute/onGenerateRoute remain on 0.1.0 for the
+      non-composition test path (full removal branch on origin/jlambright/feature/m18-7-remove-manifest-full).
