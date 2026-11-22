@@ -116,7 +116,7 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             const body = pr.body || '';
-            // Match bare-line "Closes #N" (and Fixes/Resolves) as required by agent-workflow.md
+            // Match bare-line "Closes #N" (and Fixes/Resolves) as required by .context/orchestration/workflow.md
             const closeRe = /^(Closes|Fixes|Resolves)\s+#(\d+)\s*$/gmi;
             const closes = [];
             let m;

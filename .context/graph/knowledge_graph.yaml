@@ -1,0 +1,244 @@
+version: 1
+graph_id: flutter-mfe
+path_base: repository_root
+
+invariants:
+  - id: INV-01
+    title: Strict MFE Isolation
+    summary: features/*_mfe packages never import another features/*_mfe; cross-MFE communication flows strictly via contracts/*_contract over MicroContractBus.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
+  - id: INV-02
+    title: Pure Dart Contracts & Annotations
+    summary: packages/mfe_annotations and contracts/*_contract must not depend on package:flutter or dart:ui.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
+  - id: INV-03
+    title: Exhaustive Sealed Unions
+    summary: MicroIntent, MicroResult, MicroNodeAddress, MicroResolution<R>, and generated semantic tokens form sealed class hierarchies with final leaf classes; address leaves are const with static const String nodeId.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
+  - id: INV-04
+    title: Zero Raw Visual Literals in MFEs
+    summary: Feature MFEs (including tests and generated sandboxes) must not use Color(0x...) or Colors.*; visuals resolve via context.tokens.resolve*(...).
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
+  - id: INV-05
+    title: Subtree Crash Containment
+    summary: Every mounted MFE route is wrapped in MicroBoundary with a per-route child MicroScope disposed on pop while the module scope survives.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
+  - id: INV-06
+    title: Semantic Contract Versioning
+    summary: Contracts declare @MicroContract(name, version:) and commit contract.lock.json; breaking surface changes require a major bump and hosts reject MFEs with unsatisfied requires constraints.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/contract_surface.dart
+  - id: INV-07
+    title: Descriptor & Deferred Chunk Imports
+    summary: "*.descriptor.g.dart is scanner-literal importing only mfe_annotations and *_contract with unique node ids and valid mount addressIds; UI MFEs are imported deferred as outside their package."
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/graph_descriptor_surface.dart
+
+# OCI-style layer deltas: each layer inherits from its parent(s) and adds only
+# the invariants, docs, and commands introduced at that architectural boundary.
+layers:
+  pure-dart-foundation:
+    invariants: [INV-02, INV-03]
+    docs:
+      - .context/standards/invariants.md
+      - .context/standards/coding-standards.md
+    commands:
+      - dart analyze --fatal-infos
+
+  domain-contract:
+    inherits: [pure-dart-foundation]
+    invariants: [INV-01, INV-06]
+    docs:
+      - .context/system/domain-matrix.md
+      - contracts/AGENTS.md
+    commands:
+      - dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
+
+  flutter-runtime:
+    docs:
+      - .context/system/architecture.md
+      - .context/system/testing-gotchas.md
+    commands:
+      - dart analyze --fatal-infos
+
+  flutter-concurrency:
+    inherits: [flutter-runtime]
+    invariants: [INV-02]
+
+  design-system:
+    inherits: [flutter-runtime]
+    invariants: [INV-03, INV-04]
+    docs:
+      - .context/standards/invariants.md
+    commands:
+      - dart run melos run codegen
+
+  build-codegen:
+    inherits: [pure-dart-foundation]
+    invariants: [INV-05, INV-06, INV-07]
+    docs:
+      - .context/system/verification.md
+
+  static-analysis-cli:
+    inherits: [pure-dart-foundation]
+    invariants: [INV-01, INV-04, INV-05, INV-06, INV-07]
+    docs:
+      - .context/standards/invariants.md
+    commands:
+      - dart run melos run lint:invariants
+
+  headless-feature-mfe:
+    inherits: [flutter-runtime]
+    invariants: [INV-01, INV-07]
+    docs:
+      - .context/standards/coding-standards.md
+      - features/AGENTS.md
+    commands:
+      - dart run melos run codegen
+      - dart run melos run lint:invariants
+
+  ui-feature-mfe:
+    inherits: [headless-feature-mfe]
+    invariants: [INV-04, INV-05, INV-06]
+    commands:
+      - dart run melos run test:goldens
+
+  host-application:
+    inherits: [flutter-runtime]
+    invariants: [INV-06, INV-07]
+    docs:
+      - .context/system/verification.md
+      - apps/host_shell/AGENTS.md
+    commands:
+      - dart run melos run codegen
+      - cd apps/host_shell && flutter build web
+
+nodes:
+  - id: mfe_annotations
+    path: packages/mfe_annotations
+    layer: pure-dart-foundation
+    related: [mfe_core, mfe_codegen, mfe_lints, checkout_contract, catalog_contract]
+    tests:
+      - packages/mfe_annotations/test/resolution_test.dart
+      - packages/mfe_annotations/test/graph_test.dart
+      - packages/mfe_annotations/test/mermaid_test.dart
+    contracts: [navigation_graph]
+
+  - id: mfe_core
+    path: packages/mfe_core
+    layer: flutter-runtime
+    depends_on: [mfe_annotations]
+    related: [mfe_annotations, mfe_codegen, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
+    tests:
+      - packages/mfe_core/test/mfe_core_test.dart
+      - packages/mfe_core/test/mfe_loader_test.dart
+      - packages/mfe_core/test/micro_app_test.dart
+      - packages/mfe_core/test/micro_graph_adapter_test.dart
+      - packages/mfe_core/test/micro_router_test.dart
+      - packages/mfe_core/test/micro_telemetry_test.dart
+    contracts: [navigation_graph]
+    invariants: [INV-05, INV-06, INV-07]
+
+  - id: design_tokens
+    path: packages/design_tokens
+    layer: design-system
+    related: [checkout_mfe, catalog_mfe, host_shell]
+    tests:
+      - packages/design_tokens/test/design_tokens_test.dart
+      - packages/design_tokens/test/goldens/tokens_golden_test.dart
+    contracts: [design_tokens]
+
+  - id: mfe_codegen
+    path: packages/mfe_codegen
+    layer: build-codegen
+    depends_on: [mfe_annotations, mfe_core]
+    related: [mfe_annotations, mfe_core, checkout_mfe, catalog_mfe, host_shell]
+    tests:
+      - packages/mfe_codegen/test/mfe_codegen_test.dart
+      - packages/mfe_codegen/test/mfe_descriptor_test.dart
+      - packages/mfe_codegen/test/mfe_host_test.dart
+    contracts: [navigation_graph]
+
+  - id: mfe_concurrency
+    path: packages/mfe_concurrency
+    layer: flutter-concurrency
+    related: [mfe_core, receipt_mfe, host_shell]
+    tests:
+      - packages/mfe_concurrency/test/mfe_concurrency_test.dart
+    contracts: [catalog]
+
+  - id: mfe_lints
+    path: packages/mfe_lints
+    layer: static-analysis-cli
+    depends_on: [mfe_annotations]
+    related: [mfe_annotations, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
+    tests:
+      - packages/mfe_lints/test/mfe_lints_test.dart
+      - packages/mfe_lints/test/contract_surface_test.dart
+      - packages/mfe_lints/test/graph_descriptor_surface_test.dart
+    contracts: [checkout, catalog, navigation_graph]
+
+  - id: checkout_contract
+    path: contracts/checkout_contract
+    layer: domain-contract
+    depends_on: [mfe_annotations]
+    related: [mfe_annotations, checkout_mfe, catalog_mfe, receipt_mfe, host_shell, mfe_lints]
+    tests:
+      - contracts/checkout_contract/test/checkout_contract_test.dart
+    contracts: [checkout]
+
+  - id: catalog_contract
+    path: contracts/catalog_contract
+    layer: domain-contract
+    depends_on: [mfe_annotations]
+    related: [mfe_annotations, catalog_mfe, receipt_mfe, host_shell, mfe_lints]
+    tests:
+      - contracts/catalog_contract/test/catalog_contract_test.dart
+    contracts: [catalog]
+
+  - id: checkout_mfe
+    path: features/checkout_mfe
+    layer: ui-feature-mfe
+    depends_on: [mfe_annotations, mfe_core, design_tokens, checkout_contract]
+    related: [checkout_contract, mfe_annotations, mfe_core, design_tokens, mfe_codegen, host_shell]
+    tests:
+      - features/checkout_mfe/test/checkout_module_test.dart
+      - features/checkout_mfe/test/accessibility_test.dart
+      - features/checkout_mfe/test/goldens/checkout_golden_test.dart
+    contracts: [checkout, design_tokens, navigation_graph]
+
+  - id: catalog_mfe
+    path: features/catalog_mfe
+    layer: ui-feature-mfe
+    depends_on: [mfe_annotations, mfe_core, design_tokens, catalog_contract, checkout_contract]
+    related: [catalog_contract, checkout_contract, mfe_annotations, mfe_core, design_tokens, mfe_codegen, host_shell]
+    tests:
+      - features/catalog_mfe/test/catalog_module_test.dart
+      - features/catalog_mfe/test/accessibility_test.dart
+      - features/catalog_mfe/test/goldens/catalog_golden_test.dart
+    contracts: [catalog, checkout, design_tokens, navigation_graph]
+
+  - id: receipt_mfe
+    path: features/receipt_mfe
+    layer: headless-feature-mfe
+    depends_on: [mfe_annotations, mfe_core, mfe_concurrency, catalog_contract, checkout_contract]
+    related: [catalog_contract, checkout_contract, mfe_concurrency, mfe_core, host_shell]
+    tests:
+      - features/receipt_mfe/test/receipt_module_test.dart
+    contracts: [catalog, checkout]
+
+  - id: host_shell
+    path: apps/host_shell
+    layer: host-application
+    depends_on: [mfe_annotations, mfe_core, design_tokens, mfe_concurrency, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    related: [mfe_annotations, mfe_core, design_tokens, mfe_concurrency, mfe_codegen, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    tests:
+      - apps/host_shell/test/host_shell_test.dart
+      - apps/host_shell/test/federation_integration_test.dart
+      - apps/host_shell/test/accessibility_test.dart
+    contracts: [checkout, catalog, design_tokens, navigation_graph]
