@@ -269,12 +269,14 @@ milestones:
     title: "Post-0.1.0 Cleanup & Ecosystem Hardening"
     status: CODE_REVIEW
     depends_on: ["M18"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/88"
+    github_milestone: 7
     started_at: "2026-11-22T14:15:00Z"
     checklist:
-      - "[x] M19.1: Remove MfeManifest, MicroAppModule.handleRoute/onGenerateRoute, MicroFederationRegistry.onGenerateRoute, and micro_graph_adapter.dart; update INV-05 to buildPage"
-      - "[x] M19.2: Add MfeChunkInstaller / AndroidDeferredComponentInstaller / wrapWithChunkInstaller and wire optional chunkInstaller into MicroApp"
-      - "[x] M19.3: Add CI web JS byte budget checker (tool/check_byte_budgets.dart, tool/byte_budgets.yaml, budget:check, ci.yaml web job)"
-      - "[x] M19.4: Profile navigation graph matcher (benchmark_graph_matcher.dart) and add opt-in maxStates guard returning sealed MatchBudgetExceeded"
+      - "[x] M19.1: Remove MfeManifest, MicroAppModule.handleRoute/onGenerateRoute, MicroFederationRegistry.onGenerateRoute, and micro_graph_adapter.dart; update INV-05 to buildPage (#89)"
+      - "[x] M19.2: Add MfeChunkInstaller / AndroidDeferredComponentInstaller / wrapWithChunkInstaller and wire optional chunkInstaller into MicroApp (#90)"
+      - "[x] M19.3: Add CI web JS byte budget checker (tool/check_byte_budgets.dart, tool/byte_budgets.yaml, budget:check, ci.yaml web job) (#91)"
+      - "[x] M19.4: Profile navigation graph matcher (benchmark_graph_matcher.dart) and add opt-in maxStates guard returning sealed MatchBudgetExceeded (#92)"
     verification:
       - "host_shell web build budgets: main.dart.js 2,647,410 B raw (792,125 B gzip), 3 deferred parts max 23,157 B raw (8,630 B gzip), total 2,684,547 B raw (806,787 B gzip)"
       - "Graph matcher benchmark: depth=500 consuming cycle p95=27.981 ms (O(D^2)); 12-layer diamond DAG mostSpecific:true p95=31.823 ms (O(2^L)), justifying maxStates guard"
