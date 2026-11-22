@@ -256,7 +256,7 @@ class GraphSegmentSurface {
 
 class _Call {
   final String name;
-  final NodeList<Expression> arguments;
+  final NodeList<Argument> arguments;
 
   const _Call(this.name, this.arguments);
 }
@@ -288,10 +288,10 @@ _Args _splitArgs(_Call call, List<String> problems, String label) {
   final positional = <Expression>[];
   final named = <String, Expression>{};
   for (final argument in call.arguments) {
-    if (argument is NamedExpression) {
-      named[argument.name.label.name] = argument.expression;
+    if (argument is NamedArgument) {
+      named[argument.name.lexeme] = argument.argumentExpression;
     } else {
-      positional.add(argument);
+      positional.add(argument.argumentExpression);
     }
   }
   if (positional.isNotEmpty && label == 'MfeGraphDescriptor') {

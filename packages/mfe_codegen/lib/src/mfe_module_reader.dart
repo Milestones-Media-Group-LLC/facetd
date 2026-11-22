@@ -356,8 +356,8 @@ Future<List<MfeIntentSpec>> _ownedIntents(
   for (final unit in resolved.units) {
     for (final declaration in unit.unit.declarations) {
       if (declaration is! ClassDeclaration) continue;
-      if (declaration.name.lexeme != (owner.name ?? '')) continue;
-      for (final member in declaration.members) {
+      if (declaration.namePart.typeName.lexeme != (owner.name ?? '')) continue;
+      for (final member in declaration.body.members) {
         if (member is MethodDeclaration &&
             member.name.lexeme == MfeFederationEmitter.onRegisterHook) {
           member.body.accept(collector);

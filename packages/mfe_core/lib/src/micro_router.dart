@@ -257,7 +257,11 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         final entry = _entries
             .where((e) => identical(e.page, page))
             .firstOrNull;
-        if (entry != null) _remove(entry, null);
+        if (entry != null) {
+          _entries.remove(entry);
+          if (!entry.hasRoute) _complete(entry, null);
+          notifyListeners();
+        }
       },
       // Legacy `Navigator.pushNamed` calls from MFEs become pageless routes.
       onGenerateRoute: registry.onGenerateRoute,
@@ -364,13 +368,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
               restorationId: restorationId,
               owner: registry.manifestById(ownerId),
             ) ??
-            _fallbackPage(
-              entry,
-              settings,
-              key,
-              restorationId,
-              claimed: true,
-            );
+            _fallbackPage(entry, settings, key, restorationId, claimed: true);
       case RedirectTo():
         return _fallbackPage(
           entry,
@@ -454,6 +452,9 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     for (final entry in _entries) {
       _complete(entry, null);
     }
+    for (final entry in _entryObserver.takePending()) {
+      _complete(entry, null);
+    }
     super.dispose();
   }
 }
@@ -463,6 +464,7 @@ class _StackEntry {
   final int id;
   final Completer<Object?> result = Completer<Object?>();
   Page<Object?>? page;
+  bool hasRoute = false;
 
   _StackEntry(this.location, this.id);
 }
@@ -471,8 +473,16 @@ class _StackEntry {
 /// `onDidRemovePage` does not expose it.
 class _EntryObserver extends NavigatorObserver {
   final MicroRouterDelegate delegate;
+  final Map<Route<dynamic>, _StackEntry> _routes =
+      <Route<dynamic>, _StackEntry>{};
 
   _EntryObserver(this.delegate);
+
+  Iterable<_StackEntry> takePending() {
+    final pending = _routes.values.toList();
+    _routes.clear();
+    return pending;
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
@@ -480,7 +490,25 @@ class _EntryObserver extends NavigatorObserver {
         .where((e) => identical(e.page, route.settings))
         .firstOrNull;
     if (entry == null) return;
-    route.popped.then((value) => delegate._complete(entry, value));
+    entry.hasRoute = true;
+    _routes[route] = entry;
+    route.popped.then((value) {
+      _routes.remove(route);
+      delegate._complete(entry, value);
+    });
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final entry = _routes.remove(route);
+    if (entry != null) delegate._complete(entry, null);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute == null) return;
+    final entry = _routes.remove(oldRoute);
+    if (entry != null) delegate._complete(entry, null);
   }
 }
 

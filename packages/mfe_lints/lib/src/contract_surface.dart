@@ -85,12 +85,12 @@ class ContractSurface {
       for (final directive in unit.directives.whereType<LibraryDirective>()) {
         for (final annotation in directive.metadata) {
           if (annotation.name.name != 'MicroContract') continue;
-          final args = annotation.arguments?.arguments ?? const <Expression>[];
+          final args = annotation.arguments?.arguments ?? const <Argument>[];
           for (final arg in args) {
-            if (arg is NamedExpression && arg.name.label.name == 'version') {
-              version = _stringValue(arg.expression) ?? version;
-            } else if (arg is! NamedExpression) {
-              name = _stringValue(arg) ?? name;
+            if (arg is NamedArgument && arg.name.lexeme == 'version') {
+              version = _stringValue(arg.argumentExpression) ?? version;
+            } else if (arg is! NamedArgument) {
+              name = _stringValue(arg.argumentExpression) ?? name;
             }
           }
         }
@@ -108,7 +108,7 @@ class ContractSurface {
           }
         }
         if (declaration is! ClassDeclaration) continue;
-        final className = declaration.name.lexeme;
+        final className = declaration.namePart.typeName.lexeme;
 
         supertypesByClass[className] = [
           ?declaration.extendsClause?.superclass.name.lexeme,
@@ -125,7 +125,7 @@ class ContractSurface {
         }
 
         for (final member
-            in declaration.members.whereType<FieldDeclaration>()) {
+            in declaration.body.members.whereType<FieldDeclaration>()) {
           if (!member.isStatic || !member.fields.isConst) continue;
           for (final variable in member.fields.variables) {
             final value = _stringValue(variable.initializer);
@@ -202,14 +202,15 @@ class ContractSurface {
   };
 
   static List<String> _constructorParams(ClassDeclaration declaration) {
-    final constructor = declaration.members
+    final constructor = declaration.body.members
         .whereType<ConstructorDeclaration>()
         .where((c) => c.name == null)
         .firstOrNull;
     if (constructor == null) return const [];
 
     final fieldTypes = <String, String>{
-      for (final field in declaration.members.whereType<FieldDeclaration>())
+      for (final field
+          in declaration.body.members.whereType<FieldDeclaration>())
         if (!field.isStatic)
           for (final variable in field.fields.variables)
             variable.name.lexeme: field.fields.type?.toSource() ?? 'dynamic',
@@ -225,14 +226,12 @@ class ContractSurface {
     FormalParameter param,
     Map<String, String> fieldTypes,
   ) {
-    final inner = param is DefaultFormalParameter ? param.parameter : param;
-    final paramName = inner.name?.lexeme ?? '';
-    final String type = switch (inner) {
-      SimpleFormalParameter(:final type) => type?.toSource() ?? 'dynamic',
+    final paramName = param.name?.lexeme ?? '';
+    final String type = switch (param) {
+      RegularFormalParameter(:final type) => type?.toSource() ?? 'dynamic',
       FieldFormalParameter(:final type) =>
         type?.toSource() ?? fieldTypes[paramName] ?? 'dynamic',
       SuperFormalParameter(:final type) => type?.toSource() ?? 'dynamic',
-      _ => inner.toSource(),
     };
     final signature = '$type $paramName'.replaceAll(RegExp(r'\s+'), ' ');
     if (param.isNamed) {
