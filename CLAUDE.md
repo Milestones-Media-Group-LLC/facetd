@@ -15,3 +15,10 @@ Thin entrypoint for Claude Code and Air. Follow [`AGENTS.md`](AGENTS.md) and mai
 | Roles, lifecycle & handoff schemas | [`.context/orchestration/agent-matrix.md`](.context/orchestration/agent-matrix.md) · [`.context/orchestration/kanban-lifecycle.md`](.context/orchestration/kanban-lifecycle.md) · [`.context/orchestration/handoff-template.md`](.context/orchestration/handoff-template.md) |
 | Milestone board | [`.context/kanban/board.yaml`](.context/kanban/board.yaml) |
 | M18 design & milestone plans | [`.context/docs/designs/`](.context/docs/designs/) · [`.context/docs/plans/`](.context/docs/plans/) |
+
+## EGM Context & Task Loop
+
+EGM artifact directory: `.agents/egm-artifacts`
+
+- **Skills & Subagents:** [`.agents/plugins/flutter-mfe-egm/`](.agents/plugins/flutter-mfe-egm/README.md) (`mfe-elephant`, `mfe-context-loop`, `mfe-task-loop`, `mfe-goldfish-loop`, `mfe-resolve`, `mfe-compact`; read-only Goldfish subagents `agents/mfe-*.md`).
+- **JIT Resolver & Spawn Planner:** `python3 .agents/plugins/flutter-mfe-egm/scripts/resolve_context.py [<pkg>... | --diff origin/integration | --validate | --plan-spawn]`.
