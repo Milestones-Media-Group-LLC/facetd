@@ -41,3 +41,11 @@ dart run melos run codegen:check
 | Plans, reviews & M18 design spec | [`.context/docs/designs/`](.context/docs/designs/) · [`.context/docs/plans/`](.context/docs/plans/) · [`.context/docs/reviews/`](.context/docs/reviews/) |
 
 Place temporary scripts or reproduction snippets in `.scratch/`, never in the repo root or package trees.
+
+## EGM Context & Task Engineering Loop
+
+EGM artifact directory: `.agents/egm-artifacts`
+
+- **Workspace Plugin:** [`.agents/plugins/flutter-mfe-egm/`](.agents/plugins/flutter-mfe-egm/README.md) (`mfe-elephant`, `mfe-context-loop`, `mfe-task-loop`, `mfe-goldfish-loop`, `mfe-resolve`, `mfe-compact`; Goldfish subagents `mfe-review-synthesizer`, `mfe-context-scout`, `mfe-invariant-auditor`, `mfe-runtime-test-auditor`, `mfe-plan-auditor`, `mfe-drift-auditor`).
+- **JIT Resolver, Spawn Planner & Harness Guards:** `python3 .agents/plugins/flutter-mfe-egm/scripts/resolve_context.py [<pkg>... | --diff origin/integration | --validate | --plan-spawn]`, `run_workflow` DAGs (`workflows/goldfish_review.py`, `workflows/peanuts_bootstrap.py`), and [`hooks.json`](.agents/plugins/flutter-mfe-egm/hooks.json).
+- **Design Registry:** [`docs/designs/SITEMAP.md`](docs/designs/SITEMAP.md).

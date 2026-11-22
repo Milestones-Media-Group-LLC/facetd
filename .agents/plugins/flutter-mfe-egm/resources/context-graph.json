@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "graphId": "flutter_mfe",
+  "baseline": "0.1.0",
+  "invariants": {
+    "INV-01": {
+      "title": "Strict MFE Isolation",
+      "summary": "features/*_mfe never imports another features/*_mfe; cross-MFE communication flows strictly via contracts/*_contract over MicroContractBus.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart"
+      ]
+    },
+    "INV-02": {
+      "title": "Pure Dart Contracts & Annotations",
+      "summary": "packages/mfe_annotations and contracts/*_contract must not depend on package:flutter or dart:ui.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart"
+      ]
+    },
+    "INV-03": {
+      "title": "Exhaustive Sealed Unions",
+      "summary": "MicroIntent, MicroResult, MicroNodeAddress, MicroResolution<R>, and generated semantic tokens form sealed hierarchies with final leaves; address leaves are const with static const String nodeId.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart"
+      ]
+    },
+    "INV-04": {
+      "title": "Zero Raw Visual Literals in MFEs",
+      "summary": "Feature MFEs (including tests and generated sandboxes) must not use Color(0x...) or Colors.*; visuals resolve via context.tokens.resolve*(...).",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart"
+      ]
+    },
+    "INV-05": {
+      "title": "Subtree Crash Containment",
+      "summary": "Every mounted MFE route is wrapped in MicroBoundary via buildPage with a per-route child MicroScope disposed on pop while the module scope survives.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart",
+        "packages/mfe_core/lib/src/micro_boundary.dart"
+      ]
+    },
+    "INV-06": {
+      "title": "Semantic Contract Versioning",
+      "summary": "Contracts declare @MicroContract(name, version:) + *ContractVersion const + contract.lock.json; major bump for breaking changes, minor for additive; host enforces requires constraints.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/contract_surface.dart",
+        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+      ]
+    },
+    "INV-07": {
+      "title": "Descriptor & Deferred Chunk Imports",
+      "summary": "*.descriptor.g.dart is scanner-literal importing only mfe_annotations and *_contract (no IdClash or DanglingAddress); external imports of UI MFEs use deferred as (*.descriptor.g.dart eager exception).",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/graph_descriptor_surface.dart",
+        "packages/mfe_lints/lib/src/lint_rules.dart",
+        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+      ]
+    }
+  },
+  "layers": {
+    "pure-dart-foundation": {
+      "inherits": [],
+      "invariants": ["INV-02", "INV-03"],
+      "commands": [
+        "dart analyze --fatal-infos"
+      ],
+      "gotchas": [
+        "Pure-Dart packages must never import package:flutter or dart:ui (INV-02).",
+        "Switches over sealed MicroNodeSpec (incl. ShellNodeSpec), ParamType (incl. RegexParam), AclDecision, MatchResult, and MicroResolution<R> must remain exhaustive."
+      ]
+    },
+    "domain-contract": {
+      "inherits": ["pure-dart-foundation"],
+      "invariants": ["INV-01", "INV-06"],
+      "commands": [
+        "dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks",
+        "dart run melos run lint:invariants"
+      ],
+      "gotchas": [
+        "Bump major for breaking changes or minor for additive changes on @MicroContract AND *ContractVersion, then regenerate contract.lock.json."
+      ]
+    },
+    "flutter-runtime": {
+      "inherits": [],
+      "invariants": ["INV-05", "INV-07"],
+      "commands": [
+        "dart analyze --fatal-infos",
+        "dart run melos run test:changed"
+      ],
+      "gotchas": [
+        "MicroBoundary swaps FlutterError.onError and ErrorWidget.builder only during synchronous build and restores both in finally.",
+        "Use MicroNavigation.of(context).push(...) instead of Navigator.pushNamed so URL state stays synchronized.",
+        "Host widget tests using deferred loadLibrary() under fake-async must call setUpAll(warmUpFederatedLibraries)."
+      ]
+    },
+    "flutter-concurrency": {
+      "inherits": ["flutter-runtime"],
+      "invariants": ["INV-02"],
+      "commands": [
+        "cd packages/mfe_concurrency && flutter test"
+      ],
+      "gotchas": [
+        "Awaiting compute() inside fake-async deadlocks in tester.runAsync; inject an inline IsolateManager subclass or alternate runAsync(delay) with pump().",
+        "Preserve web fallback paths on TransferableDataEnvelope and IsolateManager."
+      ]
+    },
+    "design-system": {
+      "inherits": ["flutter-runtime"],
+      "invariants": ["INV-03", "INV-04"],
+      "commands": [
+        "cd packages/design_tokens && dart run build_runner build --delete-conflicting-outputs",
+        "dart run melos run codegen",
+        "dart run melos run test:goldens"
+      ],
+      "gotchas": [
+        "Regenerate packages/design_tokens BEFORE running melos codegen across features/*_mfe.",
+        "Golden tests are tagged @Tags(['golden']) under test/goldens/, call setUpAll(loadGoldenFonts), and are verified on macOS CI only."
+      ]
+    },
+    "build-codegen": {
+      "inherits": ["pure-dart-foundation"],
+      "invariants": ["INV-05", "INV-06", "INV-07"],
+      "commands": [
+        "cd packages/mfe_codegen && dart test",
+        "dart run melos run codegen:check"
+      ],
+      "gotchas": [
+        "Never hand-edit *.g.dart files; regenerate via melos run codegen after editing emitters or generators."
+      ]
+    },
+    "static-analysis-cli": {
+      "inherits": ["pure-dart-foundation"],
+      "invariants": ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07"],
+      "commands": [
+        "cd packages/mfe_lints && dart test",
+        "dart run melos run lint:invariants"
+      ],
+      "gotchas": [
+        "MfeLinter rules run on unresolved AST (syntactic shape + root-relative forward-slash file paths)."
+      ]
+    },
+    "headless-feature-mfe": {
+      "inherits": ["flutter-runtime"],
+      "invariants": ["INV-01", "INV-07"],
+      "commands": [
+        "dart run melos run lint:invariants"
+      ],
+      "gotchas": [
+        "Headless MFEs extend HeadlessMicroModule with no descriptor and stay eager."
+      ]
+    },
+    "ui-feature-mfe": {
+      "inherits": ["headless-feature-mfe"],
+      "invariants": ["INV-04", "INV-05", "INV-06"],
+      "commands": [
+        "dart run melos run codegen",
+        "dart run melos run lint:invariants",
+        "dart run melos run test:goldens"
+      ],
+      "gotchas": [
+        "Zero Color(0x...) or Colors.* in lib/, test/, or *.sandbox.g.dart; use context.tokens.resolve*(...).",
+        "find.widgetWithText(ElevatedButton, ...) misses ElevatedButton.icon; use find.text(...).",
+        "External imports of UI MFEs must use deferred as (except *.descriptor.g.dart)."
+      ]
+    },
+    "host-application": {
+      "inherits": ["flutter-runtime"],
+      "invariants": ["INV-06", "INV-07"],
+      "commands": [
+        "dart run melos run codegen",
+        "cd apps/host_shell && flutter test",
+        "cd apps/host_shell && flutter build web"
+      ],
+      "gotchas": [
+        "Host dashboard contains a perpetual spinner; pump fixed Duration rather than pumpAndSettle.",
+        "Call setUpAll(warmUpFederatedLibraries) before testing deferred routes under fake-async.",
+        "Prefer @MicroHost composition (app.host.g.dart) over hand-written MfeManifest lists."
+      ]
+    }
+  },
+  "contracts": {
+    "checkout": {
+      "version": "1.1.0",
+      "package": "checkout_contract",
+      "authority": "contracts/checkout_contract/lib/checkout_contract.dart",
+      "lockFile": "contracts/checkout_contract/contract.lock.json",
+      "consumers": ["checkout_mfe", "catalog_mfe", "receipt_mfe", "host_shell"]
+    },
+    "catalog": {
+      "version": "1.1.0",
+      "package": "catalog_contract",
+      "authority": "contracts/catalog_contract/lib/catalog_contract.dart",
+      "lockFile": "contracts/catalog_contract/contract.lock.json",
+      "consumers": ["catalog_mfe", "receipt_mfe", "host_shell"]
+    }
+  },
+  "packages": [
+    {
+      "id": "mfe_annotations",
+      "path": "packages/mfe_annotations",
+      "layer": "pure-dart-foundation",
+      "dependsOn": [],
+      "entryFiles": [
+        "packages/mfe_annotations/lib/mfe_annotations.dart",
+        "packages/mfe_annotations/lib/src/annotations.dart",
+        "packages/mfe_annotations/lib/src/contracts.dart",
+        "packages/mfe_annotations/lib/src/graph.dart",
+        "packages/mfe_annotations/lib/src/graph_engine.dart",
+        "packages/mfe_annotations/lib/src/host.dart",
+        "packages/mfe_annotations/lib/src/mermaid.dart"
+      ],
+      "tests": [
+        "packages/mfe_annotations/test/graph_test.dart",
+        "packages/mfe_annotations/test/mermaid_test.dart",
+        "packages/mfe_annotations/test/resolution_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_annotations && dart test"
+    },
+    {
+      "id": "checkout_contract",
+      "path": "contracts/checkout_contract",
+      "layer": "domain-contract",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "contracts/checkout_contract/lib/checkout_contract.dart",
+        "contracts/checkout_contract/contract.lock.json"
+      ],
+      "tests": [
+        "contracts/checkout_contract/test/checkout_contract_test.dart"
+      ],
+      "generatedGlobs": ["contract.lock.json"],
+      "contracts": ["checkout"],
+      "testCommand": "cd contracts/checkout_contract && dart test"
+    },
+    {
+      "id": "catalog_contract",
+      "path": "contracts/catalog_contract",
+      "layer": "domain-contract",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "contracts/catalog_contract/lib/catalog_contract.dart",
+        "contracts/catalog_contract/contract.lock.json"
+      ],
+      "tests": [
+        "contracts/catalog_contract/test/catalog_contract_test.dart"
+      ],
+      "generatedGlobs": ["contract.lock.json"],
+      "contracts": ["catalog"],
+      "testCommand": "cd contracts/catalog_contract && dart test"
+    },
+    {
+      "id": "mfe_core",
+      "path": "packages/mfe_core",
+      "layer": "flutter-runtime",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "packages/mfe_core/lib/mfe_core.dart",
+        "packages/mfe_core/lib/src/micro_app.dart",
+        "packages/mfe_core/lib/src/micro_boundary.dart",
+        "packages/mfe_core/lib/src/micro_contract_bus.dart",
+        "packages/mfe_core/lib/src/micro_federation_registry.dart",
+        "packages/mfe_core/lib/src/mfe_loader.dart",
+        "packages/mfe_core/lib/src/micro_router.dart",
+        "packages/mfe_core/lib/src/micro_scope.dart",
+        "packages/mfe_core/lib/src/shell_navigator.dart"
+      ],
+      "tests": [
+        "packages/mfe_core/test/mfe_core_test.dart",
+        "packages/mfe_core/test/mfe_loader_test.dart",
+        "packages/mfe_core/test/micro_app_test.dart",
+        "packages/mfe_core/test/micro_graph_adapter_test.dart",
+        "packages/mfe_core/test/micro_router_test.dart",
+        "packages/mfe_core/test/micro_telemetry_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_core && flutter test"
+    },
+    {
+      "id": "mfe_concurrency",
+      "path": "packages/mfe_concurrency",
+      "layer": "flutter-concurrency",
+      "dependsOn": ["mfe_annotations", "mfe_core"],
+      "entryFiles": [
+        "packages/mfe_concurrency/lib/mfe_concurrency.dart",
+        "packages/mfe_concurrency/lib/src/data_envelope.dart",
+        "packages/mfe_concurrency/lib/src/headless_micro_module.dart",
+        "packages/mfe_concurrency/lib/src/isolate_manager.dart"
+      ],
+      "tests": [
+        "packages/mfe_concurrency/test/mfe_concurrency_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_concurrency && flutter test"
+    },
+    {
+      "id": "design_tokens",
+      "path": "packages/design_tokens",
+      "layer": "design-system",
+      "dependsOn": [],
+      "entryFiles": [
+        "packages/design_tokens/build.yaml",
+        "packages/design_tokens/lib/src/builder.dart",
+        "packages/design_tokens/lib/testing.dart",
+        "packages/design_tokens/lib/tokens/default.tokens.json",
+        "packages/design_tokens/lib/tokens/default.tokens.g.dart"
+      ],
+      "tests": [
+        "packages/design_tokens/test/design_tokens_test.dart",
+        "packages/design_tokens/test/goldens/tokens_golden_test.dart"
+      ],
+      "generatedGlobs": ["*.tokens.g.dart"],
+      "contracts": [],
+      "testCommand": "cd packages/design_tokens && flutter test --exclude-tags golden"
+    },
+    {
+      "id": "mfe_codegen",
+      "path": "packages/mfe_codegen",
+      "layer": "build-codegen",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "packages/mfe_codegen/build.yaml",
+        "packages/mfe_codegen/lib/mfe_codegen.dart",
+        "packages/mfe_codegen/lib/src/mfe_descriptor_generator.dart",
+        "packages/mfe_codegen/lib/src/mfe_host_generator.dart",
+        "packages/mfe_codegen/lib/src/mfe_module_generator.dart",
+        "packages/mfe_codegen/lib/src/mfe_module_reader.dart",
+        "packages/mfe_codegen/lib/src/mfe_sandbox_generator.dart"
+      ],
+      "tests": [
+        "packages/mfe_codegen/test/mfe_codegen_test.dart",
+        "packages/mfe_codegen/test/mfe_descriptor_test.dart",
+        "packages/mfe_codegen/test/mfe_host_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_codegen && dart test"
+    },
+    {
+      "id": "mfe_lints",
+      "path": "packages/mfe_lints",
+      "layer": "static-analysis-cli",
+      "dependsOn": [],
+      "entryFiles": [
+        "packages/mfe_lints/bin/mfe_lint.dart",
+        "packages/mfe_lints/lib/mfe_lints.dart",
+        "packages/mfe_lints/lib/src/contract_surface.dart",
+        "packages/mfe_lints/lib/src/graph_descriptor_surface.dart",
+        "packages/mfe_lints/lib/src/lint_rules.dart",
+        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+      ],
+      "tests": [
+        "packages/mfe_lints/test/contract_surface_test.dart",
+        "packages/mfe_lints/test/graph_descriptor_surface_test.dart",
+        "packages/mfe_lints/test/mfe_lints_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_lints && dart test"
+    },
+    {
+      "id": "checkout_mfe",
+      "path": "features/checkout_mfe",
+      "layer": "ui-feature-mfe",
+      "dependsOn": ["mfe_annotations", "mfe_core", "design_tokens", "checkout_contract"],
+      "entryFiles": [
+        "features/checkout_mfe/lib/checkout_module.dart",
+        "features/checkout_mfe/lib/checkout_module.descriptor.g.dart",
+        "features/checkout_mfe/lib/checkout_module.mfe.g.dart",
+        "features/checkout_mfe/lib/checkout_module.sandbox.g.dart"
+      ],
+      "tests": [
+        "features/checkout_mfe/test/checkout_module_test.dart",
+        "features/checkout_mfe/test/accessibility_test.dart",
+        "features/checkout_mfe/test/goldens/checkout_golden_test.dart"
+      ],
+      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
+      "contracts": ["checkout"],
+      "testCommand": "cd features/checkout_mfe && flutter test --exclude-tags golden"
+    },
+    {
+      "id": "catalog_mfe",
+      "path": "features/catalog_mfe",
+      "layer": "ui-feature-mfe",
+      "dependsOn": ["mfe_annotations", "mfe_core", "design_tokens", "catalog_contract", "checkout_contract"],
+      "entryFiles": [
+        "features/catalog_mfe/lib/catalog_module.dart",
+        "features/catalog_mfe/lib/catalog_module.descriptor.g.dart",
+        "features/catalog_mfe/lib/catalog_module.mfe.g.dart",
+        "features/catalog_mfe/lib/catalog_module.sandbox.g.dart"
+      ],
+      "tests": [
+        "features/catalog_mfe/test/catalog_module_test.dart",
+        "features/catalog_mfe/test/accessibility_test.dart",
+        "features/catalog_mfe/test/goldens/catalog_golden_test.dart"
+      ],
+      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
+      "contracts": ["catalog", "checkout"],
+      "testCommand": "cd features/catalog_mfe && flutter test --exclude-tags golden"
+    },
+    {
+      "id": "receipt_mfe",
+      "path": "features/receipt_mfe",
+      "layer": "headless-feature-mfe",
+      "dependsOn": ["mfe_core", "mfe_concurrency", "catalog_contract", "checkout_contract"],
+      "entryFiles": [
+        "features/receipt_mfe/lib/receipt_module.dart"
+      ],
+      "tests": [
+        "features/receipt_mfe/test/receipt_module_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": ["catalog", "checkout"],
+      "testCommand": "cd features/receipt_mfe && flutter test"
+    },
+    {
+      "id": "host_shell",
+      "path": "apps/host_shell",
+      "layer": "host-application",
+      "dependsOn": [
+        "mfe_core",
+        "mfe_annotations",
+        "mfe_concurrency",
+        "design_tokens",
+        "checkout_contract",
+        "catalog_contract",
+        "checkout_mfe",
+        "catalog_mfe",
+        "receipt_mfe"
+      ],
+      "entryFiles": [
+        "apps/host_shell/lib/app.dart",
+        "apps/host_shell/lib/app.host.g.dart",
+        "apps/host_shell/lib/main.dart"
+      ],
+      "tests": [
+        "apps/host_shell/test/host_shell_test.dart",
+        "apps/host_shell/test/federation_integration_test.dart",
+        "apps/host_shell/test/accessibility_test.dart"
+      ],
+      "generatedGlobs": ["*.host.g.dart"],
+      "contracts": ["checkout", "catalog"],
+      "testCommand": "cd apps/host_shell && flutter test"
+    }
+  ],
+  "codegenOrder": [
+    "packages/design_tokens",
+    "features/checkout_mfe",
+    "features/catalog_mfe",
+    "apps/host_shell"
+  ],
+  "docsToValidate": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/designs/SITEMAP.md"
+  ]
+}
