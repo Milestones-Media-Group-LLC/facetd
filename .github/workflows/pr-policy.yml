@@ -1,6 +1,6 @@
 name: "PR Branch Promotion Policy"
 
-# Branch model (docs/agent-workflow.md):
+# Branch model (.context/orchestration/workflow.md):
 #   {user}/{type}/{slug}  --PR-->  integration  --PR-->  main
 #   {user}/hotfix/{slug}  --PR-->  main  (then rebase integration work onto main)
 # Backmerges into integration are forbidden; rebase instead.
