@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
 import 'micro_federation_registry.dart';
-import 'micro_graph_adapter.dart';
 import 'shell_navigator.dart';
 
 /// A URL-addressable location in the federated app: path plus query string,
@@ -82,9 +81,8 @@ typedef MicroHostPageBuilder =
     Widget? Function(BuildContext context, MicroRouteConfiguration location);
 
 /// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry].
-/// Each location is resolved with [matchManifests] (registration-order prefix
-/// specs), unless [MicroFederationRegistry.composition] is set — then the
-/// composed graph is matched and `stackBuilder` is ignored. A [MatchedChain]
+/// When [MicroFederationRegistry.composition] is set, each location is matched
+/// against the composed graph and `stackBuilder` is ignored. A [MatchedChain]
 /// goes through [MicroFederationRegistry.buildPage] — contract checks, guards,
 /// deferred loading, `MicroBoundary`-wrapped routes. A denied capability
 /// renders [CapabilityDeniedPage] without loading. [NoMatch] goes through
@@ -99,9 +97,7 @@ typedef MicroHostPageBuilder =
 /// full location, which restoration uses as its id.
 ///
 /// Use [push] / [go] / [pop] (or [MicroNavigation]) to navigate so the
-/// browser URL tracks the top page. Plain `Navigator.pushNamed` keeps working
-/// as a pageless route resolved by [MicroFederationRegistry.onGenerateRoute],
-/// but is not reflected in the URL.
+/// browser URL tracks the top page.
 class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     with
         ChangeNotifier,
@@ -123,7 +119,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   final MicroFederationRegistry registry;
 
   /// Builds host-owned screens; locations it returns `null` for (and that no
-  /// manifest claims) render the registry's not-found page.
+  /// composed node claims) render the registry's not-found page.
   final MicroHostPageBuilder? hostPageBuilder;
 
   /// Bottom of every default stack and the location shown before the
@@ -263,8 +259,6 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           notifyListeners();
         }
       },
-      // Legacy `Navigator.pushNamed` calls from MFEs become pageless routes.
-      onGenerateRoute: registry.onGenerateRoute,
     );
   }
 
@@ -274,35 +268,13 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     final settings = RouteSettings(name: location);
     final key = ValueKey<String>('micro-page-${entry.id}');
     final restorationId = 'micro-page-$location';
-    final matched = matchManifests(registry.manifests, entry.location.uri);
-    switch (matched.result) {
-      case MatchedChain():
-        return registry.buildPage(
-              settings,
-              key: key,
-              restorationId: restorationId,
-              owner: matched.manifest,
-            ) ??
-            _fallbackPage(entry, settings, key, restorationId, claimed: true);
-      case RedirectTo():
-        // Synthesized prefix specs never redirect. Don't hand the location
-        // to a host page.
-        return _fallbackPage(
-          entry,
-          settings,
-          key,
-          restorationId,
-          claimed: true,
-        );
-      case NoMatch():
-        return _fallbackPage(
-          entry,
-          settings,
-          key,
-          restorationId,
-          claimed: false,
-        );
-    }
+    return _fallbackPage(
+      entry,
+      settings,
+      key,
+      restorationId,
+      claimed: false,
+    );
   }
 
   /// Composition path. Host pages prefer [hostPageBuilder], then the
@@ -366,7 +338,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
               settings,
               key: key,
               restorationId: restorationId,
-              owner: registry.manifestById(ownerId),
+              owner: registry.bundleById(ownerId),
             ) ??
             _fallbackPage(entry, settings, key, restorationId, claimed: true);
       case RedirectTo():
@@ -378,6 +350,14 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           claimed: true,
         );
       case NoMatch():
+        return _fallbackPage(
+          entry,
+          settings,
+          key,
+          restorationId,
+          claimed: false,
+        );
+      case MatchBudgetExceeded():
         return _fallbackPage(
           entry,
           settings,

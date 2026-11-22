@@ -64,6 +64,9 @@ melos:
     context:check:
       run: dart run tool/check_context.dart
       description: "Validate .context/ YAML, knowledge_graph DAG acyclicity, contract registry paths, and active Markdown links"
+    budget:check:
+      run: dart run tool/check_byte_budgets.dart
+      description: "Verify compiled web JS bundle and deferred chunk sizes stay within tool/byte_budgets.yaml"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

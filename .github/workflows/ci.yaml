@@ -97,3 +97,5 @@ jobs:
       - name: flutter build web (host_shell)
         working-directory: apps/host_shell
         run: flutter build web
+      - name: Check web JS byte budgets
+        run: dart run tool/check_byte_budgets.dart

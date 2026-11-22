@@ -45,9 +45,6 @@ class _ShopModule extends MicroAppModule {
   void registerOnBus(MicroContractBus bus) {}
 
   @override
-  Widget? handleRoute(String path, BuildContext context) => Text('loaded $path');
-
-  @override
   Page<Object?>? buildPage(
     RouteSettings settings, {
     LocalKey? key,
@@ -352,6 +349,47 @@ void main() {
     expect(find.text('blocked /shop'), findsOneWidget);
     expect(app.registry.isLoaded('shop'), isFalse);
   });
+
+  test(
+    'invokes chunkInstaller.installChunk before loaders[mfeId] and marks installed',
+    () async {
+      final bus = MicroContractBus();
+      final callOrder = <String>[];
+      final installer = AndroidDeferredComponentInstaller(
+        installComponent: (componentName) async {
+          callOrder.add('installChunk:$componentName');
+        },
+        uninstallComponent: (_) async {},
+      );
+      final app = MicroApp(
+        bus: bus,
+        host: _host(),
+        modules: [_shop()],
+        addressBindings: const {'shop.entry': 'shop'},
+        hostBuilders: {'home': (context, params) => const SizedBox.shrink()},
+        loaders: {
+          'shop': () async {
+            callOrder.add('loadLibrary:shop');
+          },
+        },
+        moduleBuilders: {'shop': (scope) => _ShopModule(scope)},
+        chunkInstaller: installer,
+      );
+      addTearDown(() async {
+        installer.dispose();
+        await app.registry.dispose();
+        bus.dispose();
+      });
+
+      expect(installer.statusOf('shop'), MfeChunkStatus.notInstalled);
+
+      await app.mfeLoader.load('shop');
+
+      expect(callOrder, <String>['installChunk:shop', 'loadLibrary:shop']);
+      expect(installer.statusOf('shop'), MfeChunkStatus.installed);
+      expect(app.registry.isLoaded('shop'), isTrue);
+    },
+  );
 }
 
 Future<void> _noop() async {}

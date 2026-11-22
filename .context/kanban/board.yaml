@@ -3,7 +3,7 @@ board_id: flutter-mfe
 project_name: flutter_mfe_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
-active_milestone_id: null
+active_milestone_id: "M19"
 last_updated: "2026-11-22"
 overall_health: GREEN # GREEN | YELLOW | RED
 
@@ -265,6 +265,20 @@ milestones:
     blockers: []
     next_action: "Plan post-0.1.0 epic (finish MfeManifest removal, Android deferred components, CI byte budgets, profiling-backed depth/resource guards per CHANGELOG.md)."
 
+  - id: "M19"
+    title: "Post-0.1.0 Cleanup & Ecosystem Hardening"
+    status: CODE_REVIEW
+    depends_on: ["M18"]
+    started_at: "2026-11-22T14:15:00Z"
+    checklist:
+      - "[x] M19.1: Remove MfeManifest, MicroAppModule.handleRoute/onGenerateRoute, MicroFederationRegistry.onGenerateRoute, and micro_graph_adapter.dart; update INV-05 to buildPage"
+      - "[x] M19.2: Add MfeChunkInstaller / AndroidDeferredComponentInstaller / wrapWithChunkInstaller and wire optional chunkInstaller into MicroApp"
+      - "[x] M19.3: Add CI web JS byte budget checker (tool/check_byte_budgets.dart, tool/byte_budgets.yaml, budget:check, ci.yaml web job)"
+      - "[x] M19.4: Profile navigation graph matcher (benchmark_graph_matcher.dart) and add opt-in maxStates guard returning sealed MatchBudgetExceeded"
+    verification:
+      - "host_shell web build budgets: main.dart.js 2,647,410 B raw (792,125 B gzip), 3 deferred parts max 23,157 B raw (8,630 B gzip), total 2,684,547 B raw (806,787 B gzip)"
+      - "Graph matcher benchmark: depth=500 consuming cycle p95=27.981 ms (O(D^2)); 12-layer diamond DAG mostSpecific:true p95=31.823 ms (O(2^L)), justifying maxStates guard"
+
 blockers: []
 
 architectural_notes:
@@ -321,3 +335,12 @@ architectural_notes:
       Done), epic state:done labels (#5, #47), and closed Milestones #1-#6 (M13-M18) synced.
       Note: MfeManifest and @Deprecated handleRoute/onGenerateRoute remain on 0.1.0 for the
       non-composition test path (full removal branch on origin/jlambright/feature/m18-7-remove-manifest-full).
+  - timestamp: "2026-11-22T14:40:00Z"
+    milestone: "M19"
+    note: >
+      Completed M19.1-M19.4 on jlambright/feature/m19-ecosystem-hardening: deleted MfeManifest,
+      handleRoute, onGenerateRoute, and micro_graph_adapter.dart in favor of MfeBundleRegistration
+      and buildPage-only dispatch; added MfeChunkInstaller/AndroidDeferredComponentInstaller seam;
+      added CI web JS byte budgets (tool/byte_budgets.yaml); and added MatchBudgetExceeded/maxStates
+      to match() after profiling measured >10 ms p95 on depth=500 cycles (27.981 ms) and 12-layer
+      diamond DAGs with mostSpecific:true (31.823 ms).

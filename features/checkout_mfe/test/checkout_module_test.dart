@@ -1,6 +1,3 @@
-// The suite exercises the pageless adapters kept until M18.
-// ignore_for_file: deprecated_member_use_from_same_package
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
@@ -27,10 +24,18 @@ void main() {
     bus.dispose();
   });
 
-  Widget host({required Widget home}) => MaterialApp(
-    theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
-    home: home,
-    onGenerateRoute: federation.onGenerateRoute,
+  Widget routeWidget(String path) {
+    final page = federation.buildPage(RouteSettings(name: path))!;
+    return (page as MicroPage<Object?>).child;
+  }
+
+  Widget host({required Widget home}) => Builder(
+    builder: (outerContext) => MaterialApp(
+      theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+      home: home,
+      onGenerateRoute: (settings) =>
+          federation.buildPage(settings)?.createRoute(outerContext),
+    ),
   );
 
   group('CheckoutModule', () {
@@ -77,9 +82,7 @@ void main() {
 
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/checkout/cart_999', context)!,
-          ),
+          home: routeWidget('/checkout/cart_999'),
         ),
       );
 
@@ -94,12 +97,15 @@ void main() {
       expect(payments.single.transactionId, startsWith('tx_cart_999_'));
     });
 
-    testWidgets('onGenerateRoute routes to checkout page inside MicroBoundary', (tester) async {
+    testWidgets('buildPage routes to checkout page inside MicroBoundary', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
-          initialRoute: '/checkout/cart_abc',
-          onGenerateRoute: federation.onGenerateRoute,
+        Builder(
+          builder: (outerContext) => MaterialApp(
+            theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+            initialRoute: '/checkout/cart_abc',
+            onGenerateRoute: (settings) =>
+                federation.buildPage(settings)?.createRoute(outerContext),
+          ),
         ),
       );
 
@@ -107,18 +113,15 @@ void main() {
       expect(find.text('Cart Identifier: cart_abc'), findsOneWidget);
       expect(find.byType(MicroBoundary<MicroIntent, MicroResult>), findsOneWidget);
       expect(
-        federation.onGenerateRoute(const RouteSettings(name: '/checkout/x')),
-        isA<MaterialPageRoute<dynamic>>(),
+        federation.buildPage(const RouteSettings(name: '/checkout/x')),
+        isA<MicroPage<Object?>>(),
       );
     });
 
     testWidgets('?fault=true throws once and recovers through MicroBoundary retry', (tester) async {
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) =>
-                federation.handleRoute('/checkout/cart_flaky?fault=true', context)!,
-          ),
+          home: routeWidget('/checkout/cart_flaky?fault=true'),
         ),
       );
       await tester.pumpAndSettle();
@@ -141,9 +144,7 @@ void main() {
       MaterialApp(
         restorationScopeId: 'app',
         theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
-        home: Builder(
-          builder: (context) => federation.handleRoute('/checkout/cart_42', context)!,
-        ),
+        home: routeWidget('/checkout/cart_42'),
       ),
     );
 

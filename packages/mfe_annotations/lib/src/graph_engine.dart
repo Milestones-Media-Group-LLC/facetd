@@ -18,20 +18,31 @@ final _uuid = RegExp(
 /// When [mostSpecific] is true, every successful match is collected and the
 /// one that consumed the most path segments is returned (ties broken by
 /// preferring more literal segments). Default is first-match (unchanged).
+///
+/// When [maxStates] is provided, matching aborts and returns
+/// [MatchBudgetExceeded] once [maxStates] candidate state evaluations have
+/// occurred (or immediately when `maxStates <= 0`). Defaults to `null`
+/// (unbounded).
 MatchResult match(
   List<MfeGraphDescriptor> descriptors,
   Uri location, {
   Map<String, String> addressBindings = const {},
   bool mostSpecific = false,
+  int? maxStates,
 }) {
+  if (maxStates != null && maxStates <= 0) {
+    return MatchBudgetExceeded(maxStates);
+  }
   final index = _Index(descriptors, addressBindings);
   final segments = _segmentsOf(location);
-  final search = _MatchSearch(index, segments, location);
+  final search = _MatchSearch(index, segments, location, maxStates: maxStates);
   if (!mostSpecific) {
     final found = search.run();
+    if (search.budgetExceeded) return MatchBudgetExceeded(maxStates!);
     return found ?? const NoMatch();
   }
   final all = search.runAll();
+  if (search.budgetExceeded) return MatchBudgetExceeded(maxStates!);
   if (all.isEmpty) return const NoMatch();
   all.sort((a, b) {
     final aSeg = a.visited.length; // proxy for specificity
@@ -285,21 +296,29 @@ class _Attempt {
 }
 
 class _MatchSearch {
-  _MatchSearch(this.index, this.segments, this.location);
+  _MatchSearch(this.index, this.segments, this.location, {this.maxStates});
 
   final _Index index;
   final List<String> segments;
   final Uri location;
+  final int? maxStates;
   final List<_Attempt> _stack = [];
+  int _statesVisited = 0;
+  bool budgetExceeded = false;
 
-  MatchResult? run() {
+  bool _seedRoots() {
+    final limit = maxStates;
+    if (limit != null && limit <= 0) {
+      budgetExceeded = true;
+      return false;
+    }
     final roots = <_Rooted>[];
     for (final descriptor in index.descriptors) {
       for (final node in index.rootsOf(descriptor)) {
         roots.add(_Rooted(descriptor, node));
       }
     }
-    if (roots.isEmpty) return null;
+    if (roots.isEmpty) return false;
     _pushRoots(
       roots,
       segments,
@@ -311,6 +330,21 @@ class _MatchSearch {
       const [],
       const {},
     );
+    return true;
+  }
+
+  bool _consumeBudget() {
+    final limit = maxStates;
+    if (limit != null && _statesVisited >= limit) {
+      budgetExceeded = true;
+      return false;
+    }
+    _statesVisited++;
+    return true;
+  }
+
+  MatchResult? run() {
+    if (!_seedRoots()) return null;
 
     while (_stack.isNotEmpty) {
       final attempt = _stack.last;
@@ -319,6 +353,7 @@ class _MatchSearch {
         continue;
       }
       final node = attempt.candidates[attempt.next++];
+      if (!_consumeBudget()) return null;
       final progressed = _step(attempt, node);
       if (progressed is RedirectTo) return progressed;
       if (progressed is MatchedChain) return progressed;
@@ -328,24 +363,7 @@ class _MatchSearch {
 
   /// Collect every successful MatchedChain (used by mostSpecific).
   List<MatchedChain> runAll() {
-    final roots = <_Rooted>[];
-    for (final descriptor in index.descriptors) {
-      for (final node in index.rootsOf(descriptor)) {
-        roots.add(_Rooted(descriptor, node));
-      }
-    }
-    if (roots.isEmpty) return const [];
-    _pushRoots(
-      roots,
-      segments,
-      '',
-      const [],
-      const {},
-      const {},
-      const [],
-      const [],
-      const {},
-    );
+    if (!_seedRoots()) return const [];
 
     final found = <MatchedChain>[];
     while (_stack.isNotEmpty) {
@@ -355,6 +373,7 @@ class _MatchSearch {
         continue;
       }
       final node = attempt.candidates[attempt.next++];
+      if (!_consumeBudget()) return found;
       final progressed = _step(attempt, node);
       if (progressed is MatchedChain) found.add(progressed);
       // Redirects are terminal for a branch; skip collecting them for mostSpecific

@@ -82,7 +82,7 @@ class MfeParamSpec {
 /// Emits the Dart source of a `$<Class>Federation` from route metadata.
 ///
 /// Kept free of `analyzer`/`build` types so the emitted shape (transition
-/// routes, per-route child scopes, `MicroBoundary` wrapping) can be unit
+/// pages, per-route child scopes, `MicroBoundary` wrapping) can be unit
 /// tested without running a full `build_runner` build.
 class MfeFederationEmitter {
   const MfeFederationEmitter();
@@ -176,60 +176,6 @@ class MfeFederationEmitter {
         '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.',
       );
     }
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // handleRoute
-    buffer.writeln(
-      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
-    );
-    buffer.writeln('  @override');
-    buffer.writeln(
-      '  Widget? handleRoute(String path, BuildContext context) {',
-    );
-    buffer.writeln('    final uri = Uri.parse(path);');
-    buffer.writeln('    final normalizedPath = uri.path;');
-    buffer.writeln();
-    for (var i = 0; i < routes.length; i++) {
-      final route = routes[i];
-      buffer.writeln(
-        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
-      );
-      buffer.writeln('    if (match$i != null) {');
-      _writeParamExtraction(buffer, route, i);
-      buffer.writeln(
-        '      return ${_pageWidget(className, route, indent: 6)};',
-      );
-      buffer.writeln('    }');
-    }
-    buffer.writeln('    return null;');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // onGenerateRoute
-    buffer.writeln(
-      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
-    );
-    buffer.writeln('  @override');
-    buffer.writeln(
-      '  Route<dynamic>? onGenerateRoute(RouteSettings settings) {',
-    );
-    buffer.writeln('    final name = settings.name;');
-    buffer.writeln('    if (name == null) return null;');
-    buffer.writeln('    final uri = Uri.parse(name);');
-    buffer.writeln('    final normalizedPath = uri.path;');
-    buffer.writeln();
-    for (var i = 0; i < routes.length; i++) {
-      final route = routes[i];
-      buffer.writeln(
-        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
-      );
-      buffer.writeln('    if (match$i != null) {');
-      _writeParamExtraction(buffer, route, i);
-      buffer.writeln('      return ${_routeExpression(className, route)};');
-      buffer.writeln('    }');
-    }
-    buffer.writeln('    return null;');
     buffer.writeln('  }');
     buffer.writeln();
 
@@ -378,49 +324,6 @@ class MfeFederationEmitter {
         "$pad  routeName: '${route.path}',\n"
         '$pad  child: Builder(builder: (context) => ${_callExpression(className, route)}),\n'
         '$pad)';
-  }
-
-  /// A transition-aware `Route<dynamic>` for [route].
-  String _routeExpression(String className, MfeRouteSpec route) {
-    final page = _pageWidget(className, route, indent: 8);
-    return switch (route.transition) {
-      MicroTransition.native =>
-        'MaterialPageRoute<dynamic>(\n'
-            '        settings: settings,\n'
-            '        builder: (context) => $page,\n'
-            '      )',
-      MicroTransition.fade =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        transitionDuration: const Duration(milliseconds: 250),\n'
-            '        reverseTransitionDuration: const Duration(milliseconds: 250),\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '        transitionsBuilder: (context, animation, secondaryAnimation, child) =>\n'
-            '            FadeTransition(opacity: animation, child: child),\n'
-            '      )',
-      MicroTransition.modal =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        fullscreenDialog: true,\n'
-            '        transitionDuration: const Duration(milliseconds: 300),\n'
-            '        reverseTransitionDuration: const Duration(milliseconds: 250),\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '        transitionsBuilder: (context, animation, secondaryAnimation, child) =>\n'
-            '            SlideTransition(\n'
-            '              position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(\n'
-            '                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),\n'
-            '              ),\n'
-            '              child: child,\n'
-            '            ),\n'
-            '      )',
-      MicroTransition.none =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        transitionDuration: Duration.zero,\n'
-            '        reverseTransitionDuration: Duration.zero,\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '      )',
-    };
   }
 
   void _writeParamExtraction(

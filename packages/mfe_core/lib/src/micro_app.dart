@@ -1,6 +1,7 @@
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_annotations/mfe_annotations.dart' as graph;
 
+import 'mfe_chunk_installer.dart';
 import 'micro_contract_bus.dart';
 import 'micro_federation_registry.dart';
 import 'mfe_loader.dart';
@@ -36,6 +37,7 @@ class MicroApp implements MicroComposition {
     this.addressParams = const {},
     this.initialLocation = '/',
     MicroScope? rootScope,
+    MfeChunkInstaller? chunkInstaller,
   }) : modules = List<MfeGraphDescriptor>.unmodifiable(modules) {
     final validation = graph.validate(
       descriptors,
@@ -60,11 +62,17 @@ class MicroApp implements MicroComposition {
           'MicroApp is missing a loader or builder for "${module.mfeId}".',
         );
       }
-      registry.registerManifest(
-        MfeManifest(
+      final effectiveLoader = chunkInstaller == null
+          ? libraryLoader
+          : wrapWithChunkInstaller(
+              mfeId: module.mfeId,
+              installer: chunkInstaller,
+              loadLibrary: libraryLoader,
+            );
+      registry.registerBundle(
+        MfeBundleRegistration(
           id: module.mfeId,
-          routePrefixes: _prefixesFor(module),
-          loadLibrary: libraryLoader,
+          loadLibrary: effectiveLoader,
           builder: builder,
           guards: guards[module.mfeId] ?? const <MicroRouteGuard>[],
           intents: module.intents,
@@ -179,66 +187,6 @@ class MicroApp implements MicroComposition {
       addressBindings: addressBindings,
       canonicalMounts: canonicalMounts,
     );
-  }
-
-  List<String> _prefixesFor(MfeGraphDescriptor module) {
-    final prefixes = <String>[];
-    for (final node in host.nodes) {
-      if (node is! MountNodeSpec) continue;
-      if (addressBindings[node.addressId] != module.mfeId) continue;
-      final base = _ancestorLiterals(node);
-      for (final root in module.nodes) {
-        if (root.parent != null) continue;
-        final segments = switch (root) {
-          PageNodeSpec(:final segments) => segments,
-          GroupNodeSpec(:final segments) => segments,
-          _ => const <PathSegment>[],
-        };
-        final parts = <String>[...base];
-        for (final segment in segments) {
-          if (segment is! LiteralSegment) break;
-          parts.add(segment.value);
-        }
-        if (parts.isEmpty) continue;
-        final prefix = '/${parts.join('/')}';
-        if (!prefixes.contains(prefix)) prefixes.add(prefix);
-      }
-    }
-    return prefixes;
-  }
-
-  List<String> _ancestorLiterals(MountNodeSpec mount) {
-    final chain = <MicroNodeSpec>[];
-    var parentId = mount.parent;
-    final guard = <String>{mount.id};
-    while (parentId != null && guard.add(parentId)) {
-      final parent = _find(host, parentId);
-      if (parent == null) break;
-      chain.add(parent);
-      parentId = parent.parent;
-    }
-    final parts = <String>[];
-    for (final node in chain.reversed) {
-      final segments = switch (node) {
-        PageNodeSpec(:final segments) => segments,
-        GroupNodeSpec(:final segments) => segments,
-        RedirectNodeSpec(:final segments) => segments,
-        ShellNodeSpec(:final segments) => segments,
-        MountNodeSpec() => const <PathSegment>[],
-      };
-      for (final segment in segments) {
-        if (segment is! LiteralSegment) return parts;
-        parts.add(segment.value);
-      }
-    }
-    return parts;
-  }
-
-  static MicroNodeSpec? _find(MfeGraphDescriptor descriptor, String id) {
-    for (final node in descriptor.nodes) {
-      if (node.id == id) return node;
-    }
-    return null;
   }
 
   static String _locationString(Uri uri) {

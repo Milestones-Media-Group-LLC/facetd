@@ -47,7 +47,7 @@ class MfeLintViolation {
 ///   `static const String nodeId`.
 /// * **INV-04** — feature MFEs never use raw `Color(...)` / `Colors.*`;
 ///   visuals are resolved through `MfeDesignTokens`.
-/// * **INV-05** — every route builder (`handleRoute` / `onGenerateRoute`) in a
+/// * **INV-05** — every route builder (`buildPage`) in a
 ///   feature MFE wraps the mounted route in a `MicroBoundary`.
 /// * **INV-06** — a `contracts/*` package whose public surface diverges from
 ///   its committed `contract.lock.json` must bump its `@MicroContract`
@@ -420,7 +420,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
     // INV-05: Route builders must wrap routes in MicroBoundary.
     if (_context.isFeatureFile) {
       final name = node.name.lexeme;
-      if (name == 'handleRoute' || name == 'onGenerateRoute') {
+      if (name == 'buildPage') {
         final finder = _MicroBoundaryFinder();
         node.body.accept(finder);
         if (!finder.found) {

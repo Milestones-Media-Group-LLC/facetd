@@ -1,6 +1,3 @@
-// The suite exercises the pageless adapters kept until M18.
-// ignore_for_file: deprecated_member_use_from_same_package
-
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:catalog_mfe/catalog_module.dart';
 import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
@@ -28,12 +25,20 @@ void main() {
     bus.dispose();
   });
 
+  Widget routeWidget(String path) {
+    final page = federation.buildPage(RouteSettings(name: path))!;
+    return (page as MicroPage<Object?>).child;
+  }
+
   Widget host({required Widget home, RouteFactory? extraRoutes}) {
-    return MaterialApp(
-      theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
-      home: home,
-      onGenerateRoute: (settings) =>
-          federation.onGenerateRoute(settings) ?? extraRoutes?.call(settings),
+    return Builder(
+      builder: (outerContext) => MaterialApp(
+        theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+        home: home,
+        onGenerateRoute: (settings) =>
+            federation.buildPage(settings)?.createRoute(outerContext) ??
+            extraRoutes?.call(settings),
+      ),
     );
   }
 
@@ -101,18 +106,36 @@ void main() {
       expect(unknown, isA<MicroCancelled<CatalogResult>>());
     });
 
-    test('onGenerateRoute emits fade (list) and modal (detail) PageRouteBuilders', () {
-      final list = federation.onGenerateRoute(const RouteSettings(name: '/catalog'));
-      expect(list, isA<PageRouteBuilder<dynamic>>());
-      expect((list as PageRouteBuilder<dynamic>).fullscreenDialog, isFalse);
+    testWidgets('buildPage emits fade (list) and modal (detail) MicroPages', (tester) async {
+      final list = federation.buildPage(const RouteSettings(name: '/catalog'));
+      expect(list, isA<MicroPage<Object?>>());
+      final listPage = list as MicroPage<Object?>;
+      expect(listPage.transition, MicroTransition.fade);
+      expect(listPage.fullscreenDialog, isFalse);
 
-      final detail = federation.onGenerateRoute(
+      final detail = federation.buildPage(
         const RouteSettings(name: '/catalog/product/p-watch'),
       );
-      expect(detail, isA<PageRouteBuilder<dynamic>>());
-      expect((detail as PageRouteBuilder<dynamic>).fullscreenDialog, isTrue);
+      expect(detail, isA<MicroPage<Object?>>());
+      final detailPage = detail as MicroPage<Object?>;
+      expect(detailPage.transition, MicroTransition.modal);
+      expect(detailPage.fullscreenDialog, isTrue);
 
-      expect(federation.onGenerateRoute(const RouteSettings(name: '/checkout/x')), isNull);
+      late Route<Object?> detailRoute;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              detailRoute = detailPage.createRoute(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(detailRoute, isA<PageRouteBuilder<Object?>>());
+      expect((detailRoute as PageRouteBuilder<Object?>).fullscreenDialog, isTrue);
+
+      expect(federation.buildPage(const RouteSettings(name: '/checkout/x')), isNull);
     });
   });
 
@@ -120,9 +143,7 @@ void main() {
     testWidgets('renders the product list through design tokens', (tester) async {
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/catalog', context)!,
-          ),
+          home: routeWidget('/catalog'),
         ),
       );
 
@@ -145,9 +166,7 @@ void main() {
 
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/catalog', context)!,
-          ),
+          home: routeWidget('/catalog'),
         ),
       );
 
@@ -162,9 +181,7 @@ void main() {
     testWidgets('Buy now without a checkout handler reports unavailability instead of crashing', (tester) async {
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/catalog', context)!,
-          ),
+          home: routeWidget('/catalog'),
         ),
       );
 
@@ -178,9 +195,7 @@ void main() {
     testWidgets('tapping a product opens the modal detail route', (tester) async {
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/catalog', context)!,
-          ),
+          home: routeWidget('/catalog'),
         ),
       );
 
@@ -229,10 +244,7 @@ void main() {
     testWidgets('unknown products render a not-found state', (tester) async {
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) =>
-                federation.handleRoute('/catalog/product/missing', context)!,
-          ),
+          home: routeWidget('/catalog/product/missing'),
         ),
       );
 
@@ -254,9 +266,7 @@ void main() {
 
       await tester.pumpWidget(
         host(
-          home: Builder(
-            builder: (context) => federation.handleRoute('/catalog', context)!,
-          ),
+          home: routeWidget('/catalog'),
         ),
       );
 
@@ -269,10 +279,7 @@ void main() {
     Widget restorableHost() => MaterialApp(
       restorationScopeId: 'app',
       theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
-      home: Builder(
-        builder: (context) =>
-            federation.handleRoute(CatalogRoutes.product('p-watch'), context)!,
-      ),
+      home: routeWidget(CatalogRoutes.product('p-watch')),
       onGenerateRoute: (settings) => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => Text('Host handled ${settings.name}'),
