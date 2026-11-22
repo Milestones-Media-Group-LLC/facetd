@@ -314,6 +314,12 @@ final class RedirectTo extends MatchResult {
   const RedirectTo(this.location);
 }
 
+/// Matching aborted because [limit] search states were evaluated.
+final class MatchBudgetExceeded extends MatchResult {
+  final int limit;
+  const MatchBudgetExceeded(this.limit);
+}
+
 // ---------------------------------------------------------------------------
 // Validation (errors fail the build; warnings are reported)
 // ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@ Keep shared instructions, architecture specs, and milestone evidence inside `.co
 - **INV-04 (Zero Raw Literals):** Feature MFEs (including tests and `*.sandbox.g.dart`) never hardcode `Color(0x...)` or `Colors.*`; resolve styling via `context.tokens.resolve*(...)`.
 - **INV-05 (Crash Containment):** Every mounted MFE route wraps its subtree in `MicroBoundary` with a per-route child `MicroScope` disposed on pop.
 - **INV-06 (Contract Versioning):** Contracts declare `@MicroContract(name, version:)` and commit `contract.lock.json`; hosts reject MFEs with unsatisfied `@MicroFrontend(requires:)` constraints.
-- **INV-07 (Descriptor & Deferred Imports):** `*.descriptor.g.dart` is scanner-literal importing only `mfe_annotations` and `*_contract`; UI MFEs are imported `deferred as` outside their package (except `*.descriptor.g.dart`, tests, and sandboxes). Prefer `buildPage` and generated host composition over the `@Deprecated` `handleRoute` / `onGenerateRoute` adapters.
+- **INV-07 (Descriptor & Deferred Imports):** `*.descriptor.g.dart` is scanner-literal importing only `mfe_annotations` and `*_contract`; UI MFEs are imported `deferred as` outside their package (except `*.descriptor.g.dart`, tests, and sandboxes). All route mounting uses `buildPage` and generated host composition.
 
 ## Standard Verification Gate (Details: [`.context/system/verification.md`](.context/system/verification.md))
 

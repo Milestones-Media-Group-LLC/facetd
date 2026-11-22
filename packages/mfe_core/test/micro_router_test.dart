@@ -85,30 +85,32 @@ class _RoutedFederation extends MicroAppModule {
     String? restorationId,
   }) {
     final name = settings.name!;
-    if (!name.startsWith('/shop/modal')) return null;
+    if (name.startsWith('/shop/modal')) {
+      return MicroPage<Object?>(
+        key: key,
+        name: name,
+        restorationId: restorationId,
+        transition: MicroTransition.modal,
+        child: Text('Modal $name'),
+      );
+    }
+    if (!Uri.parse(name).path.startsWith('/shop')) return null;
+    final child = childScopes[name] ??= scope.createChildScope()
+      ..onDispose(() => disposedRoutes.add(name));
     return MicroPage<Object?>(
       key: key,
       name: name,
       restorationId: restorationId,
-      transition: MicroTransition.modal,
-      child: Text('Modal $name'),
-    );
-  }
-
-  @override
-  Widget? handleRoute(String path, BuildContext context) {
-    if (!Uri.parse(path).path.startsWith('/shop')) return null;
-    final child = childScopes[path] ??= scope.createChildScope()
-      ..onDispose(() => disposedRoutes.add(path));
-    return MicroBoundary(
-      scope: child,
-      child: Scaffold(
-        body: Column(
-          children: [
-            Text('Shop $path'),
-            Text('q=${Uri.parse(path).queryParameters['q']}'),
-            const _Counter(),
-          ],
+      child: MicroBoundary(
+        scope: child,
+        child: Scaffold(
+          body: Column(
+            children: [
+              Text('Shop $name'),
+              Text('q=${Uri.parse(name).queryParameters['q']}'),
+              const _Counter(),
+            ],
+          ),
         ),
       ),
     );
@@ -187,19 +189,78 @@ void main() {
     late int loadCalls;
     _RoutedFederation? built;
 
-    void register({List<MicroRouteGuard> guards = const []}) {
-      registry.registerManifest(
-        MfeManifest(
-          id: 'shop',
-          routePrefixes: const ['/shop'],
-          loadLibrary: () async {
+    void register({
+      List<MicroRouteGuard> guards = const [],
+      bool silent = false,
+      bool itemUnderShop = false,
+    }) {
+      registry.dispose().ignore();
+      final app = MicroApp(
+        bus: bus,
+        host: const MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host/app.dart',
+          nodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            MountNodeSpec(
+              id: 'mount_shop',
+              parent: 'home',
+              addressId: 'shop.entry',
+            ),
+          ],
+        ),
+        modules: [
+          MfeGraphDescriptor(
+            mfeId: 'shop',
+            moduleUri: 'package:shop/shop.dart',
+            defaultPolicy: MfeLoadPolicy.onDemand,
+            nodes: [
+              const PageNodeSpec(
+                id: 'shop',
+                segments: [LiteralSegment('shop')],
+              ),
+              PageNodeSpec(
+                id: 'item',
+                parent: itemUnderShop ? 'shop' : null,
+                segments: itemUnderShop
+                    ? const [LiteralSegment('item'), ParamSegment('id')]
+                    : const [
+                        LiteralSegment('shop'),
+                        LiteralSegment('item'),
+                        ParamSegment('id'),
+                      ],
+              ),
+              const PageNodeSpec(
+                id: 'modal',
+                segments: [
+                  LiteralSegment('shop'),
+                  LiteralSegment('modal'),
+                  ParamSegment('id'),
+                ],
+              ),
+              const PageNodeSpec(
+                id: 'entry',
+                segments: [LiteralSegment('shop'), ParamSegment('id')],
+              ),
+            ],
+          ),
+        ],
+        addressBindings: const {'shop.entry': 'shop'},
+        hostBuilders: {'home': (context, params) => const SizedBox.shrink()},
+        guards: {'shop': guards},
+        loaders: {
+          'shop': () async {
             loadCalls++;
             await Future<void>.value();
           },
-          builder: (scope) => built = _RoutedFederation(scope),
-          guards: guards,
-        ),
+        },
+        moduleBuilders: {
+          'shop': (scope) => silent
+              ? _SilentFederation(scope)
+              : (built = _RoutedFederation(scope)),
+        },
       );
+      registry = app.registry;
     }
 
     setUp(() {
@@ -281,17 +342,50 @@ void main() {
     testWidgets(
       'a custom stackBuilder synthesizes parent pages for back navigation',
       (tester) async {
-        register();
-        final delegate = await pumpRouter(
-          tester,
-          deepLink: '/shop/item/7',
+        final delegate = MicroRouterDelegate(
+          registry: registry,
+          hostPageBuilder: (context, location) =>
+              Text('Host ${location.path}'),
           stackBuilder: (target) => [
             MicroRouteConfiguration.parse('/'),
-            if (target.path.startsWith('/shop/item/'))
-              MicroRouteConfiguration.parse('/shop'),
+            if (target.path.startsWith('/host/item/'))
+              MicroRouteConfiguration.parse('/host'),
             target,
           ],
         );
+        addTearDown(delegate.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerDelegate: delegate,
+            routeInformationParser: const MicroRouteInformationParser(),
+            routeInformationProvider: PlatformRouteInformationProvider(
+              initialRouteInformation: RouteInformation(
+                uri: Uri.parse('/host/item/7'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(delegate.stack.map((c) => c.location), [
+          '/',
+          '/host',
+          '/host/item/7',
+        ]);
+        expect(find.text('Host /host/item/7'), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Host /host'), findsOneWidget);
+        expect(delegate.currentConfiguration.location, '/host');
+      },
+    );
+
+    testWidgets(
+      'a composed parent node synthesizes parent MFE pages for back navigation',
+      (tester) async {
+        register(itemUnderShop: true);
+        final delegate = await pumpRouter(tester, deepLink: '/shop/item/7');
 
         expect(delegate.stack.map((c) => c.location), [
           '/',
@@ -367,14 +461,19 @@ void main() {
       'MicroNavigation.push falls back to Navigator.pushNamed without a router',
       (tester) async {
         register();
+        final owner = registry.bundleById('shop');
         await tester.pumpWidget(
-          MaterialApp(
-            onGenerateRoute: registry.onGenerateRoute,
-            home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () =>
-                    MicroNavigation.of(context).push<void>('/shop/3'),
-                child: const Text('go'),
+          Builder(
+            builder: (outerContext) => MaterialApp(
+              onGenerateRoute: (settings) => registry
+                  .buildPage(settings, owner: owner)
+                  ?.createRoute(outerContext),
+              home: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      MicroNavigation.of(context).push<void>('/shop/3'),
+                  child: const Text('go'),
+                ),
               ),
             ),
           ),
@@ -385,19 +484,6 @@ void main() {
         expect(find.text('Shop /shop/3'), findsOneWidget);
       },
     );
-
-    testWidgets('legacy Navigator.pushNamed still mounts as a pageless route', (
-      tester,
-    ) async {
-      register();
-      final delegate = await pumpRouter(tester);
-
-      Navigator.of(tester.element(find.text('Home'))).pushNamed('/shop/legacy');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Shop /shop/legacy'), findsOneWidget);
-      expect(delegate.stack.map((c) => c.location), ['/']);
-    });
 
     testWidgets('a synchronous guard rejection renders instead of loading', (
       tester,
@@ -494,16 +580,7 @@ void main() {
     testWidgets(
       'a claimed route the module does not recognize never falls through to the host',
       (tester) async {
-        registry.registerManifest(
-          MfeManifest(
-            id: 'shop',
-            routePrefixes: const ['/shop'],
-            loadLibrary: () async {
-              loadCalls++;
-            },
-            builder: (scope) => _SilentFederation(scope),
-          ),
-        );
+        register(silent: true);
         final delegate = MicroRouterDelegate(
           registry: registry,
           hostPageBuilder: (context, location) =>
@@ -596,22 +673,49 @@ void main() {
       tester,
     ) async {
       final bus = MicroContractBus();
-      final registry = MicroFederationRegistry(bus: bus);
+      final app = MicroApp(
+        bus: bus,
+        host: const MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host/app.dart',
+          nodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            MountNodeSpec(
+              id: 'mount_shop',
+              parent: 'home',
+              addressId: 'shop.modal',
+            ),
+          ],
+        ),
+        modules: const [
+          MfeGraphDescriptor(
+            mfeId: 'shop',
+            moduleUri: 'package:shop/shop.dart',
+            defaultPolicy: MfeLoadPolicy.onDemand,
+            nodes: [
+              PageNodeSpec(
+                id: 'modal',
+                segments: [
+                  LiteralSegment('shop'),
+                  LiteralSegment('modal'),
+                  ParamSegment('id'),
+                ],
+              ),
+            ],
+          ),
+        ],
+        addressBindings: const {'shop.modal': 'shop'},
+        hostBuilders: {'home': (context, params) => const SizedBox.shrink()},
+        loaders: {'shop': () async {}},
+        moduleBuilders: {'shop': _RoutedFederation.new},
+      );
       addTearDown(() async {
-        await registry.dispose();
+        await app.registry.dispose();
         bus.dispose();
       });
-      registry.registerManifest(
-        MfeManifest(
-          id: 'shop',
-          routePrefixes: const ['/shop'],
-          loadLibrary: () async {},
-          builder: _RoutedFederation.new,
-        ),
-      );
-      await registry.ensureLoaded('shop');
+      await app.registry.ensureLoaded('shop');
 
-      final delegate = MicroRouterDelegate(registry: registry);
+      final delegate = MicroRouterDelegate(registry: app.registry);
       addTearDown(delegate.dispose);
       await tester.pumpWidget(MaterialApp.router(routerDelegate: delegate));
       delegate.go('/shop/modal/1');
@@ -631,21 +735,44 @@ void main() {
       'restartAndRestore restores the router stack and per-route MicroRestorableState',
       (tester) async {
         final bus = MicroContractBus();
-        final registry = MicroFederationRegistry(bus: bus);
+        final app = MicroApp(
+          bus: bus,
+          host: const MfeGraphDescriptor(
+            mfeId: 'host',
+            moduleUri: 'package:host/app.dart',
+            nodes: [
+              PageNodeSpec(id: 'home', segments: []),
+              MountNodeSpec(
+                id: 'mount_shop',
+                parent: 'home',
+                addressId: 'shop.entry',
+              ),
+            ],
+          ),
+          modules: const [
+            MfeGraphDescriptor(
+              mfeId: 'shop',
+              moduleUri: 'package:shop/shop.dart',
+              defaultPolicy: MfeLoadPolicy.onDemand,
+              nodes: [
+                PageNodeSpec(
+                  id: 'entry',
+                  segments: [LiteralSegment('shop'), ParamSegment('id')],
+                ),
+              ],
+            ),
+          ],
+          addressBindings: const {'shop.entry': 'shop'},
+          hostBuilders: {'home': (context, params) => const SizedBox.shrink()},
+          loaders: {'shop': () async {}},
+          moduleBuilders: {'shop': _RoutedFederation.new},
+        );
         addTearDown(() async {
-          await registry.dispose();
+          await app.registry.dispose();
           bus.dispose();
         });
-        registry.registerManifest(
-          MfeManifest(
-            id: 'shop',
-            routePrefixes: const ['/shop'],
-            loadLibrary: () async {},
-            builder: _RoutedFederation.new,
-          ),
-        );
 
-        await tester.pumpWidget(_RestorableRouterApp(registry));
+        await tester.pumpWidget(_RestorableRouterApp(app.registry));
         final delegate = MicroNavigation.maybeDelegateOf(
           tester.element(find.text('Home')),
         )!;

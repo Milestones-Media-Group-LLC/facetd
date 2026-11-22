@@ -113,8 +113,9 @@ void main() {
         ),
       );
       expect(source, contains('CatalogModule.onRegister(bus);'));
-      expect(source, contains('@override\n  Widget? handleRoute('));
-      expect(source, contains('@override\n  Route<dynamic>? onGenerateRoute('));
+      expect(source, isNot(contains('handleRoute(')));
+      expect(source, isNot(contains('onGenerateRoute(')));
+      expect(source, contains('@override\n  Page<Object?>? buildPage('));
     });
 
     test('emits a builders map keyed by node id', () {
@@ -192,66 +193,62 @@ void main() {
       final source = emitAll();
       final boundaries = 'MicroBoundary('.allMatches(source).length;
       final childScopes = 'scope: scope.createChildScope(),'.allMatches(source).length;
-      // 4 routes × (handleRoute + onGenerateRoute + buildPage)
-      expect(boundaries, 12);
-      expect(childScopes, 12);
+      // 4 routes in buildPage
+      expect(boundaries, 4);
+      expect(childScopes, 4);
       expect(source, isNot(contains('scope: scope,')));
       // Fault reports identify their MFE and route pattern.
-      expect('mfeId: mfeId,'.allMatches(source).length, 12);
+      expect('mfeId: mfeId,'.allMatches(source).length, 4);
       expect(source, contains("routeName: '/catalog/product/:productId',"));
     });
 
-    test('MicroTransition.native emits MaterialPageRoute', () {
+    test('MicroTransition.native emits MicroTransition.native in buildPage', () {
       final source = emitter.emit(
         className: 'CheckoutModule',
         mfeId: 'checkout',
         routes: const [nativeRoute],
         hasOnRegisterHook: false,
       );
-      expect(source, contains('MaterialPageRoute<dynamic>('));
+      expect(source, contains('transition: MicroTransition.native,'));
       expect(source, isNot(contains('PageRouteBuilder')));
+      expect(source, isNot(contains('MaterialPageRoute')));
       expect(source, contains("CheckoutModule.checkoutPage(context, cartId, fault: fault)"));
       expect(source, contains("final cartId = match0.namedGroup('cartId') ?? '';"));
       expect(source, contains("final fault = (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';"));
     });
 
-    test('MicroTransition.fade emits a PageRouteBuilder with FadeTransition', () {
+    test('MicroTransition.fade emits MicroTransition.fade in buildPage', () {
       final source = emitter.emit(
         className: 'CatalogModule',
         mfeId: 'catalog',
         routes: const [listRoute],
         hasOnRegisterHook: false,
       );
-      expect(source, contains('PageRouteBuilder<dynamic>('));
-      expect(source, contains('FadeTransition(opacity: animation, child: child)'));
-      expect(source, isNot(contains('fullscreenDialog: true')));
+      expect(source, contains('transition: MicroTransition.fade,'));
+      expect(source, isNot(contains('PageRouteBuilder')));
       expect(source, isNot(contains('MaterialPageRoute')));
     });
 
-    test('MicroTransition.modal emits a fullscreen bottom-up SlideTransition', () {
+    test('MicroTransition.modal emits MicroTransition.modal in buildPage', () {
       final source = emitter.emit(
         className: 'CatalogModule',
         mfeId: 'catalog',
         routes: const [detailRoute],
         hasOnRegisterHook: false,
       );
-      expect(source, contains('fullscreenDialog: true'));
-      expect(source, contains('SlideTransition('));
-      expect(source, contains('Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)'));
+      expect(source, contains('transition: MicroTransition.modal,'));
       expect(source, contains("final productId = match0.namedGroup('productId') ?? '';"));
       expect(source, contains('CatalogModule.productPage(context, productId)'));
     });
 
-    test('MicroTransition.none emits a zero-duration PageRouteBuilder', () {
+    test('MicroTransition.none emits MicroTransition.none in buildPage', () {
       final source = emitter.emit(
         className: 'Splash',
         mfeId: 'splash',
         routes: const [instantRoute],
         hasOnRegisterHook: false,
       );
-      expect(source, contains('transitionDuration: Duration.zero'));
-      expect(source, contains('reverseTransitionDuration: Duration.zero'));
-      expect(source, isNot(contains('transitionsBuilder')));
+      expect(source, contains('transition: MicroTransition.none,'));
       // Instance route methods are invoked on a fresh module instance.
       expect(source, contains('Splash().splash()'));
     });
@@ -268,7 +265,7 @@ void main() {
       }
       expect(buildPage, contains("restorationId: restorationId ?? 'catalog:\$name',"));
       expect(buildPage, contains('arguments: settings.arguments,'));
-      // Path params are extracted exactly like onGenerateRoute.
+      // Path params are extracted in buildPage.
       expect(buildPage, contains("final productId = match1.namedGroup('productId') ?? '';"));
       expect(buildPage, contains('CatalogModule.productPage(context, productId)'));
       // INV-05: every page wraps its route in a fresh child-scoped boundary.

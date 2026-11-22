@@ -62,11 +62,24 @@ class _FakeFederation extends MicroAppModule {
   }
 
   @override
-  Widget? handleRoute(String path, BuildContext context) {
-    if (!Uri.parse(path).path.startsWith(prefix)) return null;
-    return MicroBoundary<TestIntent, TestResult>(
-      scope: scope.createChildScope(),
-      child: Text('Mounted $path'),
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final name = settings.name;
+    if (name == null || !Uri.parse(name).path.startsWith(prefix)) {
+      return null;
+    }
+    return MicroPage<Object?>(
+      key: key,
+      name: name,
+      arguments: settings.arguments,
+      restorationId: restorationId,
+      child: MicroBoundary<TestIntent, TestResult>(
+        scope: scope.createChildScope(),
+        child: Text('Mounted $name'),
+      ),
     );
   }
 }
@@ -713,10 +726,9 @@ void main() {
     late int loadCalls;
     _FakeFederation? built;
 
-    MfeManifest manifest({List<MicroRouteGuard> guards = const []}) {
-      return MfeManifest(
+    MfeBundleRegistration bundle({List<MicroRouteGuard> guards = const []}) {
+      return MfeBundleRegistration(
         id: 'fake',
-        routePrefixes: const ['/fake'],
         // Resolve on a microtask (like a real `loadLibrary()` in tests) so the
         // loader also completes under the fake clock of `testWidgets`.
         loadLibrary: () async {
@@ -741,27 +753,33 @@ void main() {
       bus.dispose();
     });
 
-    test('MfeManifest.matchesRoute honours prefixes and ignores query strings', () {
-      final m = manifest();
-      expect(m.matchesRoute('/fake'), isTrue);
-      expect(m.matchesRoute('/fake/123?x=1'), isTrue);
-      expect(m.matchesRoute('/fakery'), isFalse);
-      expect(m.matchesRoute('/other'), isFalse);
-      expect(m.handlesIntent(TestIntent), isTrue);
-      expect(m.handlesIntent(OtherIntent), isFalse);
+    test('MfeBundleRegistration.handlesIntent checks declared intent types', () {
+      final b = bundle();
+      expect(b.handlesIntent(TestIntent), isTrue);
+      expect(b.handlesIntent(OtherIntent), isFalse);
     });
 
-    test('rejects duplicate manifests and unknown ids', () async {
-      registry.registerManifest(manifest());
-      expect(() => registry.registerManifest(manifest()), throwsStateError);
+    test('rejects duplicate bundles and unknown ids', () async {
+      final b = bundle();
+      registry.registerBundle(b);
+      expect(registry.bundles, [same(b)]);
+      expect(registry.bundleById('fake'), same(b));
+      expect(registry.bundleForIntent(TestIntent), same(b));
+      expect(() => registry.registerBundle(bundle()), throwsStateError);
       await expectLater(
         registry.ensureLoaded('missing'),
-        throwsA(isA<UnknownMfeException>()),
+        throwsA(
+          isA<UnknownMfeException>().having(
+            (e) => e.toString(),
+            'toString',
+            contains('MfeBundleRegistration'),
+          ),
+        ),
       );
     });
 
     test('ensureLoaded loads the library and runs registerOnBus exactly once', () async {
-      registry.registerManifest(manifest());
+      registry.registerBundle(bundle());
       expect(registry.isLoaded('fake'), isFalse);
 
       final results = await Future.wait([
@@ -780,7 +798,7 @@ void main() {
     });
 
     test('dispatch lazily loads the MFE owning the intent', () async {
-      registry.registerManifest(manifest());
+      registry.registerBundle(bundle());
       expect(bus.hasHandler<TestIntent>(), isFalse);
 
       final resolution = await registry.dispatch<TestIntent, TestResult>(
@@ -791,7 +809,7 @@ void main() {
     });
 
     test('installs itself as the bus lazyHandlerResolver so raw bus dispatches load the owner', () async {
-      registry.registerManifest(manifest());
+      registry.registerBundle(bundle());
       expect(bus.lazyHandlerResolver, isNotNull);
 
       final resolution = await bus.dispatch<TestIntent, TestResult>(TestIntent());
@@ -820,12 +838,11 @@ void main() {
     group('contract requirements', () {
       late MicroFederationRegistry versioned;
 
-      MfeManifest requiring({
+      MfeBundleRegistration requiring({
         Map<String, String> requires = const {},
         Map<String, String> Function()? loadedRequires,
-      }) => MfeManifest(
+      }) => MfeBundleRegistration(
         id: 'fake',
-        routePrefixes: const ['/fake'],
         loadLibrary: () async {
           loadCalls++;
           await Future<void>.value();
@@ -850,7 +867,7 @@ void main() {
       });
 
       test('satisfied requirements load normally', () async {
-        versioned.registerManifest(
+        versioned.registerBundle(
           requiring(
             requires: const {'checkout': '^1.0.0'},
             loadedRequires: () => const {'checkout': '>=1.2.0 <2.0.0'},
@@ -861,8 +878,8 @@ void main() {
         expect(versioned.isLoaded('fake'), isTrue);
       });
 
-      test('unsatisfied manifest requirements are refused before loading', () async {
-        versioned.registerManifest(
+      test('unsatisfied bundle requirements are refused before loading', () async {
+        versioned.registerBundle(
           requiring(requires: const {'checkout': '^2.0.0'}),
         );
 
@@ -881,7 +898,7 @@ void main() {
       });
 
       test('missing contracts are refused', () async {
-        versioned.registerManifest(
+        versioned.registerBundle(
           requiring(requires: const {'catalog': '^1.0.0'}),
         );
 
@@ -898,7 +915,7 @@ void main() {
       });
 
       test('generated requirements are checked after loadLibrary, before builder', () async {
-        versioned.registerManifest(
+        versioned.registerBundle(
           requiring(loadedRequires: () => const {'checkout': '^1.3.0'}),
         );
 
@@ -911,15 +928,20 @@ void main() {
         expect(versioned.isLoaded('fake'), isFalse);
       });
 
-      testWidgets('onGenerateRoute renders the incompatibility page', (tester) async {
-        versioned.registerManifest(
-          requiring(requires: const {'checkout': '^2.0.0'}),
-        );
+      testWidgets('buildPage renders the incompatibility page', (tester) async {
+        final b = requiring(requires: const {'checkout': '^2.0.0'});
+        versioned.registerBundle(b);
 
+        final page = versioned.buildPage(
+          const RouteSettings(name: '/fake/1'),
+          owner: b,
+        )!;
         await tester.pumpWidget(
           MaterialApp(
-            onGenerateRoute: versioned.onGenerateRoute,
-            initialRoute: '/fake/1',
+            home: Navigator(
+              pages: [page],
+              onDidRemovePage: (_) {},
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -930,14 +952,19 @@ void main() {
       });
 
       testWidgets('a generated requirement failing on deferred load renders the incompatibility page', (tester) async {
-        versioned.registerManifest(
-          requiring(loadedRequires: () => const {'checkout': '^1.3.0'}),
-        );
+        final b = requiring(loadedRequires: () => const {'checkout': '^1.3.0'});
+        versioned.registerBundle(b);
 
+        final page = versioned.buildPage(
+          const RouteSettings(name: '/fake/1'),
+          owner: b,
+        )!;
         await tester.pumpWidget(
           MaterialApp(
-            onGenerateRoute: versioned.onGenerateRoute,
-            initialRoute: '/fake/1',
+            home: Navigator(
+              pages: [page],
+              onDidRemovePage: (_) {},
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -947,19 +974,27 @@ void main() {
       });
     });
 
-    test('onGenerateRoute returns null for routes no manifest claims', () {
-      registry.registerManifest(manifest());
-      expect(registry.onGenerateRoute(const RouteSettings(name: '/nope')), isNull);
-      expect(registry.onGenerateRoute(const RouteSettings()), isNull);
+    test('buildPage returns null when settings.name or owner is null', () {
+      final b = bundle();
+      registry.registerBundle(b);
+      expect(registry.buildPage(const RouteSettings(name: '/fake')), isNull);
+      expect(registry.buildPage(const RouteSettings(), owner: b), isNull);
     });
 
-    testWidgets('onGenerateRoute lazily loads and mounts the deferred route', (tester) async {
-      registry.registerManifest(manifest());
+    testWidgets('buildPage lazily loads and mounts the deferred route', (tester) async {
+      final b = bundle();
+      registry.registerBundle(b);
 
+      final page = registry.buildPage(
+        const RouteSettings(name: '/fake/item-1'),
+        owner: b,
+      )!;
       await tester.pumpWidget(
         MaterialApp(
-          initialRoute: '/fake/item-1',
-          onGenerateRoute: registry.onGenerateRoute,
+          home: Navigator(
+            pages: [page],
+            onDidRemovePage: (_) {},
+          ),
         ),
       );
 
@@ -972,17 +1007,23 @@ void main() {
       expect(registry.registerOnBusCount('fake'), 1);
     });
 
-    testWidgets('already-loaded MFEs resolve synchronously via the federation', (tester) async {
-      registry.registerManifest(manifest());
+    testWidgets('already-loaded MFEs resolve synchronously via module.buildPage', (tester) async {
+      final b = bundle();
+      registry.registerBundle(b);
       await registry.ensureLoaded('fake');
 
-      final route = registry.onGenerateRoute(const RouteSettings(name: '/fake/x'));
-      expect(route, isA<MaterialPageRoute<dynamic>>());
+      final page = registry.buildPage(
+        const RouteSettings(name: '/fake/x'),
+        owner: b,
+      );
+      expect(page, isA<MicroPage<Object?>>());
 
       await tester.pumpWidget(
         MaterialApp(
-          initialRoute: '/fake/x',
-          onGenerateRoute: registry.onGenerateRoute,
+          home: Navigator(
+            pages: [page!],
+            onDidRemovePage: (_) {},
+          ),
         ),
       );
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -990,14 +1031,19 @@ void main() {
     });
 
     testWidgets('a synchronous guard returning false blocks navigation', (tester) async {
-      registry.registerManifest(
-        manifest(guards: [CallbackRouteGuard((settings) => false)]),
-      );
+      final b = bundle(guards: [CallbackRouteGuard((settings) => false)]);
+      registry.registerBundle(b);
 
+      final page = registry.buildPage(
+        const RouteSettings(name: '/fake/secret'),
+        owner: b,
+      )!;
       await tester.pumpWidget(
         MaterialApp(
-          initialRoute: '/fake/secret',
-          onGenerateRoute: registry.onGenerateRoute,
+          home: Navigator(
+            pages: [page],
+            onDidRemovePage: (_) {},
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -1009,25 +1055,30 @@ void main() {
 
     testWidgets('an asynchronous guard is awaited before loading', (tester) async {
       var allow = false;
-      registry.registerManifest(
-        manifest(
-          guards: [
-            CallbackRouteGuard(
-              (settings) async {
-                await Future<void>.delayed(const Duration(milliseconds: 5));
-                return allow;
-              },
-              rejectedBuilder: (_, settings) => Text('Denied ${settings.name}'),
-            ),
-          ],
-        ),
+      final b = bundle(
+        guards: [
+          CallbackRouteGuard(
+            (settings) async {
+              await Future<void>.delayed(const Duration(milliseconds: 5));
+              return allow;
+            },
+            rejectedBuilder: (_, settings) => Text('Denied ${settings.name}'),
+          ),
+        ],
       );
+      registry.registerBundle(b);
 
+      final deniedPage = registry.buildPage(
+        const RouteSettings(name: '/fake/a'),
+        owner: b,
+      )!;
       await tester.pumpWidget(
         MaterialApp(
           key: const ValueKey('denied'),
-          initialRoute: '/fake/a',
-          onGenerateRoute: registry.onGenerateRoute,
+          home: Navigator(
+            pages: [deniedPage],
+            onDidRemovePage: (_) {},
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -1035,12 +1086,17 @@ void main() {
       expect(loadCalls, 0);
 
       allow = true;
-      // A new key forces a fresh Navigator so the new initialRoute applies.
+      final allowedPage = registry.buildPage(
+        const RouteSettings(name: '/fake/b'),
+        owner: b,
+      )!;
       await tester.pumpWidget(
         MaterialApp(
           key: const ValueKey('allowed'),
-          initialRoute: '/fake/b',
-          onGenerateRoute: registry.onGenerateRoute,
+          home: Navigator(
+            pages: [allowedPage],
+            onDidRemovePage: (_) {},
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -1049,34 +1105,67 @@ void main() {
     });
 
     testWidgets('popping a route disposes only the route child scope', (tester) async {
-      registry.registerManifest(manifest());
-      await registry.ensureLoaded('fake');
+      final localBus = MicroContractBus();
+      final app = MicroApp(
+        bus: localBus,
+        host: const MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host/app.dart',
+          nodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            MountNodeSpec(
+              id: 'mount_fake',
+              parent: 'home',
+              addressId: 'fake.entry',
+            ),
+          ],
+        ),
+        modules: const [
+          MfeGraphDescriptor(
+            mfeId: 'fake',
+            moduleUri: 'package:fake/fake.dart',
+            nodes: [
+              PageNodeSpec(
+                id: 'entry',
+                segments: [LiteralSegment('fake'), ParamSegment('id')],
+              ),
+            ],
+          ),
+        ],
+        addressBindings: const {'fake.entry': 'fake'},
+        hostBuilders: {
+          'home': (context, params) => TextButton(
+            onPressed: () => MicroNavigation.of(context).push<void>('/fake/1'),
+            child: const Text('go'),
+          ),
+        },
+        loaders: {'fake': () async => loadCalls++},
+        moduleBuilders: {'fake': (scope) => built = _FakeFederation(scope)},
+      );
+      await app.registry.ensureLoaded('fake');
       final moduleScope = built!.scope;
       var moduleScopeDisposed = false;
       moduleScope.onDispose(() => moduleScopeDisposed = true);
+      final config = MicroRouterConfig(registry: app.registry);
+      addTearDown(() async {
+        config.dispose();
+        await app.registry.dispose();
+        localBus.dispose();
+      });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).pushNamed('/fake/1'),
-              child: const Text('go'),
-            ),
-          ),
-          onGenerateRoute: registry.onGenerateRoute,
-        ),
-      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: config));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
       expect(find.text('Mounted /fake/1'), findsOneWidget);
 
-      Navigator.of(tester.element(find.text('Mounted /fake/1'))).pop();
+      expect(config.delegate.pop(), isTrue);
       await tester.pumpAndSettle();
 
       expect(find.text('go'), findsOneWidget);
       expect(moduleScopeDisposed, isFalse);
-      expect(bus.hasHandler<TestIntent>(), isTrue);
+      expect(localBus.hasHandler<TestIntent>(), isTrue);
 
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1084,14 +1173,14 @@ void main() {
     });
 
     test('dispose tears down module scopes and rejects further use', () async {
-      registry.registerManifest(manifest());
+      registry.registerBundle(bundle());
       await registry.ensureLoaded('fake');
       var disposed = false;
       built!.scope.onDispose(() => disposed = true);
 
       await registry.dispose();
       expect(disposed, isTrue);
-      expect(() => registry.registerManifest(manifest()), throwsStateError);
+      expect(() => registry.registerBundle(bundle()), throwsStateError);
       expect(() => registry.ensureLoaded('fake'), throwsStateError);
     });
   });

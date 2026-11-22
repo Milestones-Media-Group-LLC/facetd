@@ -165,13 +165,12 @@ void main() {
     sink.recordEvent(_PingEvent());
   });
 
-  test('MicroFederationRegistry.ownerOfIntent resolves manifest intents', () async {
+  test('MicroFederationRegistry.ownerOfIntent resolves bundle intents', () async {
     final bus = MicroContractBus();
     final registry = MicroFederationRegistry(bus: bus)
-      ..registerManifest(
-        MfeManifest(
+      ..registerBundle(
+        MfeBundleRegistration(
           id: 'shop',
-          routePrefixes: const ['/shop'],
           loadLibrary: () async {},
           builder: (scope) => throw UnimplementedError(),
           intents: const {_OkIntent},

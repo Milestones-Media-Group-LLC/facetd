@@ -441,14 +441,21 @@ class Tokens {
     });
 
     group('INV-05 (routes wrapped in MicroBoundary)', () {
-      test('flags a handleRoute that returns a bare widget', () {
+      test('flags a buildPage that returns a bare widget in MicroPage', () {
         const code = '''
 part of 'checkout_module.dart';
 
 class \$CheckoutModuleFederation {
-  Widget? handleRoute(String path, BuildContext context) {
-    if (path.startsWith('/checkout')) {
-      return Container();
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    if (settings.name?.startsWith('/checkout') ?? false) {
+      return MicroPage<Object?>(
+        key: key,
+        child: Container(),
+      );
     }
     return null;
   }
@@ -463,18 +470,18 @@ class \$CheckoutModuleFederation {
         expect(violations.first.ruleId, 'INV-05');
         expect(
           violations.first.message,
-          "Route builder 'handleRoute' must wrap every mounted MFE route in "
+          "Route builder 'buildPage' must wrap every mounted MFE route in "
           'MicroBoundary.',
         );
       });
 
-      test('flags an onGenerateRoute that never constructs MicroBoundary', () {
+      test('flags a buildPage that constructs MaterialPage without MicroBoundary', () {
         const code = '''
 class \$CheckoutModuleFederation {
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    return MaterialPageRoute<dynamic>(
-      settings: settings,
-      builder: (context) => Container(),
+  Page<Object?>? buildPage(RouteSettings settings) {
+    return MaterialPage<Object?>(
+      name: settings.name,
+      child: Container(),
     );
   }
 }
@@ -486,33 +493,30 @@ class \$CheckoutModuleFederation {
 
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-05');
-        expect(violations.first.message, contains("'onGenerateRoute'"));
+        expect(violations.first.message, contains("'buildPage'"));
       });
 
-      test('passes a handleRoute that wraps the route in MicroBoundary', () {
+      test('passes a buildPage that wraps the route in MicroBoundary', () {
         const code = '''
 class \$CheckoutModuleFederation {
-  Widget? handleRoute(String path, BuildContext context) {
-    final match = RegExp(r'^/checkout/(?<cartId>[^/?#]+)\$').firstMatch(path);
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final match = RegExp(r'^/checkout/(?<cartId>[^/?#]+)\$').firstMatch(settings.name ?? '');
     if (match != null) {
-      return MicroBoundary(
-        scope: scope,
-        child: Builder(
-          builder: (context) => CheckoutModule.checkoutPage(context),
+      return MicroPage<Object?>(
+        key: key,
+        child: MicroBoundary(
+          scope: scope,
+          child: Builder(
+            builder: (context) => CheckoutModule.checkoutPage(context),
+          ),
         ),
       );
     }
     return null;
-  }
-
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    return MaterialPageRoute<dynamic>(
-      settings: settings,
-      builder: (context) => const MicroBoundary<StartCheckoutIntent, CheckoutResult>(
-        scope: scope,
-        child: SizedBox(),
-      ),
-    );
   }
 }
 ''';
@@ -527,7 +531,8 @@ class \$CheckoutModuleFederation {
       test('is not applied outside features/', () {
         const code = '''
 class HostRouter {
-  Widget? handleRoute(String path, BuildContext context) => Container();
+  Page<Object?>? buildPage(RouteSettings settings) =>
+      MaterialPage<Object?>(child: Container());
 }
 ''';
         final violations = MfeLinter.analyzeSource(

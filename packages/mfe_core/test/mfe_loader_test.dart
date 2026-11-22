@@ -18,8 +18,6 @@ final class _Pong implements MicroResult {
 class _StubModule extends MicroAppModule {
   @override
   void registerOnBus(MicroContractBus bus) {}
-  @override
-  Widget? handleRoute(String path, BuildContext context) => null;
 }
 
 class _Mod extends MicroAppModule {
@@ -34,10 +32,21 @@ class _Mod extends MicroAppModule {
   }
 
   @override
-  Widget? handleRoute(String path, BuildContext context) => Text('ready $path');
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    return MaterialPage<Object?>(
+      key: key,
+      name: settings.name,
+      restorationId: restorationId,
+      child: Text('ready ${settings.name}'),
+    );
+  }
 }
 
-MfeManifest _manifest(
+MfeBundleRegistration _bundle(
   String id,
   Future<void> Function() loadLibrary, {
   List<MicroRouteGuard> guards = const [],
@@ -45,9 +54,8 @@ MfeManifest _manifest(
   Set<Type> intents = const {},
   void Function(MicroContractBus bus)? onRegister,
 }) {
-  return MfeManifest(
+  return MfeBundleRegistration(
     id: id,
-    routePrefixes: <String>['/$id'],
     loadLibrary: loadLibrary,
     builder: (scope) => _Mod(scope, onRegister: onRegister),
     guards: guards,
@@ -107,8 +115,8 @@ void main() {
     test('chunk failure retries on FakeAsync.elapse', () {
       fakeAsync((async) {
         var calls = 0;
-        registry.registerManifest(
-          _manifest('shop', () async {
+        registry.registerBundle(
+          _bundle('shop', () async {
             calls++;
             if (calls < 3) throw StateError('chunk $calls');
           }),
@@ -169,8 +177,8 @@ void main() {
     test('exhaustion stops the timer and a later load() can succeed', () {
       fakeAsync((async) {
         var calls = 0;
-        registry.registerManifest(
-          _manifest('shop', () async {
+        registry.registerBundle(
+          _bundle('shop', () async {
             calls++;
             if (calls < 3) throw StateError('chunk');
           }),
@@ -200,8 +208,8 @@ void main() {
     test('contract mismatches are not retried and never call loadLibrary', () {
       fakeAsync((async) {
         var calls = 0;
-        registry.registerManifest(
-          _manifest('shop', () async {
+        registry.registerBundle(
+          _bundle('shop', () async {
             calls++;
           }, requires: const <String, String>{'checkout': '^1.0.0'}),
         );
@@ -229,8 +237,8 @@ void main() {
       fakeAsync((async) {
         var calls = 0;
         final gate = Completer<void>();
-        registry.registerManifest(
-          _manifest('shop', () {
+        registry.registerBundle(
+          _bundle('shop', () {
             calls++;
             return gate.future;
           }),
@@ -256,14 +264,14 @@ void main() {
         final b = Completer<void>();
         var aCalls = 0;
         var bCalls = 0;
-        registry.registerManifest(
-          _manifest('a', () {
+        registry.registerBundle(
+          _bundle('a', () {
             aCalls++;
             return a.future;
           }),
         );
-        registry.registerManifest(
-          _manifest('b', () {
+        registry.registerBundle(
+          _bundle('b', () {
             bCalls++;
             return b.future;
           }),
@@ -295,14 +303,14 @@ void main() {
         final gate = Completer<void>();
         var aCalls = 0;
         var bCalls = 0;
-        registry.registerManifest(
-          _manifest('a', () {
+        registry.registerBundle(
+          _bundle('a', () {
             aCalls++;
             return gate.future;
           }),
         );
-        registry.registerManifest(
-          _manifest('b', () async {
+        registry.registerBundle(
+          _bundle('b', () async {
             bCalls++;
           }),
         );
@@ -327,14 +335,14 @@ void main() {
         final gate = Completer<void>();
         var aCalls = 0;
         var cCalls = 0;
-        registry.registerManifest(
-          _manifest('a', () {
+        registry.registerBundle(
+          _bundle('a', () {
             aCalls++;
             return gate.future;
           }),
         );
-        registry.registerManifest(
-          _manifest('c', () async {
+        registry.registerBundle(
+          _bundle('c', () async {
             cCalls++;
           }),
         );
@@ -355,8 +363,8 @@ void main() {
     test('dispatch retries through the loader', () {
       fakeAsync((async) {
         var calls = 0;
-        registry.registerManifest(
-          _manifest(
+        registry.registerBundle(
+          _bundle(
             'shop',
             () async {
               calls++;
@@ -392,7 +400,6 @@ void main() {
 
     setUp(() {
       bus = MicroContractBus();
-      registry = MicroFederationRegistry(bus: bus);
     });
 
     tearDown(() async {
@@ -404,24 +411,24 @@ void main() {
       tester,
     ) async {
       var calls = 0;
-      registry.registerManifest(
-        _manifest('shop', () async {
-          calls++;
-          if (calls < 2) throw StateError('chunk down');
-        }),
-      );
+      final app = _app(bus, MfeLoadPolicy.onDemand, () async {
+        calls++;
+        if (calls < 2) throw StateError('chunk down');
+      });
+      registry = app.registry;
+      registry.loader?.dispose();
       registry.loader = MfeLoader(
         ensureLoaded: registry.ensureLoaded,
         backoff: const <Duration>[Duration(milliseconds: 300)],
         maxAttempts: 3,
       );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          initialRoute: '/shop',
-          onGenerateRoute: registry.onGenerateRoute,
-        ),
+      final config = MicroRouterConfig(
+        registry: registry,
+        initialRoute: '/shop',
       );
+      addTearDown(config.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: config));
       await tester.pump();
 
       expect(find.text("Couldn't load shop"), findsOneWidget);
@@ -440,23 +447,23 @@ void main() {
 
     testWidgets('an exhausted failure offers Retry', (tester) async {
       var calls = 0;
-      registry.registerManifest(
-        _manifest('shop', () async {
-          calls++;
-          if (calls < 2) throw StateError('chunk down');
-        }),
-      );
+      final app = _app(bus, MfeLoadPolicy.onDemand, () async {
+        calls++;
+        if (calls < 2) throw StateError('chunk down');
+      });
+      registry = app.registry;
+      registry.loader?.dispose();
       registry.loader = MfeLoader(
         ensureLoaded: registry.ensureLoaded,
         maxAttempts: 1,
       );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          initialRoute: '/shop',
-          onGenerateRoute: registry.onGenerateRoute,
-        ),
+      final config = MicroRouterConfig(
+        registry: registry,
+        initialRoute: '/shop',
       );
+      addTearDown(config.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: config));
       await tester.pump();
 
       expect(find.text('Retry'), findsOneWidget);
@@ -473,19 +480,22 @@ void main() {
 
     testWidgets('a synchronous guard rejection does not load', (tester) async {
       var calls = 0;
-      registry.registerManifest(
-        _manifest('shop', () async {
+      final app = _app(
+        bus,
+        MfeLoadPolicy.onDemand,
+        () async {
           calls++;
-        }, guards: <MicroRouteGuard>[CallbackRouteGuard((_) => false)]),
+        },
+        guards: <MicroRouteGuard>[CallbackRouteGuard((_) => false)],
       );
-      registry.loader = MfeLoader(ensureLoaded: registry.ensureLoaded);
+      registry = app.registry;
+      final config = MicroRouterConfig(
+        registry: registry,
+        initialRoute: '/shop',
+      );
+      addTearDown(config.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          initialRoute: '/shop',
-          onGenerateRoute: registry.onGenerateRoute,
-        ),
-      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: config));
       await tester.pump();
 
       expect(find.text('Route blocked'), findsWidgets);
@@ -571,8 +581,9 @@ void main() {
 MicroApp _app(
   MicroContractBus bus,
   MfeLoadPolicy policy,
-  Future<void> Function() loadLibrary,
-) {
+  Future<void> Function() loadLibrary, {
+  List<MicroRouteGuard> guards = const [],
+}) {
   return MicroApp(
     bus: bus,
     host: const MfeGraphDescriptor(
@@ -599,9 +610,8 @@ MicroApp _app(
     ],
     addressBindings: const {'shop.entry': 'shop'},
     hostBuilders: {'home': (context, params) => const Text('home')},
+    guards: {'shop': guards},
     loaders: {'shop': loadLibrary},
     moduleBuilders: {'shop': (scope) => _Mod(scope)},
   );
-
-
 }

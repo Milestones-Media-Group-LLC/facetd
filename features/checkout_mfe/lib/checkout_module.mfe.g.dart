@@ -44,63 +44,6 @@ class $CheckoutModuleFederation implements MicroAppModule {
     CheckoutModule.onRegister(bus);
   }
 
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  @override
-  Widget? handleRoute(String path, BuildContext context) {
-    final uri = Uri.parse(path);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match0 != null) {
-      final cartId = match0.namedGroup('cartId') ?? '';
-      final fault =
-          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
-      return MicroBoundary(
-        scope: scope.createChildScope(),
-        mfeId: mfeId,
-        routeName: '/checkout/:cartId',
-        child: Builder(
-          builder: (context) =>
-              CheckoutModule.checkoutPage(context, cartId, fault: fault),
-        ),
-      );
-    }
-    return null;
-  }
-
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  @override
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    final name = settings.name;
-    if (name == null) return null;
-    final uri = Uri.parse(name);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match0 != null) {
-      final cartId = match0.namedGroup('cartId') ?? '';
-      final fault =
-          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
-      return MaterialPageRoute<dynamic>(
-        settings: settings,
-        builder: (context) => MicroBoundary(
-          scope: scope.createChildScope(),
-          mfeId: mfeId,
-          routeName: '/checkout/:cartId',
-          child: Builder(
-            builder: (context) =>
-                CheckoutModule.checkoutPage(context, cartId, fault: fault),
-          ),
-        ),
-      );
-    }
-    return null;
-  }
-
   @override
   Page<Object?>? buildPage(
     RouteSettings settings, {

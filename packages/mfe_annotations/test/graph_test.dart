@@ -494,6 +494,122 @@ void main() {
       expect(validation.errors.any((e) => e is InvalidRegexParam), isTrue);
     });
   });
+
+  group('maxStates budget guard (M19.4)', () {
+    test('maxStates: 0 returns MatchBudgetExceeded(0)', () {
+      final descriptors = [
+        _descriptor('host', const [
+          PageNodeSpec(id: 'home', segments: [LiteralSegment('home')]),
+        ]),
+      ];
+      final result = match(descriptors, Uri.parse('/home'), maxStates: 0);
+      expect(
+        result,
+        isA<MatchBudgetExceeded>().having((r) => r.limit, 'limit', 0),
+      );
+
+      final emptyResult = match(const [], Uri.parse('/home'), maxStates: 0);
+      expect(
+        emptyResult,
+        isA<MatchBudgetExceeded>().having((r) => r.limit, 'limit', 0),
+      );
+    });
+
+    test('exceeding maxStates on a deep consuming cycle returns MatchBudgetExceeded', () {
+      final descriptors = [
+        _descriptor('cats', const [
+          GroupNodeSpec(id: 'cat', segments: [ParamSegment('name')]),
+          PageNodeSpec(id: 'leaf', parent: 'cat', segments: []),
+          MountNodeSpec(id: 'nest', parent: 'cat', addressId: 'loop'),
+        ]),
+      ];
+      final url = Uri.parse(
+        '/${[for (var i = 0; i < 30; i++) 'n$i'].join('/')}',
+      );
+      const bindings = {'loop': 'cats'};
+
+      final exceeded = match(
+        descriptors,
+        url,
+        addressBindings: bindings,
+        maxStates: 10,
+      );
+      expect(
+        exceeded,
+        isA<MatchBudgetExceeded>().having((r) => r.limit, 'limit', 10),
+      );
+
+      final generous = match(
+        descriptors,
+        url,
+        addressBindings: bindings,
+        maxStates: 200,
+      );
+      expect(generous, isA<MatchedChain>());
+      expect((generous as MatchedChain).frames.single.nodeId, 'leaf');
+
+      final unbounded = match(descriptors, url, addressBindings: bindings);
+      expect(unbounded, isA<MatchedChain>());
+      expect((unbounded as MatchedChain).frames.single.nodeId, 'leaf');
+    });
+
+    test('exceeding maxStates on a diamond DAG with mostSpecific returns MatchBudgetExceeded', () {
+      const layers = 6;
+      final descriptors = <MfeGraphDescriptor>[
+        for (var i = 0; i < layers; i++)
+          _descriptor('l$i', [
+            const GroupNodeSpec(
+              id: 'lit',
+              segments: [LiteralSegment('x')],
+            ),
+            MountNodeSpec(id: 'm_lit', parent: 'lit', addressId: 'to_${i + 1}'),
+            GroupNodeSpec(
+              id: 'par',
+              segments: [ParamSegment('p$i')],
+            ),
+            MountNodeSpec(id: 'm_par', parent: 'par', addressId: 'to_${i + 1}'),
+          ]),
+        _descriptor('l$layers', const [
+          PageNodeSpec(id: 'leaf', segments: []),
+        ]),
+      ];
+      final bindings = <String, String>{
+        for (var i = 0; i < layers; i++) 'to_${i + 1}': 'l${i + 1}',
+      };
+      final url = Uri.parse('/${List.filled(layers, 'x').join('/')}');
+
+      final exceeded = match(
+        descriptors,
+        url,
+        addressBindings: bindings,
+        mostSpecific: true,
+        maxStates: 20,
+      );
+      expect(
+        exceeded,
+        isA<MatchBudgetExceeded>().having((r) => r.limit, 'limit', 20),
+      );
+
+      final generous = match(
+        descriptors,
+        url,
+        addressBindings: bindings,
+        mostSpecific: true,
+        maxStates: 1000,
+      );
+      expect(generous, isA<MatchedChain>());
+      expect((generous as MatchedChain).frames.single.nodeId, 'leaf');
+
+      final unbounded = match(
+        descriptors,
+        url,
+        addressBindings: bindings,
+        mostSpecific: true,
+      );
+      expect(unbounded, isA<MatchedChain>());
+      expect((unbounded as MatchedChain).frames.single.nodeId, 'leaf');
+    });
+  });
 }
 
 MfeGraphDescriptor _descriptor(String id, List<MicroNodeSpec> nodes) {

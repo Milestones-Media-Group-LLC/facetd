@@ -43,8 +43,9 @@ dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks  # after c
 dart run melos run sandbox:checkout
 dart run melos run sandbox:catalog
 
-# Web production build check (from apps/host_shell)
+# Web production build & bundle byte budget check
 cd apps/host_shell && flutter build web
+dart run melos run budget:check
 ```
 
 ## Single-Package & Single-Test Recipes
