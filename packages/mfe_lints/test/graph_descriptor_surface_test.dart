@@ -159,5 +159,31 @@ const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
         contains("Extra top-level 'mfeId' is not an MfeGraphDescriptor."),
       );
     });
+
+    test('parses maskCaps and deniedCaps on MountNodeSpec cleanly', () {
+      const source = '''
+import 'package:mfe_annotations/mfe_annotations.dart';
+
+const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
+  mfeId: 'sample',
+  moduleUri: 'package:sample_mfe/sample_module.dart',
+  nodes: [
+    MountNodeSpec(
+      id: 'toCheckout',
+      parent: 'home',
+      addressId: 'checkout.cart',
+      maskCaps: {'beta', 'write'},
+      deniedCaps: {'admin'},
+    ),
+  ],
+);
+''';
+      final surface = GraphDescriptorSurface.fromSources([source]);
+      expect(surface.problems, isEmpty);
+      expect(surface.nodes, hasLength(1));
+      expect(surface.nodes.single.kind, 'mount');
+      expect(surface.nodes.single.maskCaps, ['beta', 'write']);
+      expect(surface.nodes.single.deniedCaps, ['admin']);
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_annotations/mfe_annotations.dart' as graph;
 
+import 'capability_grant_controller.dart';
 import 'mfe_chunk_installer.dart';
 import 'micro_contract_bus.dart';
 import 'micro_federation_registry.dart';
@@ -27,8 +28,12 @@ class MicroApp implements MicroComposition {
     required this.addressBindings,
     required this.hostBuilders,
     this.mountGrants = const {},
+    this.mountMaskCaps = const {},
+    this.mountDeniedCaps = const {},
     this.canonicalMounts = const {},
     this.rootGrants = const {},
+    this.grantController,
+    this.revocationStrategy = const PreserveInPlace(),
     Map<String, List<MicroRouteGuard>> guards = const {},
     required Map<String, MfeLibraryLoader> loaders,
     required Map<String, MfeModuleBuilder> moduleBuilders,
@@ -97,8 +102,14 @@ class MicroApp implements MicroComposition {
   @override
   final Map<String, MicroRouteBuilder> hostBuilders;
   final Map<NodeKey, Set<String>> mountGrants;
+  final Map<NodeKey, Set<String>> mountMaskCaps;
+  final Map<NodeKey, Set<String>> mountDeniedCaps;
   final Set<NodeKey> canonicalMounts;
   final Set<String> rootGrants;
+  @override
+  final CapabilityGrantController? grantController;
+  @override
+  final CapabilityRevocationStrategy revocationStrategy;
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
   late final MicroFederationRegistry registry;
@@ -116,7 +127,12 @@ class MicroApp implements MicroComposition {
     var uri = location;
     graph.MatchResult result = const graph.NoMatch();
     for (var hop = 0; hop < 8; hop++) {
-      result = graph.match(descriptors, uri, addressBindings: addressBindings);
+      result = graph.match(
+        descriptors,
+        uri,
+        addressBindings: addressBindings,
+        rootDescriptors: <MfeGraphDescriptor>[host],
+      );
       if (result is! graph.RedirectTo) break;
       uri = result.location;
     }
@@ -131,12 +147,14 @@ class MicroApp implements MicroComposition {
       final isLeaf = i == chain.frames.length - 1;
       final rendered = isLeaf
           ? _locationString(uri)
-          : graph.pathFor(
-              descriptors,
-              chain.frames[i],
-              params: chain.params,
-              addressBindings: addressBindings,
-            );
+          : (i < chain.resolvedFrames.length
+              ? chain.resolvedFrames[i].concreteLocation
+              : graph.pathFor(
+                  descriptors,
+                  chain.frames[i],
+                  params: chain.params,
+                  addressBindings: addressBindings,
+                ));
       if (rendered == null) continue;
       if (locations.isNotEmpty && locations.last == rendered) continue;
       locations.add(rendered);
@@ -147,22 +165,65 @@ class MicroApp implements MicroComposition {
 
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
-    final granted = <String>{...rootGrants};
-    final denied = <String>{};
-    final scoped = registry.rootScope.maybeGet<graph.CapabilityGrants>();
-    if (scoped != null) {
-      granted.addAll(scoped.caps);
-      denied.addAll(scoped.denied);
+    final scopedFromScope = registry.rootScope
+        .maybeGet<graph.CapabilityGrants>();
+    final scopedFromController = grantController?.value;
+    final graph.CapabilityGrants? scopedGrants;
+    if (scopedFromController != null && scopedFromScope != null) {
+      scopedGrants = graph.CapabilityGrants(
+        <String>{...scopedFromController.caps, ...scopedFromScope.caps},
+        denied: <String>{
+          ...scopedFromController.denied,
+          ...scopedFromScope.denied,
+        },
+      );
+    } else {
+      scopedGrants = scopedFromController ?? scopedFromScope;
     }
+
+    var effectiveMasks = mountMaskCaps;
+    var effectiveDenies = mountDeniedCaps;
     for (final key in chain.visited) {
-      final edge = mountGrants[key];
-      if (edge != null) granted.addAll(edge);
+      final spec = _findNodeSpec(key.nodeId);
+      if (spec is MountNodeSpec) {
+        if (spec.maskCaps.isNotEmpty) {
+          if (identical(effectiveMasks, mountMaskCaps)) {
+            effectiveMasks = <NodeKey, Set<String>>{...mountMaskCaps};
+          }
+          effectiveMasks[key] = <String>{
+            ...?effectiveMasks[key],
+            ...spec.maskCaps,
+          };
+        }
+        if (spec.deniedCaps.isNotEmpty) {
+          if (identical(effectiveDenies, mountDeniedCaps)) {
+            effectiveDenies = <NodeKey, Set<String>>{...mountDeniedCaps};
+          }
+          effectiveDenies[key] = <String>{
+            ...?effectiveDenies[key],
+            ...spec.deniedCaps,
+          };
+        }
+      }
     }
-    // Deny-override: explicit denies remove the capability even if granted.
-    granted.removeAll(denied);
-    final missing = chain.requiredCaps.difference(granted);
-    if (missing.isEmpty) return const graph.Granted();
-    return graph.Denied(missing);
+
+    return graph.evaluateAcl(
+      chain: chain,
+      rootGrants: rootGrants,
+      scopedGrants: scopedGrants,
+      mountGrants: mountGrants,
+      mountMaskCaps: effectiveMasks,
+      mountDeniedCaps: effectiveDenies,
+    );
+  }
+
+  MicroNodeSpec? _findNodeSpec(String nodeId) {
+    for (final descriptor in descriptors) {
+      for (final node in descriptor.nodes) {
+        if (node.id == nodeId) return node;
+      }
+    }
+    return null;
   }
 
   @override

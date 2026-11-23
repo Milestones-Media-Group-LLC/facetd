@@ -137,11 +137,13 @@ nodes:
     related: [mfe_annotations, mfe_codegen, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
     tests:
       - packages/mfe_core/test/mfe_core_test.dart
+      - packages/mfe_core/test/mfe_bundles_panel_test.dart
       - packages/mfe_core/test/mfe_chunk_installer_test.dart
       - packages/mfe_core/test/mfe_loader_test.dart
       - packages/mfe_core/test/micro_app_test.dart
       - packages/mfe_core/test/micro_router_test.dart
       - packages/mfe_core/test/micro_telemetry_test.dart
+      - packages/mfe_core/test/runtime_router_wave2_test.dart
     contracts: [navigation_graph]
     invariants: [INV-05, INV-06, INV-07]
 

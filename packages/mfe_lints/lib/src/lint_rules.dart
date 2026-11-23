@@ -431,9 +431,85 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
             node,
           );
         }
+      } else if (name == 'builders' && node.isGetter) {
+        _checkBuildersBody(node.body, node);
       }
     }
     super.visitMethodDeclaration(node);
+  }
+
+  @override
+  void visitFieldDeclaration(FieldDeclaration node) {
+    // INV-05: Route builders map must wrap every route entry in MicroBoundary.
+    if (_context.isFeatureFile) {
+      for (final variable in node.fields.variables) {
+        if (variable.name.lexeme == 'builders') {
+          final initializer = variable.initializer;
+          if (initializer != null) {
+            _checkBuildersExpression(initializer, variable);
+          }
+        }
+      }
+    }
+    super.visitFieldDeclaration(node);
+  }
+
+  void _checkBuildersBody(FunctionBody body, AstNode reportTarget) {
+    if (body is ExpressionFunctionBody) {
+      _checkBuildersExpression(body.expression, reportTarget);
+      return;
+    }
+    if (body is BlockFunctionBody) {
+      final returnFinder = _ReturnExpressionFinder();
+      body.accept(returnFinder);
+      if (returnFinder.expressions.isNotEmpty) {
+        for (final expr in returnFinder.expressions) {
+          _checkBuildersExpression(expr, reportTarget);
+        }
+        return;
+      }
+    }
+    final finder = _MicroBoundaryFinder();
+    body.accept(finder);
+    if (!finder.found) {
+      _report(
+        'INV-05',
+        "Route builder 'builders' must wrap every mounted MFE route in "
+            'MicroBoundary.',
+        reportTarget,
+      );
+    }
+  }
+
+  void _checkBuildersExpression(Expression expression, AstNode reportTarget) {
+    if (expression is SetOrMapLiteral) {
+      if (expression.elements.isEmpty) return;
+      for (final element in expression.elements) {
+        if (element is MapLiteralEntry) {
+          final finder = _MicroBoundaryFinder();
+          element.value.accept(finder);
+          if (!finder.found) {
+            _report(
+              'INV-05',
+              "Route builder 'builders' entry must wrap every mounted MFE "
+                  'route in MicroBoundary.',
+              element,
+            );
+          }
+        }
+      }
+      return;
+    }
+    final finder = _MicroBoundaryFinder();
+    expression.accept(finder);
+    if (!finder.found) {
+      _report(
+        'INV-05',
+        "Route builder 'builders' must wrap every mounted MFE route in "
+            'MicroBoundary.',
+        reportTarget,
+      );
+    }
   }
 
   @override
@@ -534,4 +610,22 @@ class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
     }
     super.visitMethodInvocation(node);
   }
+}
+
+/// Collects return expressions directly belonging to a getter body without
+/// descending into nested closures or local functions.
+class _ReturnExpressionFinder extends RecursiveAstVisitor<void> {
+  final List<Expression> expressions = <Expression>[];
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    final expr = node.expression;
+    if (expr != null) expressions.add(expr);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {}
 }

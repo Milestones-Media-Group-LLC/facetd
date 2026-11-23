@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:pub_semver/pub_semver.dart';
 
+import 'capability_grant_controller.dart';
 import 'micro_contract_bus.dart';
 import 'micro_page.dart';
 import 'micro_scope.dart';
@@ -13,13 +14,19 @@ import 'mfe_loader.dart';
 ///
 /// When non-null, the router builds deep-link stacks with [stackFor] and
 /// ignores `stackBuilder`. [evaluate] reads capability grants at resolution
-/// time only.
+/// time (and reactively when [grantController] is attached).
 abstract interface class MicroComposition {
   List<MfeGraphDescriptor> get descriptors;
 
   Map<String, String> get addressBindings;
 
   Map<String, MicroRouteBuilder> get hostBuilders;
+
+  /// Optional reactive capability grant controller.
+  CapabilityGrantController? get grantController;
+
+  /// Strategy used by the router when capabilities change on an active stack.
+  CapabilityRevocationStrategy get revocationStrategy;
 
   /// Locations bottom-first. The leaf keeps the resolved URI's query.
   List<String> stackFor(Uri location);
@@ -360,24 +367,50 @@ class MicroFederationRegistry {
     return bus.dispatch<I, R>(intent, timeout: timeout);
   }
 
+  /// Returns `true` when [owner]'s contract requirements are satisfied and all
+  /// of its guards synchronously allow [settings].
+  bool canEagerlyLoad(MfeBundleRegistration owner, RouteSettings settings) {
+    try {
+      _validateContracts(owner.id, owner.requires);
+    } on MfeIncompatibleContractException {
+      return false;
+    }
+    return _evaluateGuardsSync(owner, settings) is _GuardAllowed;
+  }
+
   /// Page-API route builder used by `MicroRouterDelegate`: returns `null` when
   /// [settings.name] or [owner] is `null`, otherwise a [Page] that renders the
   /// incompatibility page, a synchronous guard rejection, the already-loaded
   /// MFE route, or a deferred route that awaits guards and the bundle (showing
   /// [loadingBuilder] meanwhile).
   ///
-  /// Loaded MFEs supply their generated, transition-aware `buildPage`; a
-  /// deferred page uses the default material transition for its first load.
-  /// The page type for a given [key] must stay stable while the page is on
-  /// the stack, so callers should build each page once and reuse it.
+  /// When [nodeId] is provided and the loaded module exposes a matching entry
+  /// in [MicroAppModule.builders], that builder is invoked directly with
+  /// [params] inside a [MicroPage] using [transition] (defaulting to
+  /// [MicroTransition.native]). Otherwise it falls back to
+  /// [MicroAppModule.buildPage] so existing modules and test stubs keep working.
   Page<Object?>? buildPage(
     RouteSettings settings, {
     LocalKey? key,
     String? restorationId,
     MfeBundleRegistration? owner,
+    String? nodeId,
+    Map<String, Object?>? params,
+    MicroTransition? transition,
   }) {
     final name = settings.name;
     if (name == null || owner == null) return null;
+
+    final effectiveTransition = transition ?? MicroTransition.native;
+
+    MicroPage<Object?> microPage(Widget child) => MicroPage<Object?>(
+      key: key,
+      name: name,
+      arguments: settings.arguments,
+      restorationId: restorationId,
+      transition: effectiveTransition,
+      child: child,
+    );
 
     MaterialPage<Object?> page(WidgetBuilder builder) => MaterialPage<Object?>(
       key: key,
@@ -402,6 +435,17 @@ class MicroFederationRegistry {
 
     final module = _modules[owner.id];
     if (syncDecision is _GuardAllowed && module != null) {
+      if (nodeId != null) {
+        final routeBuilder = module.builders[nodeId];
+        if (routeBuilder != null) {
+          return microPage(
+            _CachedRouteBuilderWidget(
+              builder: routeBuilder,
+              params: params ?? const <String, Object?>{},
+            ),
+          );
+        }
+      }
       return module.buildPage(
             settings,
             key: key,
@@ -410,11 +454,13 @@ class MicroFederationRegistry {
           page((context) => buildNotFound(context, settings));
     }
 
-    return page(
-      (context) => _DeferredMfeRoute(
+    return microPage(
+      _DeferredMfeRoute(
         registry: this,
         bundle: owner,
         settings: settings,
+        nodeId: nodeId,
+        params: params,
       ),
     );
   }
@@ -501,16 +547,53 @@ final class _GuardRejected extends _GuardDecision {
   const _GuardRejected(this.guard);
 }
 
+/// Caches the widget produced by a [MicroRouteBuilder] so rebuilds do not
+/// re-invoke the builder or allocate duplicate child [MicroScope]s.
+class _CachedRouteBuilderWidget extends StatefulWidget {
+  final MicroRouteBuilder builder;
+  final Map<String, Object?> params;
+
+  const _CachedRouteBuilderWidget({
+    required this.builder,
+    required this.params,
+  });
+
+  @override
+  State<_CachedRouteBuilderWidget> createState() =>
+      _CachedRouteBuilderWidgetState();
+}
+
+class _CachedRouteBuilderWidgetState extends State<_CachedRouteBuilderWidget> {
+  Widget? _cached;
+
+  @override
+  void didUpdateWidget(_CachedRouteBuilderWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.builder, widget.builder) ||
+        !identical(oldWidget.params, widget.params)) {
+      _cached = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _cached ??= widget.builder(context, widget.params);
+}
+
 /// Awaits guards and the deferred bundle, then mounts the MFE route widget.
 class _DeferredMfeRoute extends StatefulWidget {
   final MicroFederationRegistry registry;
   final MfeBundleRegistration bundle;
   final RouteSettings settings;
+  final String? nodeId;
+  final Map<String, Object?>? params;
 
   const _DeferredMfeRoute({
     required this.registry,
     required this.bundle,
     required this.settings,
+    this.nodeId,
+    this.params,
   });
 
   @override
@@ -519,6 +602,7 @@ class _DeferredMfeRoute extends StatefulWidget {
 
 class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
   late Future<_DeferredOutcome> _outcome;
+  Widget? _cachedChild;
 
   @override
   void initState() {
@@ -532,7 +616,7 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
     _ => null,
   };
 
-  Future<_DeferredOutcome> _resolve() async {
+  Future<_DeferredOutcome> _resolve({bool forceRetry = false}) async {
     final rejectingGuard = await widget.registry._firstRejectingGuard(
       widget.bundle,
       widget.settings,
@@ -541,7 +625,17 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
     final active = widget.registry.loader;
     final MicroAppModule module;
     if (active != null) {
-      await active.load(widget.bundle.id);
+      final currentState = active.stateOf(widget.bundle.id).value;
+      if (!forceRetry &&
+          currentState is MfeLoadFailed &&
+          !active.autoRetryPending(widget.bundle.id)) {
+        throw currentState.error;
+      }
+      if (forceRetry) {
+        await active.retryNow(widget.bundle.id);
+      } else {
+        await active.load(widget.bundle.id);
+      }
       final state = active.stateOf(widget.bundle.id).value;
       if (state is! MfeLoaded) {
         throw StateError('"${widget.bundle.id}" did not load.');
@@ -550,12 +644,23 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
     } else {
       module = await widget.registry.ensureLoaded(widget.bundle.id);
     }
+    final nodeId = widget.nodeId;
+    if (nodeId != null) {
+      final routeBuilder = module.builders[nodeId];
+      if (routeBuilder != null) {
+        return _DeferredReadyBuilder(
+          routeBuilder,
+          widget.params ?? const <String, Object?>{},
+        );
+      }
+    }
     final resolvedPage = module.buildPage(widget.settings);
     return _DeferredReady(_extractPageWidget(resolvedPage));
   }
 
   void _retry() {
-    final next = _resolve();
+    _cachedChild = null;
+    final next = _resolve(forceRetry: true);
     setState(() {
       _outcome = next;
     });
@@ -593,6 +698,8 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
             context,
             widget.settings,
           ),
+          _DeferredReadyBuilder(:final builder, :final params) =>
+            _cachedChild ??= builder(context, params),
           _DeferredReady(:final childWidget) =>
             childWidget ??
                 widget.registry.buildNotFound(context, widget.settings),
@@ -632,6 +739,12 @@ sealed class _DeferredOutcome {
 final class _DeferredReady extends _DeferredOutcome {
   final Widget? childWidget;
   const _DeferredReady(this.childWidget);
+}
+
+final class _DeferredReadyBuilder extends _DeferredOutcome {
+  final MicroRouteBuilder builder;
+  final Map<String, Object?> params;
+  const _DeferredReadyBuilder(this.builder, this.params);
 }
 
 final class _DeferredRejected extends _DeferredOutcome {

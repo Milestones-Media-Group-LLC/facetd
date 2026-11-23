@@ -30,13 +30,33 @@ class $CheckoutModuleFederation implements MicroAppModule {
   static const Map<String, MicroTransition> routeTransitions = {
     '/checkout/:cartId': MicroTransition.native,
   };
+  static const Set<String> nodeIds = {'checkoutPage'};
 
-  static final Map<String, MicroRouteBuilder> builders = {
-    'checkoutPage': (context, params) => CheckoutModule.checkoutPage(
-      context,
-      params['cartId'] as String,
-      fault: (params['fault'] as bool?) ?? false,
-    ),
+  @override
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) {
+      final raw0 = params['cartId'];
+      final cartId = raw0?.toString() ?? '';
+      final raw1 = params['fault'];
+      final fault =
+          (raw1 is bool
+              ? raw1
+              : switch (raw1?.toString().toLowerCase()) {
+                  'true' => true,
+                  'false' => false,
+                  _ => null,
+                }) ??
+          false;
+      return MicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/checkout/:cartId',
+        child: Builder(
+          builder: (context) =>
+              CheckoutModule.checkoutPage(context, cartId, fault: fault),
+        ),
+      );
+    },
   };
 
   @override

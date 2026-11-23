@@ -283,6 +283,20 @@ milestones:
       - "host_shell web build budgets: main.dart.js 2,647,410 B raw (792,125 B gzip), 3 deferred parts max 23,157 B raw (8,630 B gzip), total 2,684,547 B raw (806,787 B gzip)"
       - "Graph matcher benchmark: depth=500 consuming cycle p95=27.981 ms (O(D^2)); 12-layer diamond DAG mostSpecific:true p95=31.823 ms (O(2^L)), justifying maxStates guard"
 
+  - id: "M20"
+    title: "Graph Engine Optimization, Direct NodeKey Dispatch, Persistent Shells, Reactive ACLs & Showcase Wiring"
+    status: CODE_REVIEW
+    depends_on: ["M19"]
+    started_at: "2026-11-23T06:55:00Z"
+    checklist:
+      - "[x] M20.1: Cycle-safe _staticSites(), parent-linked _MatchSearch with polynomial diamond-DAG memoization, MatchedFrame/resolvedFrames, segment-kind mostSpecific, rootDescriptors, nearbyMfeIds(), and Mount maskCaps/deniedCaps + evaluateAcl()"
+      - "[x] M20.2: Instance MicroAppModule.builders (MicroBoundary-wrapped + safe @QueryParam coercion + nodeIds), mountMaskCaps/mountDeniedCaps codegen, GraphDescriptorSurface + INV-05 builders inspection"
+      - "[x] M20.3: Direct NodeKey dispatch (fixing non-root mounts), RedirectTo + host ACL/transitions, CapabilityGrantController + CapabilityRevocationStrategy + CapabilityBusInterceptor, persistent ShellNavigator grouping + inner-first back, MfeLoader.retryNow() + parallel deep-link / prefetchNear"
+      - "[x] M20.4: Live MfeBundlesPanel + Mermaid topology card in host_shell, chunkInstaller on $HostMicroApp, context:check in ci.yaml, budget:check in hardening.yml"
+    verification:
+      - "Graph matcher benchmark improvement: depth=500 cycle p95 27.981 ms -> 1.015 ms (mostSpecific:false) / 1.093 ms (mostSpecific:true); 12-layer diamond DAG mostSpecific:true p95 31.823 ms -> 0.152 ms"
+      - "host_shell web build budgets: main.dart.js 2,668,928 B raw (799,598 B gzip), 3 deferred parts max 24,042 B raw (8,866 B gzip), total 2,705,254 B raw (813,835 B gzip)"
+
 blockers: []
 
 architectural_notes:
@@ -348,3 +362,13 @@ architectural_notes:
       added CI web JS byte budgets (tool/byte_budgets.yaml); and added MatchBudgetExceeded/maxStates
       to match() after profiling measured >10 ms p95 on depth=500 cycles (27.981 ms) and 12-layer
       diamond DAGs with mostSpecific:true (31.823 ms).
+  - timestamp: "2026-11-23T07:30:00Z"
+    milestone: "M20"
+    note: >
+      Completed M20 on jlambright/feature/m20-graph-runtime-completion: eliminated _staticSites()
+      cycle StackOverflowError and _MatchSearch O(D^2)/O(2^L) overhead; added MatchedFrame,
+      rootDescriptors, nearbyMfeIds, and pure-Dart evaluateAcl; switched codegen to instance
+      MicroAppModule.builders with MicroBoundary + safe @QueryParam coercion; fixed non-root mount
+      dispatch via NodeKey; shipped persistent ShellNavigator grouping, CapabilityGrantController +
+      revocation strategies + CapabilityBusInterceptor, MfeLoader.retryNow() + prefetchNear, and
+      live MfeBundlesPanel + Mermaid topology UI in host_shell.

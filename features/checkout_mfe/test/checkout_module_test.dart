@@ -46,7 +46,8 @@ void main() {
     });
 
     test('builders keys match descriptor node ids', () {
-      expect($CheckoutModuleFederation.builders.keys, checkoutDescriptor.nodes.map((node) => node.id));
+      expect(federation.builders.keys, checkoutDescriptor.nodes.map((node) => node.id));
+      expect($CheckoutModuleFederation.nodeIds, checkoutDescriptor.nodes.map((node) => node.id).toSet());
       expect(checkoutDescriptor.moduleUri, 'package:checkout_mfe/checkout_module.dart');
       expect(checkoutDescriptor.intents, {StartCheckoutIntent, OneClickBuyIntent});
       final page = checkoutDescriptor.nodes.single as PageNodeSpec;

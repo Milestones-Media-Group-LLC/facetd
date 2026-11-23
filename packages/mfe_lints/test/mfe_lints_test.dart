@@ -375,6 +375,33 @@ import 'package:receipt_mfe/receipt_module.dart';
         );
       });
 
+      test('allows MountNodeSpec with maskCaps and deniedCaps under INV-07', () {
+        const descriptor = '''
+import 'package:mfe_annotations/mfe_annotations.dart';
+
+const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
+  mfeId: 'sample',
+  moduleUri: 'package:sample_mfe/sample_module.dart',
+  nodes: [
+    MountNodeSpec(
+      id: 'toCheckout',
+      parent: 'home',
+      addressId: 'checkout.cart',
+      maskCaps: {'write'},
+      deniedCaps: {'admin'},
+    ),
+  ],
+);
+''';
+        expect(
+          MfeLinter.analyzeSource(
+            filePath: 'features/sample_mfe/lib/sample_module.descriptor.g.dart',
+            sourceCode: descriptor,
+          ),
+          isEmpty,
+        );
+      });
+
       test('flags an eager import of a UI MFE library', () {
         final violations = MfeLinter.analyzeSource(
           filePath: 'apps/host_shell/lib/main.dart',
@@ -528,11 +555,78 @@ class \$CheckoutModuleFederation {
         expect(violations, isEmpty);
       });
 
+      test('flags a builders field entry that omits MicroBoundary', () {
+        const code = '''
+class \$CheckoutModuleFederation {
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) => CheckoutModule.checkoutPage(context),
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/checkout_mfe/lib/checkout_module.mfe.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.single.ruleId, 'INV-05');
+        expect(violations.single.message, contains("'builders'"));
+      });
+
+      test('flags a builders getter entry that omits MicroBoundary', () {
+        const code = '''
+class CustomModule {
+  Map<String, MicroRouteBuilder> get builders => {
+    'ok': (context, params) => MicroBoundary(scope: scope, child: Container()),
+    'bad': (context, params) => Container(),
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/custom_mfe/lib/custom_module.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.single.ruleId, 'INV-05');
+        expect(violations.single.message, contains("'builders'"));
+      });
+
+      test('passes builders field/getter when every entry uses MicroBoundary or map is empty', () {
+        const code = '''
+class \$CheckoutModuleFederation {
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) {
+      return MicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/checkout',
+        child: Builder(builder: (context) => CheckoutModule.checkoutPage(context)),
+      );
+    },
+  };
+}
+
+class EmptyModule {
+  Map<String, MicroRouteBuilder> get builders => const {};
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/checkout_mfe/lib/checkout_module.mfe.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, isEmpty);
+      });
+
       test('is not applied outside features/', () {
         const code = '''
 class HostRouter {
   Page<Object?>? buildPage(RouteSettings settings) =>
       MaterialPage<Object?>(child: Container());
+  final Map<String, MicroRouteBuilder> builders = {
+    'home': (context, params) => Container(),
+  };
 }
 ''';
         final violations = MfeLinter.analyzeSource(

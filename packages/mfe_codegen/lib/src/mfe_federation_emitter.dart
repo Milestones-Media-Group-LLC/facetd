@@ -164,6 +164,8 @@ class MfeFederationEmitter {
     buffer.writeln(
       '  static const Map<String, MicroTransition> routeTransitions = {$transitionList};',
     );
+    final nodeIdList = routes.map((r) => "'${r.resolvedId}'").join(', ');
+    buffer.writeln('  static const Set<String> nodeIds = {$nodeIdList};');
     buffer.writeln();
     _writeBuilders(buffer, className, routes);
     buffer.writeln();
@@ -226,39 +228,62 @@ class MfeFederationEmitter {
     String className,
     List<MfeRouteSpec> routes,
   ) {
+    buffer.writeln('  @override');
     buffer.writeln(
-      '  static final Map<String, MicroRouteBuilder> builders = {',
+      '  late final Map<String, MicroRouteBuilder> builders = {',
     );
     for (final route in routes) {
+      buffer.writeln("    '${route.resolvedId}': (context, params) {");
+      _writeBuilderParamExtraction(buffer, route);
       buffer.writeln(
-        "    '${route.resolvedId}': (context, params) => ${_buildersCall(className, route)},",
+        '      return ${_pageWidget(className, route, indent: 6)};',
       );
+      buffer.writeln('    },');
     }
     buffer.writeln('  };');
   }
 
-  String _buildersCall(String className, MfeRouteSpec route) {
-    final callTarget = route.isStatic
-        ? '$className.${route.methodName}'
-        : '$className().${route.methodName}';
-    final callArgs = route.parameters
-        .map((param) {
-          if (param.isContext) return 'context';
-          final value = _paramRead(param);
-          if (param.isNamed) return '${param.name}: $value';
-          return value;
-        })
-        .join(', ');
-    return '$callTarget($callArgs)';
+  void _writeBuilderParamExtraction(StringBuffer buffer, MfeRouteSpec route) {
+    var rawIndex = 0;
+    for (final param in route.parameters) {
+      if (param.isContext) continue;
+      final rawName = 'raw${rawIndex++}';
+      buffer.writeln("      final $rawName = params['${param.extractedName}'];");
+      buffer.writeln(
+        '      final ${param.name} = ${_coerceParam(param, rawName)};',
+      );
+    }
   }
 
-  String _paramRead(MfeParamSpec param) {
+  String _coerceParam(MfeParamSpec param, String raw) {
     final bare = param.typeName.replaceAll('?', '');
-    final key = param.extractedName;
-    if (param.defaultValueCode != null) {
-      return "(params['$key'] as $bare?) ?? ${param.defaultValueCode}";
+    final isNullable = param.isNullable || param.typeName.endsWith('?');
+    final fallback = param.defaultValueCode;
+    if (bare == 'int') {
+      final parsed = "$raw is int ? $raw : int.tryParse('\$$raw')";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? 0';
     }
-    return "params['$key'] as ${param.typeName}";
+    if (bare == 'double') {
+      final parsed = "$raw is double ? $raw : double.tryParse('\$$raw')";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? 0.0';
+    }
+    if (bare == 'bool') {
+      final parsed =
+          "$raw is bool ? $raw : switch ($raw?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? false';
+    }
+    if (bare == 'String') {
+      final parsed = '$raw?.toString()';
+      if (fallback != null) return '$parsed ?? $fallback';
+      return isNullable ? parsed : "$parsed ?? ''";
+    }
+    if (fallback != null) {
+      return '($raw as $bare?) ?? $fallback';
+    }
+    return '$raw as ${param.typeName}';
   }
 
   /// Builds the anchored regex (with named groups) that matches [route].

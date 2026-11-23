@@ -59,7 +59,8 @@ void main() {
     });
 
     test('builders keys match descriptor node ids', () {
-      expect($CatalogModuleFederation.builders.keys, catalogDescriptor.nodes.map((node) => node.id));
+      expect(federation.builders.keys, catalogDescriptor.nodes.map((node) => node.id));
+      expect($CatalogModuleFederation.nodeIds, catalogDescriptor.nodes.map((node) => node.id).toSet());
       expect(catalogDescriptor.moduleUri, 'package:catalog_mfe/catalog_module.dart');
       expect(catalogDescriptor.mfeId, 'catalog');
       expect(catalogDescriptor.requires, {'checkout': '^1.0.0'});

@@ -11,6 +11,8 @@ class HostMount {
   final String addressId;
   final bool canonical;
   final Set<String> grants;
+  final Set<String> maskCaps;
+  final Set<String> deniedCaps;
   final String deferredPrefix;
   final String federationClass;
   final String moduleUri;
@@ -23,6 +25,8 @@ class HostMount {
     required this.addressId,
     required this.canonical,
     required this.grants,
+    this.maskCaps = const {},
+    this.deniedCaps = const {},
     required this.deferredPrefix,
     required this.federationClass,
     required this.moduleUri,
@@ -98,6 +102,8 @@ String emitHostLibrary(
         id: mountId(i, program.mounts[i].addressId),
         parent: program.mounts[i].under,
         addressId: program.mounts[i].addressId,
+        maskCaps: program.mounts[i].maskCaps,
+        deniedCaps: program.mounts[i].deniedCaps,
       ),
   ];
   final host = MfeGraphDescriptor(
@@ -159,9 +165,18 @@ String _emit(
   Set<NodeKey> canonical,
 ) {
   final grantsByMount = <String, Set<String>>{};
+  final maskCapsByMount = <String, Set<String>>{};
+  final deniedCapsByMount = <String, Set<String>>{};
   for (var i = 0; i < program.mounts.length; i++) {
-    if (program.mounts[i].grants.isEmpty) continue;
-    grantsByMount[mountNodes[i].id] = program.mounts[i].grants;
+    if (program.mounts[i].grants.isNotEmpty) {
+      grantsByMount[mountNodes[i].id] = program.mounts[i].grants;
+    }
+    if (program.mounts[i].maskCaps.isNotEmpty) {
+      maskCapsByMount[mountNodes[i].id] = program.mounts[i].maskCaps;
+    }
+    if (program.mounts[i].deniedCaps.isNotEmpty) {
+      deniedCapsByMount[mountNodes[i].id] = program.mounts[i].deniedCaps;
+    }
   }
   final aliases = <String, String>{};
   for (final mount in program.mounts) {
@@ -244,8 +259,28 @@ String _emit(
       '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(grantsByMount[id]!)},',
     );
   }
+  buffer.writeln('         },');
+  if (maskCapsByMount.isNotEmpty) {
+    buffer.writeln('         mountMaskCaps: <NodeKey, Set<String>>{');
+    final maskIds = maskCapsByMount.keys.toList()..sort();
+    for (final id in maskIds) {
+      buffer.writeln(
+        '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(maskCapsByMount[id]!)},',
+      );
+    }
+    buffer.writeln('         },');
+  }
+  if (deniedCapsByMount.isNotEmpty) {
+    buffer.writeln('         mountDeniedCaps: <NodeKey, Set<String>>{');
+    final deniedIds = deniedCapsByMount.keys.toList()..sort();
+    for (final id in deniedIds) {
+      buffer.writeln(
+        '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(deniedCapsByMount[id]!)},',
+      );
+    }
+    buffer.writeln('         },');
+  }
   buffer
-    ..writeln('         },')
     ..writeln('         rootGrants: ${_set(program.rootGrants)},')
     ..writeln('         hostBuilders: {');
   for (final node in program.hostNodes) {
@@ -346,7 +381,13 @@ String _node(MicroNodeSpec node) {
       return 'PageNodeSpec(${common}segments: ${_segments(node.segments)}, '
           'transition: MicroTransition.${node.transition.name})';
     case MountNodeSpec():
-      return 'MountNodeSpec(${common}addressId: ${_quote(node.addressId)})';
+      final mask = node.maskCaps.isEmpty
+          ? ''
+          : ', maskCaps: ${_set(node.maskCaps)}';
+      final denied = node.deniedCaps.isEmpty
+          ? ''
+          : ', deniedCaps: ${_set(node.deniedCaps)}';
+      return 'MountNodeSpec(${common}addressId: ${_quote(node.addressId)}$mask$denied)';
     case GroupNodeSpec():
       return 'GroupNodeSpec(${common}segments: ${_segments(node.segments)})';
     case RedirectNodeSpec():

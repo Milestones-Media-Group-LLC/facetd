@@ -151,6 +151,8 @@ final class MfeLoader {
       <String, ValueNotifier<MfeLoadState>>{};
   final Map<String, Completer<void>> _gates = <String, Completer<void>>{};
   final Map<String, Future<void>> _inflight = <String, Future<void>>{};
+  final Map<String, Completer<void>> _backoffWakeups =
+      <String, Completer<void>>{};
   final ListQueue<String> _prefetch = ListQueue<String>();
   final Set<String> _armed = <String>{};
 
@@ -185,7 +187,12 @@ final class MfeLoader {
     }
     final current = _states[mfeId]?.value;
     if (current is MfeLoaded) return Future<void>.value();
-    if (_inflight.containsKey(mfeId)) return _gate(mfeId);
+    if (_inflight.containsKey(mfeId)) {
+      if (policy != MfeLoadPolicy.prefetchWhenIdle && _prefetching == mfeId) {
+        _wakeBackoff(mfeId);
+      }
+      return _gate(mfeId);
+    }
 
     if (policy == MfeLoadPolicy.prefetchWhenIdle) {
       if (_prefetching == mfeId || _prefetch.contains(mfeId)) {
@@ -201,6 +208,29 @@ final class MfeLoader {
     final future = _gate(mfeId);
     _beginImmediate(mfeId, policy);
     return future;
+  }
+
+  /// Immediately retries [mfeId], waking any armed backoff wait without
+  /// waiting out the remaining delay. If [mfeId] is already loaded, returns
+  /// immediately; if no load is in flight, starts a fresh `onDemand` load.
+  Future<void> retryNow(String mfeId) {
+    if (_disposed) {
+      return Future<void>.error(StateError('MfeLoader disposed.'));
+    }
+    final current = _states[mfeId]?.value;
+    if (current is MfeLoaded) return Future<void>.value();
+    if (_inflight.containsKey(mfeId)) {
+      _wakeBackoff(mfeId);
+      return _gate(mfeId);
+    }
+    return load(mfeId, policy: MfeLoadPolicy.onDemand);
+  }
+
+  void _wakeBackoff(String mfeId) {
+    final wakeup = _backoffWakeups.remove(mfeId);
+    if (wakeup != null && !wakeup.isCompleted) {
+      wakeup.complete();
+    }
   }
 
   /// Prefetches the next [k] MFEs from [mfeIds] in parallel (subject to the
@@ -227,6 +257,10 @@ final class MfeLoader {
     if (_disposed) return;
     _disposed = true;
     _armed.clear();
+    for (final wakeup in _backoffWakeups.values) {
+      if (!wakeup.isCompleted) wakeup.complete();
+    }
+    _backoffWakeups.clear();
     _prefetch.clear();
     for (final gate in _gates.values) {
       if (!gate.isCompleted) {
@@ -345,7 +379,15 @@ final class MfeLoader {
             nextRetryAt: next,
           ),
         );
-        await _clock.delay(wait);
+        final wakeup = Completer<void>();
+        _backoffWakeups[mfeId] = wakeup;
+        await Future.any<void>(<Future<void>>[
+          _clock.delay(wait),
+          wakeup.future,
+        ]);
+        if (identical(_backoffWakeups[mfeId], wakeup)) {
+          _backoffWakeups.remove(mfeId);
+        }
         _armed.remove(mfeId);
       }
     }
