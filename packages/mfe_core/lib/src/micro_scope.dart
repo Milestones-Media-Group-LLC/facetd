@@ -212,6 +212,9 @@ abstract class MicroAppModule {
   /// Registers the necessary intent handlers and dependencies for this module.
   void registerOnBus(MicroContractBus bus);
 
+  /// Node-id keyed route builders for direct composed-graph dispatch.
+  Map<String, MicroRouteBuilder> get builders => const {};
+
   /// Builds a transition-aware [Page] for [settings] (keyed by [key],
   /// restorable via [restorationId]) if matched by this module.
   Page<Object?>? buildPage(

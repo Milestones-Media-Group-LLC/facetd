@@ -36,6 +36,21 @@ jobs:
       - run: dart pub get
       - run: dart analyze --fatal-infos
 
+  context:
+    name: Context
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+      - run: dart pub get
+      - run: dart run melos run context:check
+
   lint:
     name: Invariants
     runs-on: ubuntu-latest
