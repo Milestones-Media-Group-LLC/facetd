@@ -227,6 +227,13 @@ String _emit(
   }
   buffer
     ..writeln('    Map<String, String> providedContracts = const {},')
+    ..writeln(
+      '    Map<NodeKey, MicroScopeConfigurator> mountScopes = const {},',
+    )
+    ..writeln(
+      '    Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},',
+    )
+    ..writeln('    MicroScope? rootScope,')
     ..writeln('    MfeChunkInstaller? chunkInstaller,')
     ..writeln('  }) : app = MicroApp(')
     ..writeln('         bus: bus,')
@@ -281,6 +288,8 @@ String _emit(
     buffer.writeln('         },');
   }
   buffer
+    ..writeln('         mountScopes: mountScopes,')
+    ..writeln('         shellScopes: shellScopes,')
     ..writeln('         rootGrants: ${_set(program.rootGrants)},')
     ..writeln('         hostBuilders: {');
   for (final node in program.hostNodes) {
@@ -333,6 +342,7 @@ String _emit(
   buffer
     ..writeln('         },')
     ..writeln('         providedContracts: providedContracts,')
+    ..writeln('         rootScope: rootScope,')
     ..writeln('         chunkInstaller: chunkInstaller,')
     ..writeln('       );')
     ..writeln()

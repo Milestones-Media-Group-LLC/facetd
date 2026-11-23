@@ -237,6 +237,26 @@ void main() {
       expect(source, contains('No `static void onRegister(MicroContractBus bus)` hook declared on Plain.'));
     });
 
+    test('passes scope to onRegister when onRegisterTakesScope is true', () {
+      final scoped = emitter.emit(
+        className: 'CatalogModule',
+        mfeId: 'catalog',
+        routes: const [listRoute],
+        hasOnRegisterHook: true,
+        onRegisterTakesScope: true,
+      );
+      expect(scoped, contains('CatalogModule.onRegister(bus, scope);'));
+
+      final legacy = emitter.emit(
+        className: 'CatalogModule',
+        mfeId: 'catalog',
+        routes: const [listRoute],
+        hasOnRegisterHook: true,
+        onRegisterTakesScope: false,
+      );
+      expect(legacy, contains('CatalogModule.onRegister(bus);'));
+    });
+
     test('emits contractRequirements from MicroFrontend.requires', () {
       final source = emitter.emit(
         className: 'CatalogModule',

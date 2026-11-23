@@ -22,6 +22,12 @@ abstract interface class MicroComposition {
 
   Map<String, MicroRouteBuilder> get hostBuilders;
 
+  /// Configurators invoked when acquiring a mount-edge [MicroScope].
+  Map<NodeKey, MicroScopeConfigurator> get mountScopes;
+
+  /// Configurators invoked when acquiring a shell-node [MicroScope].
+  Map<NodeKey, MicroScopeConfigurator> get shellScopes;
+
   /// Optional reactive capability grant controller.
   CapabilityGrantController? get grantController;
 
@@ -397,11 +403,14 @@ class MicroFederationRegistry {
     String? nodeId,
     Map<String, Object?>? params,
     MicroTransition? transition,
+    Widget Function(Widget child)? wrapChild,
   }) {
     final name = settings.name;
     if (name == null || owner == null) return null;
 
     final effectiveTransition = transition ?? MicroTransition.native;
+    Widget maybeWrap(Widget child) =>
+        wrapChild != null ? wrapChild(child) : child;
 
     MicroPage<Object?> microPage(Widget child) => MicroPage<Object?>(
       key: key,
@@ -409,7 +418,7 @@ class MicroFederationRegistry {
       arguments: settings.arguments,
       restorationId: restorationId,
       transition: effectiveTransition,
-      child: child,
+      child: maybeWrap(child),
     );
 
     MaterialPage<Object?> page(WidgetBuilder builder) => MaterialPage<Object?>(
@@ -446,12 +455,39 @@ class MicroFederationRegistry {
           );
         }
       }
-      return module.buildPage(
-            settings,
-            key: key,
-            restorationId: restorationId,
-          ) ??
-          page((context) => buildNotFound(context, settings));
+      final fallback = module.buildPage(
+        settings,
+        key: key,
+        restorationId: restorationId,
+      );
+      if (fallback == null) {
+        return page((context) => buildNotFound(context, settings));
+      }
+      if (wrapChild != null) {
+        if (fallback is MicroPage<Object?>) {
+          return MicroPage<Object?>(
+            key: fallback.key,
+            name: fallback.name,
+            arguments: fallback.arguments,
+            restorationId: fallback.restorationId,
+            transition: fallback.transition,
+            child: wrapChild(fallback.child),
+          );
+        }
+        if (fallback is MaterialPage<Object?>) {
+          return MaterialPage<Object?>(
+            key: fallback.key,
+            name: fallback.name,
+            arguments: fallback.arguments,
+            restorationId: fallback.restorationId,
+            maintainState: fallback.maintainState,
+            fullscreenDialog: fallback.fullscreenDialog,
+            allowSnapshotting: fallback.allowSnapshotting,
+            child: wrapChild(fallback.child),
+          );
+        }
+      }
+      return fallback;
     }
 
     return microPage(

@@ -27,6 +27,7 @@ class MfeModuleModel {
   final List<MfeIntentSpec> intents;
   final List<MfeRouteSpec> routes;
   final bool hasOnRegisterHook;
+  final bool onRegisterTakesScope;
 
   const MfeModuleModel({
     required this.className,
@@ -36,6 +37,7 @@ class MfeModuleModel {
     required this.intents,
     required this.routes,
     required this.hasOnRegisterHook,
+    this.onRegisterTakesScope = false,
   });
 }
 
@@ -119,6 +121,7 @@ Future<MfeModuleModel> readMfeModule(
 
   final routes = <MfeRouteSpec>[];
   var hasOnRegisterHook = false;
+  var onRegisterTakesScope = false;
   MethodElement? onRegister;
 
   for (final method in element.methods) {
@@ -130,12 +133,29 @@ Future<MfeModuleModel> readMfeModule(
           element: method,
         );
       }
-      if (method.formalParameters.length != 1) {
+      final params = method.formalParameters;
+      if (params.isEmpty ||
+          params.length > 2 ||
+          params.any((p) => !p.isPositional)) {
         throw InvalidGenerationSourceError(
-          '`${MfeFederationEmitter.onRegisterHook}` must accept exactly one parameter: '
-          'the MicroContractBus to register handlers on.',
+          '`${MfeFederationEmitter.onRegisterHook}` must accept '
+          '`(MicroContractBus bus)` or `(MicroContractBus bus, MicroScope scope)`.',
           element: method,
         );
+      }
+      if (params.length == 2) {
+        final secondType = params[1].type;
+        final secondName = secondType.element?.name;
+        final display = secondType.getDisplayString();
+        if (secondName != 'MicroScope' && display != 'MicroScope') {
+          throw InvalidGenerationSourceError(
+            'The optional second parameter of '
+            '`${MfeFederationEmitter.onRegisterHook}` must have type '
+            '`MicroScope` (got `$display`).',
+            element: params[1],
+          );
+        }
+        onRegisterTakesScope = true;
       }
       hasOnRegisterHook = true;
       onRegister = method;
@@ -279,6 +299,7 @@ Future<MfeModuleModel> readMfeModule(
     intents: intents,
     routes: routes,
     hasOnRegisterHook: hasOnRegisterHook,
+    onRegisterTakesScope: onRegisterTakesScope,
   );
 }
 

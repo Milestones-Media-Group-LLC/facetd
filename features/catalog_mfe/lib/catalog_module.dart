@@ -92,17 +92,20 @@ class CatalogRepository {
 /// (INV-01) while styling everything via `context.tokens` (INV-04).
 @MicroFrontend('catalog', requires: {'checkout': '^1.0.0'})
 class CatalogModule {
-  /// Registers the catalog's own contract handlers.
-  static void onRegister(MicroContractBus bus) {
+  /// Registers the catalog's own contract handlers, resolving
+  /// [CatalogRepository] from [scope] when bound (falling back to demo).
+  static void onRegister(MicroContractBus bus, MicroScope scope) {
     bus.registerIntentHandler<BrowseCatalogIntent, CatalogResult>((intent) async {
-      final products = CatalogRepository.demo.browse(category: intent.category);
+      final repo = scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
+      final products = repo.browse(category: intent.category);
       return MicroCompleted(
         CatalogBrowsedResult(productIds: [for (final p in products) p.id]),
       );
     });
 
     bus.registerIntentHandler<InspectProductIntent, CatalogResult>((intent) async {
-      final product = CatalogRepository.demo.byId(intent.productId);
+      final repo = scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
+      final product = repo.byId(intent.productId);
       if (product == null) {
         return MicroCancelled('Unknown product "${intent.productId}".');
       }

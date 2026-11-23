@@ -56,6 +56,21 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   Object? _error;
   int _retryGeneration = 0;
   String? _location;
+  List<MicroScope> _lastDagScopes = const [];
+  MicroScope? _effectiveScope;
+
+  MicroScope _syncEffectiveScope(BuildContext context) {
+    final dagScopes =
+        MicroDagScopeProvider.maybeOf(context) ?? const <MicroScope>[];
+    if (_effectiveScope == null ||
+        !sameMicroScopeList(_lastDagScopes, dagScopes)) {
+      _lastDagScopes = dagScopes;
+      _effectiveScope = dagScopes.isEmpty
+          ? widget.scope
+          : CompositeMicroScope(local: widget.scope, overrides: dagScopes);
+    }
+    return _effectiveScope!;
+  }
 
   @override
   void initState() {
@@ -67,6 +82,15 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _location = ModalRoute.of(context)?.settings.name;
+    _syncEffectiveScope(context);
+  }
+
+  @override
+  void didUpdateWidget(MicroBoundary<I, R> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.scope, widget.scope)) {
+      _effectiveScope = null;
+    }
   }
 
   @override
@@ -81,7 +105,8 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     _error = e;
     // Resolve now (the scope is alive) but report after the frame, so a
     // reporter that updates UI never calls setState during this build.
-    final reporter = widget.scope.maybeGet<MicroFaultReporter>();
+    final reporter = (_effectiveScope ?? widget.scope)
+        .maybeGet<MicroFaultReporter>();
     final report = MicroFaultReport(
       mfeId: widget.mfeId,
       route: widget.routeName,
@@ -162,6 +187,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
 
   @override
   Widget build(BuildContext context) {
+    final activeScope = _syncEffectiveScope(context);
     Widget content;
     if (_hasError) {
       content = _buildFallback(context, _error);
@@ -170,7 +196,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
         key: ValueKey<int>(_retryGeneration),
         onError: _handleError,
         fallbackBuilder: _buildFallback,
-        child: MicroScopeProvider(scope: widget.scope, child: widget.child),
+        child: MicroScopeProvider(scope: activeScope, child: widget.child),
       );
     }
 

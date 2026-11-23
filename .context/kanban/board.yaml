@@ -3,7 +3,7 @@ board_id: flutter-mfe
 project_name: flutter_mfe_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
-active_milestone_id: "M20"
+active_milestone_id: "M21"
 last_updated: "2026-11-23"
 overall_health: GREEN # GREEN | YELLOW | RED
 
@@ -297,6 +297,18 @@ milestones:
       - "Graph matcher benchmark improvement: depth=500 cycle p95 27.981 ms -> 1.015 ms (mostSpecific:false) / 1.093 ms (mostSpecific:true); 12-layer diamond DAG mostSpecific:true p95 31.823 ms -> 0.152 ms"
       - "host_shell web build budgets: main.dart.js 2,668,928 B raw (799,598 B gzip), 3 deferred parts max 24,042 B raw (8,866 B gzip), total 2,705,254 B raw (813,835 B gzip)"
 
+  - id: "M21"
+    title: "DAG-Scoped Dependency Injection (`MicroScope` Along the Navigation Graph)"
+    status: CODE_REVIEW
+    depends_on: ["M20"]
+    design_ref: "docs/designs/m21-dag-scoped-di.md"
+    started_at: "2026-11-23T07:41:56Z"
+    checklist:
+      - "[x] M21.1: MicroScope.isDisposed/maybeGetLocal, CompositeMicroScope, MicroDagScopeProvider, ref-counted DagScopePool & DagScopeLease, and MicroBoundary syncing"
+      - "[x] M21.2: Wire mountScopes/shellScopes through MicroComposition, MicroApp, MicroFederationRegistry.buildPage(wrapChild:), and MicroRouterDelegate"
+      - "[x] M21.3: Codegen support for optional 2-arg onRegister(bus, scope) and $HostMicroApp mountScopes/shellScopes/rootScope forwarding"
+      - "[x] M21.4: CatalogModule.onRegister(bus, scope) resolving CatalogRepository from scope + DAG DI unit/widget/codegen tests"
+
 blockers: []
 
 architectural_notes:
@@ -372,3 +384,11 @@ architectural_notes:
       dispatch via NodeKey; shipped persistent ShellNavigator grouping, CapabilityGrantController +
       revocation strategies + CapabilityBusInterceptor, MfeLoader.retryNow() + prefetchNear, and
       live MfeBundlesPanel + Mermaid topology UI in host_shell.
+  - timestamp: "2026-11-23T07:55:00Z"
+    milestone: "M21"
+    note: >
+      Completed M21 DAG-scoped DI on jlambright/feature/m20-graph-runtime-completion: added
+      CompositeMicroScope (route > innerMount > outerMount > shell > module > root), ref-counted
+      DagScopePool & DagScopeLease, MicroDagScopeProvider, MicroBoundary syncing, mountScopes &
+      shellScopes on MicroApp/$HostMicroApp, and optional onRegister(bus, scope) codegen used by
+      CatalogModule.

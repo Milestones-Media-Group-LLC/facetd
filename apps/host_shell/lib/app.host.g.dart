@@ -21,6 +21,9 @@ class $ShowcaseAppMicroApp {
     List<MicroRouteGuard> catalogGuards = const [],
     List<MicroRouteGuard> checkoutGuards = const [],
     Map<String, String> providedContracts = const {},
+    Map<NodeKey, MicroScopeConfigurator> mountScopes = const {},
+    Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},
+    MicroScope? rootScope,
     MfeChunkInstaller? chunkInstaller,
   }) : app = MicroApp(
          bus: bus,
@@ -32,6 +35,8 @@ class $ShowcaseAppMicroApp {
          },
          canonicalMounts: <NodeKey>{NodeKey('', 'mount_1_checkout_cart')},
          mountGrants: <NodeKey, Set<String>>{},
+         mountScopes: mountScopes,
+         shellScopes: shellScopes,
          rootGrants: const <String>{},
          hostBuilders: {'home': homeBuilder},
          guards: {'catalog': catalogGuards, 'checkout': checkoutGuards},
@@ -50,6 +55,7 @@ class $ShowcaseAppMicroApp {
                checkout_mfe.$CheckoutModuleFederation.contractRequirements,
          },
          providedContracts: providedContracts,
+         rootScope: rootScope,
          chunkInstaller: chunkInstaller,
        );
 
