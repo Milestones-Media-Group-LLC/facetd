@@ -93,6 +93,8 @@ Future<HostMount> _decodeMount(
     addressId: reader.read('addressId').stringValue,
     canonical: reader.read('canonical').boolValue,
     grants: _stringSet(reader.read('grants').objectValue),
+    maskCaps: _stringSet(reader.read('maskCaps').objectValue),
+    deniedCaps: _stringSet(reader.read('deniedCaps').objectValue),
     deferredPrefix: _prefixFor(decoded.moduleUri),
     federationClass: federation,
     moduleUri: decoded.moduleUri,
@@ -154,6 +156,8 @@ MicroNodeSpec decodeNode(DartObject object) {
         parent: parent,
         requiredCaps: requiredCaps,
         addressId: _field(object, 'addressId')?.toStringValue() ?? '',
+        maskCaps: _stringSet(_field(object, 'maskCaps')),
+        deniedCaps: _stringSet(_field(object, 'deniedCaps')),
       );
     case 'GroupNodeSpec':
       return GroupNodeSpec(

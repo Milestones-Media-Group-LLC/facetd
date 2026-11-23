@@ -36,11 +36,32 @@ class $CatalogModuleFederation implements MicroAppModule {
     '/catalog': MicroTransition.fade,
     '/catalog/product/:productId': MicroTransition.modal,
   };
+  static const Set<String> nodeIds = {'catalogPage', 'productPage'};
 
-  static final Map<String, MicroRouteBuilder> builders = {
-    'catalogPage': (context, params) => CatalogModule.catalogPage(context),
-    'productPage': (context, params) =>
-        CatalogModule.productPage(context, params['productId'] as String),
+  @override
+  late final Map<String, MicroRouteBuilder> builders = {
+    'catalogPage': (context, params) {
+      return MicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/catalog',
+        child: Builder(
+          builder: (context) => CatalogModule.catalogPage(context),
+        ),
+      );
+    },
+    'productPage': (context, params) {
+      final raw0 = params['productId'];
+      final productId = raw0?.toString() ?? '';
+      return MicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/catalog/product/:productId',
+        child: Builder(
+          builder: (context) => CatalogModule.productPage(context, productId),
+        ),
+      );
+    },
   };
 
   @override

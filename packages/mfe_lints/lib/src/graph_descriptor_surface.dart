@@ -215,7 +215,7 @@ class GraphDescriptorSurface {
 
 /// One node inside a [GraphDescriptorSurface].
 class GraphNodeSurface {
-  /// `page`, `mount`, `redirect`, or `group`.
+  /// `page`, `mount`, `redirect`, `group`, or `shell`.
   final String kind;
   final String? id;
   final String? parent;
@@ -224,6 +224,8 @@ class GraphNodeSurface {
   final String? addressId;
   final String? toNodeId;
   final List<String> requiredCaps;
+  final List<String> maskCaps;
+  final List<String> deniedCaps;
   final String? restorationPrefix;
 
   const GraphNodeSurface({
@@ -235,6 +237,8 @@ class GraphNodeSurface {
     required this.addressId,
     required this.toNodeId,
     required this.requiredCaps,
+    this.maskCaps = const [],
+    this.deniedCaps = const [],
     required this.restorationPrefix,
   });
 }
@@ -417,6 +421,8 @@ const _nodeArgs = {
   'id',
   'parent',
   'requiredCaps',
+  'maskCaps',
+  'deniedCaps',
   'segments',
   'transition',
   'restorationPrefix',
@@ -430,6 +436,7 @@ GraphNodeSurface? _node(_Call call, List<String> problems) {
     'MountNodeSpec' => 'mount',
     'RedirectNodeSpec' => 'redirect',
     'GroupNodeSpec' => 'group',
+    'ShellNodeSpec' => 'shell',
     _ => null,
   };
   if (kind == null) {
@@ -464,6 +471,16 @@ GraphNodeSurface? _node(_Call call, List<String> problems) {
       args.named['requiredCaps'],
       problems,
       '${call.name}.requiredCaps',
+    ),
+    maskCaps: _stringSet(
+      args.named['maskCaps'],
+      problems,
+      '${call.name}.maskCaps',
+    ),
+    deniedCaps: _stringSet(
+      args.named['deniedCaps'],
+      problems,
+      '${call.name}.deniedCaps',
     ),
     restorationPrefix: args.named.containsKey('restorationPrefix')
         ? _string(

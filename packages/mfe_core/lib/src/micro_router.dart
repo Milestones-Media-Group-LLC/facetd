@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
+import 'capability_grant_controller.dart';
 import 'micro_federation_registry.dart';
+import 'micro_page.dart';
 import 'shell_navigator.dart';
 
 /// A URL-addressable location in the federated app: path plus query string,
@@ -110,10 +112,19 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     this.restorationScopeId,
     this.observers = const [],
     GlobalKey<NavigatorState>? navigatorKey,
+    CapabilityGrantController? grantController,
+    CapabilityRevocationStrategy? revocationStrategy,
   }) : initialLocation = MicroRouteConfiguration.parse(initialLocation),
        _stackBuilder = stackBuilder,
-       navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>() {
+       navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>(),
+       _grantController =
+           grantController ?? registry.composition?.grantController,
+       _revocationStrategy =
+           revocationStrategy ??
+           registry.composition?.revocationStrategy ??
+           const PreserveInPlace() {
     _entries.add(_StackEntry(this.initialLocation, _nextEntryId++));
+    _grantController?.addListener(_onGrantsChanged);
   }
 
   final MicroFederationRegistry registry;
@@ -136,7 +147,13 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   final GlobalKey<NavigatorState> navigatorKey;
 
   final MicroStackBuilder? _stackBuilder;
+  final CapabilityGrantController? _grantController;
+  final CapabilityRevocationStrategy _revocationStrategy;
   final List<_StackEntry> _entries = <_StackEntry>[];
+  final Map<NodeKey, GlobalKey<NavigatorState>> _shellNavigatorKeys =
+      <NodeKey, GlobalKey<NavigatorState>>{};
+  final Map<NodeKey, _EntryObserver> _shellObservers =
+      <NodeKey, _EntryObserver>{};
   late final _EntryObserver _entryObserver = _EntryObserver(this);
   int _nextEntryId = 0;
 
@@ -170,19 +187,161 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
 
   /// Forces the current stack to re-evaluate ACL decisions.
   ///
-  /// Call after mutating [CapabilityGrants] in a scope. Clears cached pages
-  /// so the next build re-runs [MicroComposition.evaluate] and may replace
-  /// a page with the rejection page.
+  /// Call after mutating [CapabilityGrants] in a scope. Reconciles the active
+  /// stack using the configured [CapabilityRevocationStrategy] and replaces
+  /// pages whose ACL status changed.
   void reevaluateGrants() {
-    for (final entry in _entries) {
-      entry.page = null;
+    _reconcileGrants();
+  }
+
+  void _onGrantsChanged() {
+    _reconcileGrants();
+  }
+
+  void _reconcileGrants() {
+    final composition = registry.composition;
+    if (composition == null) {
+      for (final entry in _entries) {
+        entry.page = null;
+      }
+      notifyListeners();
+      return;
     }
-    notifyListeners();
+
+    final decisions = <AclDecision?>[
+      for (final entry in _entries) _evaluateEntry(entry, composition),
+    ];
+
+    var changed = false;
+    switch (_revocationStrategy) {
+      case PreserveInPlace():
+        for (var i = 0; i < _entries.length; i++) {
+          final entry = _entries[i];
+          final next = decisions[i];
+          if (!_sameAclDecision(entry.lastDecision, next)) {
+            entry.page = null;
+            entry.lastDecision = next;
+            changed = true;
+          }
+        }
+      case TruncateToAllowed():
+        final firstDenied = decisions.indexWhere((d) => d is Denied);
+        if (firstDenied == -1) {
+          for (var i = 0; i < _entries.length; i++) {
+            final entry = _entries[i];
+            final next = decisions[i];
+            if (!_sameAclDecision(entry.lastDecision, next)) {
+              entry.page = null;
+              entry.lastDecision = next;
+              changed = true;
+            }
+          }
+        } else if (firstDenied == 0) {
+          if (_entries.length > 1) {
+            for (final entry in _entries.sublist(1).reversed) {
+              _complete(entry, null);
+            }
+            _entries.removeRange(1, _entries.length);
+            changed = true;
+          }
+          if (!_sameAclDecision(_entries[0].lastDecision, decisions[0])) {
+            _entries[0].page = null;
+            _entries[0].lastDecision = decisions[0];
+            changed = true;
+          }
+        } else {
+          for (final entry in _entries.sublist(firstDenied).reversed) {
+            _complete(entry, null);
+          }
+          _entries.removeRange(firstDenied, _entries.length);
+          changed = true;
+          for (var i = 0; i < _entries.length; i++) {
+            final entry = _entries[i];
+            final next = decisions[i];
+            if (!_sameAclDecision(entry.lastDecision, next)) {
+              entry.page = null;
+              entry.lastDecision = next;
+            }
+          }
+        }
+      case TruncateWithDenialPage():
+        final firstDenied = decisions.indexWhere((d) => d is Denied);
+        if (firstDenied == -1) {
+          for (var i = 0; i < _entries.length; i++) {
+            final entry = _entries[i];
+            final next = decisions[i];
+            if (!_sameAclDecision(entry.lastDecision, next)) {
+              entry.page = null;
+              entry.lastDecision = next;
+              changed = true;
+            }
+          }
+        } else {
+          if (firstDenied + 1 < _entries.length) {
+            for (final entry in _entries.sublist(firstDenied + 1).reversed) {
+              _complete(entry, null);
+            }
+            _entries.removeRange(firstDenied + 1, _entries.length);
+            changed = true;
+          }
+          for (var i = 0; i <= firstDenied; i++) {
+            final entry = _entries[i];
+            final next = decisions[i];
+            if (!_sameAclDecision(entry.lastDecision, next)) {
+              entry.page = null;
+              entry.lastDecision = next;
+              changed = true;
+            }
+          }
+        }
+    }
+
+    if (changed) {
+      _pruneUnusedShellKeys();
+      notifyListeners();
+    }
+  }
+
+  AclDecision? _evaluateEntry(_StackEntry entry, MicroComposition composition) {
+    final (:result, :resolvedUri) = _matchLocation(
+      entry.location.uri,
+      composition,
+    );
+    if (result is! MatchedChain || result.frames.isEmpty) return null;
+    return composition.evaluate(result);
+  }
+
+  bool _sameAclDecision(AclDecision? a, AclDecision? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    return switch ((a, b)) {
+      (Granted(), Granted()) => true,
+      (
+        Denied(missing: final am, explicitlyDenied: final ad),
+        Denied(missing: final bm, explicitlyDenied: final bd),
+      ) =>
+        setEquals(am, bm) && setEquals(ad, bd),
+      _ => false,
+    };
   }
 
   /// Pops the top page with [result]; returns `false` at the root.
+  ///
+  /// When the top of the stack is inside a [ShellNavigator] with more than one
+  /// inner page, unwinds the inner shell navigator first before popping the
+  /// outer navigator.
   bool pop<T extends Object?>([T? result]) {
     if (_entries.length <= 1) return false;
+    final topShellKey = _topCollapsibleShellKey();
+    if (topShellKey != null) {
+      final innerNav = _shellNavigatorKeys[topShellKey]?.currentState;
+      if (innerNav != null) {
+        innerNav.pop<T>(result);
+      } else {
+        _remove(_entries.last, result);
+      }
+      return true;
+    }
     final navigator = navigatorKey.currentState;
     if (navigator != null) {
       navigator.pop<T>(result);
@@ -190,6 +349,28 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       _remove(_entries.last, result);
     }
     return true;
+  }
+
+  @override
+  Future<bool> popRoute() async {
+    final topShellKey = _topCollapsibleShellKey();
+    if (topShellKey != null) {
+      final innerNav = _shellNavigatorKeys[topShellKey]?.currentState;
+      if (innerNav != null && await innerNav.maybePop()) {
+        return true;
+      }
+    }
+    return super.popRoute();
+  }
+
+  NodeKey? _topCollapsibleShellKey() {
+    if (_entries.length < 2) return null;
+    final topShell = _entries.last.shellKey;
+    if (topShell == null) return null;
+    if (_entries[_entries.length - 2].shellKey == topShell) {
+      return topShell;
+    }
+    return null;
   }
 
   @override
@@ -203,6 +384,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         _complete(entry, null);
       }
       _entries.removeRange(index + 1, _entries.length);
+      _pruneUnusedShellKeys();
       notifyListeners();
     } else {
       _replaceStack(configuration);
@@ -239,27 +421,237 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     for (final location in incoming.skip(shared)) {
       _entries.add(_StackEntry(location, _nextEntryId++));
     }
+    _pruneUnusedShellKeys();
+    _scheduleStackLoads();
     notifyListeners();
+  }
+
+  void _scheduleStackLoads() {
+    final composition = registry.composition;
+    final activeLoader = registry.loader;
+    if (composition == null || activeLoader == null) return;
+
+    final toLoad = <String>{};
+    NodeKey? topAllowedLeaf;
+    for (var i = 0; i < _entries.length; i++) {
+      final entry = _entries[i];
+      final (:result, :resolvedUri) = _matchLocation(
+        entry.location.uri,
+        composition,
+      );
+      if (result is! MatchedChain || result.frames.isEmpty) continue;
+      if (composition.evaluate(result) is Denied) continue;
+      final leaf = result.frames.last;
+      if (i == _entries.length - 1) {
+        topAllowedLeaf = leaf;
+      }
+      final ownerId = composition.mfeIdOf(leaf);
+      if (ownerId == null || registry.isLoaded(ownerId)) continue;
+      final bundle = registry.bundleById(ownerId);
+      if (bundle == null) continue;
+      final settings = RouteSettings(name: entry.location.location);
+      if (!registry.canEagerlyLoad(bundle, settings)) continue;
+      toLoad.add(ownerId);
+    }
+
+    for (final mfeId in toLoad) {
+      activeLoader.load(mfeId, policy: MfeLoadPolicy.eager).catchError((_) {});
+    }
+
+    if (topAllowedLeaf != null) {
+      final nearby = nearbyMfeIds(
+        composition.descriptors,
+        composition.addressBindings,
+        topAllowedLeaf,
+        hops: 1,
+      );
+      final permittedNearby = <String>[];
+      for (final candidateId in nearby) {
+        if (toLoad.contains(candidateId) || registry.isLoaded(candidateId)) {
+          continue;
+        }
+        final bundle = registry.bundleById(candidateId);
+        if (bundle == null) continue;
+        if (!_isNearbyMfePermitted(candidateId, composition, bundle)) {
+          continue;
+        }
+        permittedNearby.add(candidateId);
+      }
+      if (permittedNearby.isNotEmpty) {
+        activeLoader
+            .prefetchNear(permittedNearby, k: permittedNearby.length)
+            .ignore();
+      }
+    }
+  }
+
+  bool _isNearbyMfePermitted(
+    String mfeId,
+    MicroComposition composition,
+    MfeBundleRegistration bundle,
+  ) {
+    MfeGraphDescriptor? targetDescriptor;
+    for (final descriptor in composition.descriptors) {
+      if (descriptor.mfeId == mfeId) {
+        targetDescriptor = descriptor;
+        break;
+      }
+    }
+    if (targetDescriptor == null) return false;
+
+    final roots = targetDescriptor.nodes
+        .where((node) => node.parent == null)
+        .toList();
+    if (roots.isEmpty) return false;
+
+    // Collect mount chains targeting this MFE to evaluate ACLs accurately.
+    final mountChains = <({List<NodeKey> visited, Set<String> caps})>[];
+    for (final descriptor in composition.descriptors) {
+      final byId = <String, MicroNodeSpec>{
+        for (final node in descriptor.nodes) node.id: node,
+      };
+      for (final node in descriptor.nodes) {
+        if (node is! MountNodeSpec) continue;
+        if (composition.addressBindings[node.addressId] != mfeId) continue;
+        final ancestorVisited = <NodeKey>[];
+        final ancestorCaps = <String>{};
+        MicroNodeSpec? cursor = node;
+        while (cursor != null) {
+          ancestorVisited.add(NodeKey('', cursor.id));
+          ancestorCaps.addAll(cursor.requiredCaps);
+          cursor = cursor.parent == null ? null : byId[cursor.parent!];
+        }
+        mountChains.add((
+          visited: ancestorVisited.reversed.toList(),
+          caps: ancestorCaps,
+        ));
+      }
+    }
+
+    var anyRootAllowed = false;
+    for (final root in roots) {
+      if (mountChains.isEmpty) {
+        final synthetic = MatchedChain(
+          frames: <NodeKey>[NodeKey('', root.id)],
+          visited: <NodeKey>[NodeKey('', root.id)],
+          requiredCaps: root.requiredCaps,
+        );
+        if (composition.evaluate(synthetic) is Granted) {
+          anyRootAllowed = true;
+          break;
+        }
+      } else {
+        for (final mount in mountChains) {
+          final synthetic = MatchedChain(
+            frames: <NodeKey>[NodeKey('', root.id)],
+            visited: <NodeKey>[...mount.visited, NodeKey('', root.id)],
+            requiredCaps: <String>{...mount.caps, ...root.requiredCaps},
+          );
+          if (composition.evaluate(synthetic) is Granted) {
+            anyRootAllowed = true;
+            break;
+          }
+        }
+        if (anyRootAllowed) break;
+      }
+    }
+    if (!anyRootAllowed) return false;
+
+    return registry.canEagerlyLoad(bundle, RouteSettings(name: '/$mfeId'));
   }
 
   @override
   Widget build(BuildContext context) {
+    for (final entry in _entries) {
+      entry.page ??= _buildPage(entry);
+    }
+
+    final outerPages = <Page<Object?>>[];
+    var i = 0;
+    while (i < _entries.length) {
+      final entry = _entries[i];
+      final shellKey = entry.shellKey;
+      if (shellKey == null) {
+        outerPages.add(entry.page!);
+        i++;
+        continue;
+      }
+      final group = <_StackEntry>[entry];
+      var j = i + 1;
+      while (j < _entries.length && _entries[j].shellKey == shellKey) {
+        group.add(_entries[j]);
+        j++;
+      }
+      final navKey = _shellNavigatorKeys.putIfAbsent(
+        shellKey,
+        GlobalKey<NavigatorState>.new,
+      );
+      final shellObserver = _shellObservers.putIfAbsent(
+        shellKey,
+        () => _EntryObserver(this),
+      );
+      outerPages.add(
+        _ShellOuterPage(
+          shellKey: shellKey,
+          entries: group,
+          key: ValueKey<String>(
+            'shell:${shellKey.mountPath}:${shellKey.nodeId}',
+          ),
+          name: 'shell:${shellKey.mountPath}:${shellKey.nodeId}',
+          restorationId: 'shell-outer:${shellKey.mountPath}:${shellKey.nodeId}',
+          child: ShellNavigator(
+            nodeKey: shellKey,
+            navigatorKey: navKey,
+            observers: [shellObserver],
+            pages: <Page<Object?>>[for (final inner in group) inner.page!],
+            onDidRemovePage: _handleDidRemovePage,
+          ),
+        ),
+      );
+      i = j;
+    }
+
     return Navigator(
       key: navigatorKey,
       restorationScopeId: restorationScopeId,
       observers: [_entryObserver, ...observers],
-      pages: [for (final entry in _entries) entry.page ??= _buildPage(entry)],
-      onDidRemovePage: (page) {
-        final entry = _entries
-            .where((e) => identical(e.page, page))
-            .firstOrNull;
-        if (entry != null) {
-          _entries.remove(entry);
-          if (!entry.hasRoute) _complete(entry, null);
-          notifyListeners();
-        }
-      },
+      pages: outerPages,
+      onDidRemovePage: _handleDidRemovePage,
     );
+  }
+
+  void _handleDidRemovePage(Page<Object?> page) {
+    if (page is _ShellOuterPage) {
+      var removed = false;
+      for (final entry in page.entries.reversed) {
+        if (_entries.remove(entry)) {
+          removed = true;
+          if (!entry.hasRoute) _complete(entry, null);
+        }
+      }
+      if (removed) {
+        _pruneUnusedShellKeys();
+        notifyListeners();
+      }
+      return;
+    }
+    final entry = _entries.where((e) => identical(e.page, page)).firstOrNull;
+    if (entry != null) {
+      _entries.remove(entry);
+      if (!entry.hasRoute) _complete(entry, null);
+      _pruneUnusedShellKeys();
+      notifyListeners();
+    }
+  }
+
+  void _pruneUnusedShellKeys() {
+    if (_shellNavigatorKeys.isEmpty && _shellObservers.isEmpty) return;
+    final activeKeys = <NodeKey>{
+      for (final entry in _entries)
+        if (entry.shellKey != null) entry.shellKey!,
+    };
+    _shellNavigatorKeys.removeWhere((key, _) => !activeKeys.contains(key));
+    _shellObservers.removeWhere((key, _) => !activeKeys.contains(key));
   }
 
   Page<Object?> _buildPage(_StackEntry entry) {
@@ -268,6 +660,8 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     final settings = RouteSettings(name: location);
     final key = ValueKey<String>('micro-page-${entry.id}');
     final restorationId = 'micro-page-$location';
+    entry.shellKey = null;
+    entry.lastDecision = null;
     return _fallbackPage(
       entry,
       settings,
@@ -277,61 +671,100 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     );
   }
 
+  ({MatchResult result, Uri resolvedUri}) _matchLocation(
+    Uri location,
+    MicroComposition composition,
+  ) {
+    var uri = location;
+    MatchResult matched = const NoMatch();
+    final roots = composition.descriptors.isEmpty
+        ? null
+        : <MfeGraphDescriptor>[composition.descriptors.first];
+    for (var hop = 0; hop < 8; hop++) {
+      matched = match(
+        composition.descriptors,
+        uri,
+        addressBindings: composition.addressBindings,
+        rootDescriptors: roots,
+      );
+      if (matched is! RedirectTo) break;
+      uri = matched.location;
+    }
+    return (result: matched, resolvedUri: uri);
+  }
+
   /// Composition path. Host pages prefer [hostPageBuilder], then the
-  /// generated host builder. An MFE page that fails [MicroComposition.evaluate]
-  /// is a rejection page and is not loaded. Otherwise the existing
-  /// [MicroFederationRegistry.buildPage] keeps the synchronous guard fast path.
+  /// generated host builder. Both host and MFE pages run
+  /// [MicroComposition.evaluate] before rendering/loading.
   Page<Object?> _buildComposedPage(_StackEntry entry) {
     final composition = registry.composition!;
     final location = entry.location.location;
     final settings = RouteSettings(name: location);
-    final key = ValueKey<String>('micro-page-${entry.id}');
     final restorationId = 'micro-page-$location';
-    final matched = match(
-      composition.descriptors,
+    final (:result, :resolvedUri) = _matchLocation(
       entry.location.uri,
-      addressBindings: composition.addressBindings,
+      composition,
     );
-    switch (matched) {
+    switch (result) {
       case MatchedChain():
-        if (matched.frames.isEmpty) {
+        if (result.frames.isEmpty) {
+          entry.shellKey = null;
+          entry.lastDecision = null;
           return _fallbackPage(
             entry,
             settings,
-            key,
+            ValueKey<String>('micro-page-${entry.id}'),
             restorationId,
             claimed: false,
           );
         }
-        final leaf = matched.frames.last;
+        final leaf = result.frames.last;
+        final frame = result.resolvedFrames.isNotEmpty
+            ? result.resolvedFrames.last
+            : null;
         final ownerId = composition.mfeIdOf(leaf);
-        final shellKey = _shellKey(matched, composition);
-        if (ownerId == null) {
-          return MaterialPage<Object?>(
+        final decision = composition.evaluate(result);
+        entry.lastDecision = decision;
+        entry.shellKey = _shellKey(result, composition);
+        final isDenied = decision is Denied;
+        final key = ValueKey<String>(
+          '${isDenied ? 'denied' : 'live'}:micro-page-${entry.id}',
+        );
+        if (decision is Denied) {
+          return MicroPage<Object?>(
             key: key,
             name: location,
             restorationId: restorationId,
-            child: _maybeShell(
-              shellKey,
-              Builder(
-                builder: (context) {
-                  final host = hostPageBuilder?.call(context, entry.location);
-                  if (host != null) return host;
-                  final builder = composition.hostBuilders[leaf.nodeId];
-                  if (builder != null) return builder(context, matched.params);
-                  return registry.buildNotFound(context, settings);
-                },
-              ),
+            child: CapabilityDeniedPage(
+              missing: decision.missing,
+              explicitlyDenied: decision.explicitlyDenied,
             ),
           );
         }
-        final decision = composition.evaluate(matched);
-        if (decision is Denied) {
-          return MaterialPage<Object?>(
+        final pathParams = frame?.pathParams ?? result.params;
+        final mergedParams = <String, Object?>{
+          ...resolvedUri.queryParameters,
+          ...pathParams,
+        };
+        final spec = frame?.spec;
+        final transition = spec is PageNodeSpec
+            ? spec.transition
+            : MicroTransition.native;
+        if (ownerId == null) {
+          return MicroPage<Object?>(
             key: key,
             name: location,
             restorationId: restorationId,
-            child: CapabilityDeniedPage(missing: decision.missing),
+            transition: transition,
+            child: Builder(
+              builder: (context) {
+                final host = hostPageBuilder?.call(context, entry.location);
+                if (host != null) return host;
+                final builder = composition.hostBuilders[leaf.nodeId];
+                if (builder != null) return builder(context, mergedParams);
+                return registry.buildNotFound(context, settings);
+              },
+            ),
           );
         }
         return registry.buildPage(
@@ -339,29 +772,38 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
               key: key,
               restorationId: restorationId,
               owner: registry.bundleById(ownerId),
+              nodeId: leaf.nodeId,
+              params: mergedParams,
+              transition: transition,
             ) ??
             _fallbackPage(entry, settings, key, restorationId, claimed: true);
       case RedirectTo():
+        entry.shellKey = null;
+        entry.lastDecision = null;
         return _fallbackPage(
           entry,
           settings,
-          key,
+          ValueKey<String>('micro-page-${entry.id}'),
           restorationId,
           claimed: true,
         );
       case NoMatch():
+        entry.shellKey = null;
+        entry.lastDecision = null;
         return _fallbackPage(
           entry,
           settings,
-          key,
+          ValueKey<String>('micro-page-${entry.id}'),
           restorationId,
           claimed: false,
         );
       case MatchBudgetExceeded():
+        entry.shellKey = null;
+        entry.lastDecision = null;
         return _fallbackPage(
           entry,
           settings,
-          key,
+          ValueKey<String>('micro-page-${entry.id}'),
           restorationId,
           claimed: false,
         );
@@ -404,22 +846,10 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     return null;
   }
 
-  Widget _maybeShell(NodeKey? shellKey, Widget child) {
-    if (shellKey == null) return child;
-    return ShellNavigator(
-      nodeKey: shellKey,
-      pages: [
-        MaterialPage<Object?>(
-          key: ValueKey<String>('shell-page-${shellKey.nodeId}'),
-          child: child,
-        ),
-      ],
-    );
-  }
-
   void _remove(_StackEntry entry, Object? result) {
     if (!_entries.remove(entry)) return;
     _complete(entry, result);
+    _pruneUnusedShellKeys();
     notifyListeners();
   }
 
@@ -429,12 +859,19 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
 
   @override
   void dispose() {
+    _grantController?.removeListener(_onGrantsChanged);
     for (final entry in _entries) {
       _complete(entry, null);
     }
     for (final entry in _entryObserver.takePending()) {
       _complete(entry, null);
     }
+    for (final observer in _shellObservers.values) {
+      for (final entry in observer.takePending()) {
+        _complete(entry, null);
+      }
+    }
+    _shellObservers.clear();
     super.dispose();
   }
 }
@@ -444,9 +881,25 @@ class _StackEntry {
   final int id;
   final Completer<Object?> result = Completer<Object?>();
   Page<Object?>? page;
+  NodeKey? shellKey;
+  AclDecision? lastDecision;
   bool hasRoute = false;
 
   _StackEntry(this.location, this.id);
+}
+
+class _ShellOuterPage extends MaterialPage<Object?> {
+  final NodeKey shellKey;
+  final List<_StackEntry> entries;
+
+  const _ShellOuterPage({
+    required this.shellKey,
+    required this.entries,
+    required super.child,
+    super.key,
+    super.name,
+    super.restorationId,
+  });
 }
 
 /// Forwards each page route's pop result to its stack entry, since
@@ -455,17 +908,41 @@ class _EntryObserver extends NavigatorObserver {
   final MicroRouterDelegate delegate;
   final Map<Route<dynamic>, _StackEntry> _routes =
       <Route<dynamic>, _StackEntry>{};
+  final Map<Route<dynamic>, _ShellOuterPage> _shellRoutes =
+      <Route<dynamic>, _ShellOuterPage>{};
 
   _EntryObserver(this.delegate);
 
   Iterable<_StackEntry> takePending() {
-    final pending = _routes.values.toList();
+    final pending = <_StackEntry>[
+      ..._routes.values,
+      for (final shellPage in _shellRoutes.values) ...shellPage.entries,
+    ];
     _routes.clear();
+    _shellRoutes.clear();
     return pending;
   }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings is _ShellOuterPage) {
+      final shellPage = route.settings as _ShellOuterPage;
+      _shellRoutes[route] = shellPage;
+      route.popped.then((value) {
+        final latest = _shellRoutes.remove(route) ?? shellPage;
+        final currentSettings = route.settings;
+        final entries = currentSettings is _ShellOuterPage
+            ? currentSettings.entries
+            : latest.entries;
+        if (entries.isNotEmpty) {
+          delegate._complete(entries.last, value);
+          for (var i = entries.length - 2; i >= 0; i--) {
+            delegate._complete(entries[i], null);
+          }
+        }
+      });
+      return;
+    }
     final entry = delegate._entries
         .where((e) => identical(e.page, route.settings))
         .firstOrNull;
@@ -480,6 +957,13 @@ class _EntryObserver extends NavigatorObserver {
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final shellPage = _shellRoutes.remove(route);
+    if (shellPage != null) {
+      for (final entry in shellPage.entries) {
+        delegate._complete(entry, null);
+      }
+      return;
+    }
     final entry = _routes.remove(route);
     if (entry != null) delegate._complete(entry, null);
   }
@@ -487,6 +971,13 @@ class _EntryObserver extends NavigatorObserver {
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute == null) return;
+    final shellPage = _shellRoutes.remove(oldRoute);
+    if (shellPage != null) {
+      for (final entry in shellPage.entries) {
+        delegate._complete(entry, null);
+      }
+      return;
+    }
     final entry = _routes.remove(oldRoute);
     if (entry != null) delegate._complete(entry, null);
   }
@@ -508,6 +999,8 @@ class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
     MicroStackBuilder? stackBuilder,
     String? restorationScopeId,
     List<NavigatorObserver> observers = const [],
+    CapabilityGrantController? grantController,
+    CapabilityRevocationStrategy? revocationStrategy,
   }) {
     final platformRoute =
         WidgetsBinding.instance.platformDispatcher.defaultRouteName;
@@ -524,6 +1017,8 @@ class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
         stackBuilder: stackBuilder,
         restorationScopeId: restorationScopeId,
         observers: observers,
+        grantController: grantController,
+        revocationStrategy: revocationStrategy,
       ),
       route,
     );
@@ -595,15 +1090,20 @@ final class MicroNavigation {
 /// Rejection page for a static capability denial.
 ///
 /// Shown instead of loading the MFE, so `isLoaded` stays false and no chunk
-/// is fetched. [missing] is sorted for a stable label.
+/// is fetched. [missing] and [explicitlyDenied] are sorted for a stable label.
 class CapabilityDeniedPage extends StatelessWidget {
   final Set<String> missing;
+  final Set<String> explicitlyDenied;
 
-  const CapabilityDeniedPage({super.key, required this.missing});
+  const CapabilityDeniedPage({
+    super.key,
+    required this.missing,
+    this.explicitlyDenied = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
-    final names = missing.toList()..sort();
+    final names = <String>{...missing, ...explicitlyDenied}.toList()..sort();
     return Scaffold(
       body: Center(child: Text('Access denied: ${names.join(', ')}')),
     );

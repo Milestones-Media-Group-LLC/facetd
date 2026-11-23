@@ -118,21 +118,44 @@ void main() {
       expect(source, contains('@override\n  Page<Object?>? buildPage('));
     });
 
-    test('emits a builders map keyed by node id', () {
+    test('emits instance builders map keyed by node id with MicroBoundary and safe coercion', () {
       final source = emitAll();
-      expect(source, contains('static final Map<String, MicroRouteBuilder> builders = {'));
-      expect(source, contains("    'catalogPage': (context, params) => CatalogModule.catalogPage(context),"));
-      expect(
-        source,
-        contains("    'productPage': (context, params) => CatalogModule.productPage(context, params['productId'] as String),"),
-      );
       expect(
         source,
         contains(
-          "    'checkoutPage': (context, params) => CatalogModule.checkoutPage(context, params['cartId'] as String, fault: (params['fault'] as bool?) ?? false),",
+          "static const Set<String> nodeIds = {'catalogPage', 'productPage', 'checkoutPage', 'splash'};",
         ),
       );
-      expect(source, contains("    'splash': (context, params) => CatalogModule().splash(),"));
+      expect(
+        source,
+        contains('@override\n  late final Map<String, MicroRouteBuilder> builders = {'),
+      );
+      expect(source, isNot(contains('static final Map<String, MicroRouteBuilder> builders')));
+
+      final buildersSection = source.substring(
+        source.indexOf('late final Map<String, MicroRouteBuilder> builders = {'),
+        source.indexOf('void registerOnBus('),
+      );
+      expect('MicroBoundary('.allMatches(buildersSection).length, 4);
+      expect('scope: scope.createChildScope(),'.allMatches(buildersSection).length, 4);
+      expect('mfeId: mfeId,'.allMatches(buildersSection).length, 4);
+      expect(buildersSection, contains("routeName: '/catalog',"));
+      expect(buildersSection, contains("routeName: '/catalog/product/:productId',"));
+      expect(buildersSection, contains("routeName: '/checkout/:cartId',"));
+      expect(buildersSection, contains("routeName: '/splash',"));
+      expect(buildersSection, contains('CatalogModule.catalogPage(context)'));
+      expect(buildersSection, contains("final raw0 = params['productId'];"));
+      expect(buildersSection, contains("final productId = raw0?.toString() ?? '';"));
+      expect(buildersSection, contains('CatalogModule.productPage(context, productId)'));
+      expect(buildersSection, contains("final raw1 = params['fault'];"));
+      expect(
+        buildersSection,
+        contains(
+          "final fault = (raw1 is bool ? raw1 : switch (raw1?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }) ?? false;",
+        ),
+      );
+      expect(buildersSection, contains('CatalogModule.checkoutPage(context, cartId, fault: fault)'));
+      expect(buildersSection, contains('CatalogModule().splash()'));
       expect(source, contains('throw StateError(\'builders map is missing node "\$id".\');'));
 
       final renamed = emitter.emit(
@@ -149,8 +172,58 @@ void main() {
         ],
         hasOnRegisterHook: false,
       );
+      expect(renamed, contains("static const Set<String> nodeIds = {'catalog.home'};"));
       expect(renamed, contains("        'catalog.home',"));
-      expect(renamed, contains("    'catalog.home': (context, params) => CatalogModule.catalogPage(context),"));
+      expect(renamed, contains("    'catalog.home': (context, params) {"));
+    });
+
+    test('coerces int, double, bool, and String params safely in builders', () {
+      const typedRoute = MfeRouteSpec(
+        methodName: 'typedPage',
+        isStatic: true,
+        path: '/typed/:count',
+        parameters: [
+          MfeParamSpec.context(),
+          MfeParamSpec(name: 'count', extractedName: 'count', typeName: 'int', isPathParam: true),
+          MfeParamSpec(name: 'limit', extractedName: 'limit', typeName: 'int', isQueryParam: true, isNamed: true, defaultValueCode: '20'),
+          MfeParamSpec(name: 'page', extractedName: 'page', typeName: 'int?', isQueryParam: true, isNamed: true, isNullable: true),
+          MfeParamSpec(name: 'ratio', extractedName: 'ratio', typeName: 'double', isQueryParam: true, isNamed: true, defaultValueCode: '1.5'),
+          MfeParamSpec(name: 'optRatio', extractedName: 'optRatio', typeName: 'double?', isQueryParam: true, isNamed: true, isNullable: true),
+          MfeParamSpec(name: 'enabled', extractedName: 'enabled', typeName: 'bool', isQueryParam: true, isNamed: true, defaultValueCode: 'true'),
+          MfeParamSpec(name: 'optFlag', extractedName: 'optFlag', typeName: 'bool?', isQueryParam: true, isNamed: true, isNullable: true),
+          MfeParamSpec(name: 'tag', extractedName: 'tag', typeName: 'String?', isQueryParam: true, isNamed: true, isNullable: true),
+          MfeParamSpec(name: 'sort', extractedName: 'sort', typeName: 'String', isQueryParam: true, isNamed: true, defaultValueCode: "'asc'"),
+        ],
+      );
+      final source = emitter.emit(
+        className: 'TypedModule',
+        mfeId: 'typed',
+        routes: const [typedRoute],
+        hasOnRegisterHook: false,
+      );
+      final buildersSection = source.substring(
+        source.indexOf('late final Map<String, MicroRouteBuilder> builders = {'),
+        source.indexOf('void registerOnBus('),
+      );
+      expect(buildersSection, contains("final count = (raw0 is int ? raw0 : int.tryParse('\$raw0')) ?? 0;"));
+      expect(buildersSection, contains("final limit = (raw1 is int ? raw1 : int.tryParse('\$raw1')) ?? 20;"));
+      expect(buildersSection, contains("final page = raw2 is int ? raw2 : int.tryParse('\$raw2');"));
+      expect(buildersSection, contains("final ratio = (raw3 is double ? raw3 : double.tryParse('\$raw3')) ?? 1.5;"));
+      expect(buildersSection, contains("final optRatio = raw4 is double ? raw4 : double.tryParse('\$raw4');"));
+      expect(
+        buildersSection,
+        contains(
+          "final enabled = (raw5 is bool ? raw5 : switch (raw5?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }) ?? true;",
+        ),
+      );
+      expect(
+        buildersSection,
+        contains(
+          "final optFlag = raw6 is bool ? raw6 : switch (raw6?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null };",
+        ),
+      );
+      expect(buildersSection, contains('final tag = raw7?.toString();'));
+      expect(buildersSection, contains("final sort = raw8?.toString() ?? 'asc';"));
     });
 
     test('omits the hook call when the module has no onRegister', () {
@@ -193,12 +266,12 @@ void main() {
       final source = emitAll();
       final boundaries = 'MicroBoundary('.allMatches(source).length;
       final childScopes = 'scope: scope.createChildScope(),'.allMatches(source).length;
-      // 4 routes in buildPage
-      expect(boundaries, 4);
-      expect(childScopes, 4);
+      // 4 routes in builders + 4 routes in buildPage
+      expect(boundaries, 8);
+      expect(childScopes, 8);
       expect(source, isNot(contains('scope: scope,')));
       // Fault reports identify their MFE and route pattern.
-      expect('mfeId: mfeId,'.allMatches(source).length, 4);
+      expect('mfeId: mfeId,'.allMatches(source).length, 8);
       expect(source, contains("routeName: '/catalog/product/:productId',"));
     });
 

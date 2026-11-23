@@ -788,7 +788,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     child: MfeBundlesPanel(
                       loader: widget.registry.loader!,
                       mfeIds: [for (final b in widget.registry.bundles) b.id],
-                      onRetry: (id) => widget.registry.loader!.load(id).ignore(),
+                      onRetry: (id) => widget.registry.loader!.retryNow(id).ignore(),
                     ),
                   ),
                 ),
