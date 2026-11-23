@@ -14,10 +14,11 @@ For large features, breaking `INV-06` contract evolutions, or unsliced epics (`T
 
 | Design / Plan | Scope | Author / Context | Status |
 | :--- | :--- | :--- | :--- |
-| [M18 Navigation Graph Extensions](../../.context/docs/designs/m18-navigation-graph-extensions.md) ([brief](../../.context/docs/designs/m18-navigation-graph-extensions.brief.md)) | Nested shells, `locate(via:)`, `prefetchNear`, deny-override ACLs, `RegexParam`, Mermaid | M18 extensions (`#47`) | M18.1–M18.6 Landed |
+| [M18 Navigation Graph Extensions](../../.context/docs/designs/m18-navigation-graph-extensions.md) ([brief](../../.context/docs/designs/m18-navigation-graph-extensions.brief.md)) | Nested shells, `locate(via:)`, `prefetchNear`, deny-override ACLs, `RegexParam`, Mermaid | M18 extensions (`#47`) | Completed (`0.1.0`) |
+| M19 Post-0.1.0 Hardening (`#88`, PR `#93`) | `MfeManifest` removal, `MfeChunkInstaller`, CI web byte budgets, `maxStates` guard | M19 (`#88`, `#89`–`#92`) | Completed (`087a21ea`) |
 | [M8–M12 Federation & Runtime Hardening](../../.context/docs/plans/m8-m12-mfe-development-phases.plan.md) | `mfe_core`, `design_tokens`, `mfe_codegen`, `mfe_lints`, `catalog_mfe`, `receipt_mfe`, `host_shell` | M8–M12 phases | Completed |
-| [M13–M16 CI, Versioning, Router & Observability](../../.context/docs/plans/m13-m16-mfe-development-phases.plan.md) | CI drift gates, `INV-06` locks, Router API, restoration, telemetry, fault reporter, goldens & a11y | M13–M16 phases (Epics #5–#8) | M14–M16 Completed; M13 (#12, #32) Open |
-| [M17–M18 Typed Navigation Graph](../../.context/docs/plans/m17-m18-navigation-graph.plan.md) | `MicroNodeSpec`, `match`/`locate`/`validate`, `@MicroHost`, `MfeLoader`, M18 extensions | M17–M18 phases (Epics #46, #47) | M17 Completed; M18.1–M18.6 Landed |
+| [M13–M16 CI, Versioning, Router & Observability](../../.context/docs/plans/m13-m16-mfe-development-phases.plan.md) | CI drift gates, `INV-06` locks, Router API, restoration, telemetry, fault reporter, goldens & a11y | M13–M16 phases (Epics #5–#8) | Completed |
+| [M17–M18 Typed Navigation Graph](../../.context/docs/plans/m17-m18-navigation-graph.plan.md) | `MicroNodeSpec`, `match`/`locate`/`validate`, `@MicroHost`, `MfeLoader`, M18 extensions | M17–M18 phases (Epics #46, #47) | Completed |
 | [M17 Navigation Graph Review (R1)](../../.context/docs/reviews/m17-micronode-navigation-graph.review.md) | Architecture review & amendments for M17 | M17 design review | Archived |
 | [M17 Navigation Graph Review (R2)](../../.context/docs/reviews/m17-micronode-navigation-graph.review2.md) | Second-pass review & package split adjustments | M17 design review | Archived |
 | [M17 Navigation Graph Review (R3)](../../.context/docs/reviews/m17-micronode-navigation-graph.review3.md) | Third-pass review (`GroupNodeSpec` & graph invariants) | M17 design review | Archived |
