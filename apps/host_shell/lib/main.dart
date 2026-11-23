@@ -772,6 +772,67 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
 
             SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
 
+            // MFE Bundles Status Panel
+            if (widget.registry.loader != null) ...[
+              _buildSectionCard(
+                context,
+                title: 'MFE Bundles Status',
+                subtitle:
+                    'Deferred bundle load states, lifecycle reports and manual retry recovery',
+                child: Semantics(
+                  label: 'MFE Bundles Status Panel',
+                  child: DefaultTextStyle.merge(
+                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
+                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                    ),
+                    child: MfeBundlesPanel(
+                      loader: widget.registry.loader!,
+                      mfeIds: [for (final b in widget.registry.bundles) b.id],
+                      onRetry: (id) => widget.registry.loader!.load(id).ignore(),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+            ],
+
+            // Navigation Graph (Mermaid)
+            if (widget.registry.composition != null) ...[
+              _buildSectionCard(
+                context,
+                title: 'Navigation Graph (Mermaid)',
+                subtitle:
+                    'Topological visualization of federated routes and mounts',
+                child: Semantics(
+                  label: 'Navigation Graph Mermaid Topology',
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
+                    decoration: BoxDecoration(
+                      color: tokens.resolveSurface(tokens.surfaceBackground),
+                      borderRadius: BorderRadius.circular(
+                        tokens.resolveRadius(tokens.radiusSmall),
+                      ),
+                      border: Border.all(
+                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                      ),
+                    ),
+                    child: Text(
+                      toMermaid(
+                        widget.registry.composition!.descriptors,
+                      ).replaceAll('→', '->').replaceAll('⤳', '~>'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+            ],
+
             // Live Telemetry Log
             _buildSectionCard(
               context,

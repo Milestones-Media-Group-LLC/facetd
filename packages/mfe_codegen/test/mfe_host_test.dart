@@ -73,6 +73,8 @@ void main() {
       expect(source, contains(r'catalog_mfe.$CatalogModuleFederation(scope)'));
       expect(source, contains("NodeKey('', 'mount_0_catalog_page')"));
       expect(source, contains("{'vip'}"));
+      expect(source, contains('MfeChunkInstaller? chunkInstaller,'));
+      expect(source, contains('chunkInstaller: chunkInstaller,'));
     });
 
     test('a dangling address fails the build and lists every error', () {

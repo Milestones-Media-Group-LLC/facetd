@@ -21,6 +21,7 @@ class $ShowcaseAppMicroApp {
     List<MicroRouteGuard> catalogGuards = const [],
     List<MicroRouteGuard> checkoutGuards = const [],
     Map<String, String> providedContracts = const {},
+    MfeChunkInstaller? chunkInstaller,
   }) : app = MicroApp(
          bus: bus,
          host: _hostDescriptor,
@@ -49,6 +50,7 @@ class $ShowcaseAppMicroApp {
                checkout_mfe.$CheckoutModuleFederation.contractRequirements,
          },
          providedContracts: providedContracts,
+         chunkInstaller: chunkInstaller,
        );
 
   final MicroApp app;

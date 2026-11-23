@@ -29,12 +29,21 @@ class Mount {
   /// read from the host composition, never from the mounted MFE's scope.
   final Set<String> grants;
 
+  /// Capabilities masked (stripped from the effective grant set) when crossing
+  /// this mount edge.
+  final Set<String> maskCaps;
+
+  /// Capabilities explicitly denied when crossing this mount edge.
+  final Set<String> deniedCaps;
+
   const Mount(
     this.descriptor, {
     required this.under,
     required this.addressId,
     this.canonical = false,
     this.grants = const {},
+    this.maskCaps = const {},
+    this.deniedCaps = const {},
   });
 }
 

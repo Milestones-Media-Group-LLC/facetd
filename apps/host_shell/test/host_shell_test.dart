@@ -55,4 +55,24 @@ void main() {
     await registry.dispose();
     bus.dispose();
   });
+
+  testWidgets('Showcase dashboard renders MFE bundles panel and Mermaid graph', (tester) async {
+    final bus = MicroContractBus();
+    final registry = buildHostRegistry(bus);
+
+    await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(MfeBundlesPanel), findsOneWidget);
+    expect(find.text('MFE Bundles Status'), findsOneWidget);
+    expect(find.text('catalog: MfeIdle'), findsOneWidget);
+    expect(find.text('checkout: MfeIdle'), findsOneWidget);
+
+    expect(find.text('Navigation Graph (Mermaid)'), findsOneWidget);
+    expect(find.textContaining('flowchart TD'), findsOneWidget);
+    expect(find.textContaining('mount_0_catalog_page'), findsOneWidget);
+
+    await registry.dispose();
+    bus.dispose();
+  });
 }

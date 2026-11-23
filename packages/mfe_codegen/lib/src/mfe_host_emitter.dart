@@ -212,6 +212,7 @@ String _emit(
   }
   buffer
     ..writeln('    Map<String, String> providedContracts = const {},')
+    ..writeln('    MfeChunkInstaller? chunkInstaller,')
     ..writeln('  }) : app = MicroApp(')
     ..writeln('         bus: bus,')
     ..writeln('         host: _hostDescriptor,')
@@ -297,6 +298,7 @@ String _emit(
   buffer
     ..writeln('         },')
     ..writeln('         providedContracts: providedContracts,')
+    ..writeln('         chunkInstaller: chunkInstaller,')
     ..writeln('       );')
     ..writeln()
     ..writeln('  final MicroApp app;')
