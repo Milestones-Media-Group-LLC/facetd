@@ -18,9 +18,11 @@ enum MicroTransition {
 /// Annotation indicating a class is a MicroFrontend module definition.
 ///
 /// The annotated class may optionally declare a static hook
-/// `static void onRegister(MicroContractBus bus)`; the generated
-/// `$<ClassName>Federation.registerOnBus` will invoke it so the MFE can
-/// register its own intent handlers and event listeners on initialization.
+/// `static void onRegister(MicroContractBus bus)` or
+/// `static void onRegister(MicroContractBus bus, MicroScope scope)`; the
+/// generated `$<ClassName>Federation.registerOnBus` invokes it so the MFE can
+/// register its own intent handlers and event listeners (optionally reading
+/// scoped dependencies from its `MicroScope`) on initialization.
 @Target({TargetKind.classType})
 class MicroFrontend {
   /// The unique string identifier for this MFE.

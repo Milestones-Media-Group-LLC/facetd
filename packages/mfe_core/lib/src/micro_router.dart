@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
 import 'capability_grant_controller.dart';
+import 'dag_scope_pool.dart';
 import 'micro_federation_registry.dart';
 import 'micro_page.dart';
+import 'micro_scope.dart';
 import 'shell_navigator.dart';
 
 /// A URL-addressable location in the federated app: path plus query string,
@@ -154,8 +156,18 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       <NodeKey, GlobalKey<NavigatorState>>{};
   final Map<NodeKey, _EntryObserver> _shellObservers =
       <NodeKey, _EntryObserver>{};
+  late final DagScopePool _dagScopePool = DagScopePool(
+    rootScope: registry.rootScope,
+  );
   late final _EntryObserver _entryObserver = _EntryObserver(this);
   int _nextEntryId = 0;
+
+  /// Returns the currently leased DAG [MicroScope] for [key], or `null` when
+  /// no active route or shell holds a lease for [key].
+  MicroScope? scopeForNode(NodeKey key) => _dagScopePool.scopeFor(key);
+
+  /// Number of active shell and mount scopes managed by this router delegate.
+  int get activeDagScopeCount => _dagScopePool.activeScopeCount;
 
   /// The current page stack, bottom first.
   List<MicroRouteConfiguration> get stack =>
@@ -590,6 +602,26 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         shellKey,
         () => _EntryObserver(this),
       );
+      Widget shellChild = ShellNavigator(
+        nodeKey: shellKey,
+        navigatorKey: navKey,
+        observers: [shellObserver],
+        pages: <Page<Object?>>[for (final inner in group) inner.page!],
+        onDidRemovePage: _handleDidRemovePage,
+      );
+      final composition = registry.composition;
+      if (composition != null && group.any((e) => e.lastDecision is! Denied)) {
+        shellChild = DagScopeLease(
+          pool: _dagScopePool,
+          nodes: <DagScopeNode>[
+            DagScopeNode(
+              key: shellKey,
+              configurator: composition.shellScopes[shellKey],
+            ),
+          ],
+          child: shellChild,
+        );
+      }
       outerPages.add(
         _ShellOuterPage(
           shellKey: shellKey,
@@ -599,24 +631,21 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           ),
           name: 'shell:${shellKey.mountPath}:${shellKey.nodeId}',
           restorationId: 'shell-outer:${shellKey.mountPath}:${shellKey.nodeId}',
-          child: ShellNavigator(
-            nodeKey: shellKey,
-            navigatorKey: navKey,
-            observers: [shellObserver],
-            pages: <Page<Object?>>[for (final inner in group) inner.page!],
-            onDidRemovePage: _handleDidRemovePage,
-          ),
+          child: shellChild,
         ),
       );
       i = j;
     }
 
-    return Navigator(
-      key: navigatorKey,
-      restorationScopeId: restorationScopeId,
-      observers: [_entryObserver, ...observers],
-      pages: outerPages,
-      onDidRemovePage: _handleDidRemovePage,
+    return MicroScopeProvider(
+      scope: registry.rootScope,
+      child: Navigator(
+        key: navigatorKey,
+        restorationScopeId: restorationScopeId,
+        observers: [_entryObserver, ...observers],
+        pages: outerPages,
+        onDidRemovePage: _handleDidRemovePage,
+      ),
     );
   }
 
@@ -750,20 +779,26 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         final transition = spec is PageNodeSpec
             ? spec.transition
             : MicroTransition.native;
+        final dagNodes = _dagScopeNodesFor(result, composition);
+        Widget wrapWithDag(Widget child) => dagNodes.isEmpty
+            ? child
+            : DagScopeLease(pool: _dagScopePool, nodes: dagNodes, child: child);
         if (ownerId == null) {
           return MicroPage<Object?>(
             key: key,
             name: location,
             restorationId: restorationId,
             transition: transition,
-            child: Builder(
-              builder: (context) {
-                final host = hostPageBuilder?.call(context, entry.location);
-                if (host != null) return host;
-                final builder = composition.hostBuilders[leaf.nodeId];
-                if (builder != null) return builder(context, mergedParams);
-                return registry.buildNotFound(context, settings);
-              },
+            child: wrapWithDag(
+              Builder(
+                builder: (context) {
+                  final host = hostPageBuilder?.call(context, entry.location);
+                  if (host != null) return host;
+                  final builder = composition.hostBuilders[leaf.nodeId];
+                  if (builder != null) return builder(context, mergedParams);
+                  return registry.buildNotFound(context, settings);
+                },
+              ),
             ),
           );
         }
@@ -775,6 +810,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
               nodeId: leaf.nodeId,
               params: mergedParams,
               transition: transition,
+              wrapChild: dagNodes.isEmpty ? null : wrapWithDag,
             ) ??
             _fallbackPage(entry, settings, key, restorationId, claimed: true);
       case RedirectTo():
@@ -834,6 +870,58 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     );
   }
 
+  /// Outermost -> innermost shell & configured mount nodes along [chain.visited].
+  List<DagScopeNode> _dagScopeNodesFor(
+    MatchedChain chain,
+    MicroComposition composition,
+  ) {
+    final nodes = <DagScopeNode>[];
+    final seen = <NodeKey>{};
+    for (final key in chain.visited) {
+      if (!seen.add(key)) continue;
+      final spec = _findNodeSpec(key, composition);
+      if (spec is ShellNodeSpec) {
+        nodes.add(
+          DagScopeNode(
+            key: key,
+            configurator: composition.shellScopes[key],
+          ),
+        );
+      } else if (spec is MountNodeSpec &&
+          composition.mountScopes.containsKey(key)) {
+        nodes.add(
+          DagScopeNode(
+            key: key,
+            configurator: composition.mountScopes[key],
+          ),
+        );
+      }
+    }
+    return nodes;
+  }
+
+  MicroNodeSpec? _findNodeSpec(NodeKey key, MicroComposition composition) {
+    final descriptors = composition.descriptors;
+    if (descriptors.isEmpty) return null;
+    if (key.mountPath.isEmpty) {
+      for (final node in descriptors.first.nodes) {
+        if (node.id == key.nodeId) return node;
+      }
+    } else {
+      for (final descriptor in descriptors.skip(1)) {
+        for (final node in descriptor.nodes) {
+          if (node.id == key.nodeId) return node;
+        }
+      }
+    }
+    for (final descriptor in descriptors) {
+      for (final node in descriptor.nodes) {
+        if (node.id == key.nodeId) return node;
+      }
+    }
+    return null;
+  }
+
   /// First shell in the visited path, if any.
   NodeKey? _shellKey(MatchedChain chain, MicroComposition composition) {
     for (final key in chain.visited) {
@@ -872,6 +960,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       }
     }
     _shellObservers.clear();
+    unawaited(_dagScopePool.dispose());
     super.dispose();
   }
 }

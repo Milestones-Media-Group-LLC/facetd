@@ -30,6 +30,8 @@ class MicroApp implements MicroComposition {
     this.mountGrants = const {},
     this.mountMaskCaps = const {},
     this.mountDeniedCaps = const {},
+    this.mountScopes = const {},
+    this.shellScopes = const {},
     this.canonicalMounts = const {},
     this.rootGrants = const {},
     this.grantController,
@@ -104,6 +106,10 @@ class MicroApp implements MicroComposition {
   final Map<NodeKey, Set<String>> mountGrants;
   final Map<NodeKey, Set<String>> mountMaskCaps;
   final Map<NodeKey, Set<String>> mountDeniedCaps;
+  @override
+  final Map<NodeKey, MicroScopeConfigurator> mountScopes;
+  @override
+  final Map<NodeKey, MicroScopeConfigurator> shellScopes;
   final Set<NodeKey> canonicalMounts;
   final Set<String> rootGrants;
   @override

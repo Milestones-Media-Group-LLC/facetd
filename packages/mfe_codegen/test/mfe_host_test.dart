@@ -79,6 +79,18 @@ void main() {
       expect(source, contains("{'vip'}"));
       expect(source, isNot(contains('mountMaskCaps:')));
       expect(source, isNot(contains('mountDeniedCaps:')));
+      expect(
+        source,
+        contains('Map<NodeKey, MicroScopeConfigurator> mountScopes = const {},'),
+      );
+      expect(
+        source,
+        contains('Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},'),
+      );
+      expect(source, contains('MicroScope? rootScope,'));
+      expect(source, contains('mountScopes: mountScopes,'));
+      expect(source, contains('shellScopes: shellScopes,'));
+      expect(source, contains('rootScope: rootScope,'));
       expect(source, contains('MfeChunkInstaller? chunkInstaller,'));
       expect(source, contains('chunkInstaller: chunkInstaller,'));
     });

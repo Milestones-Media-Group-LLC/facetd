@@ -66,7 +66,7 @@ class $CatalogModuleFederation implements MicroAppModule {
 
   @override
   void registerOnBus(MicroContractBus bus) {
-    CatalogModule.onRegister(bus);
+    CatalogModule.onRegister(bus, scope);
   }
 
   @override

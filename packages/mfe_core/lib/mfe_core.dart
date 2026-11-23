@@ -1,6 +1,7 @@
 library mfe_core;
 
 export 'src/capability_grant_controller.dart';
+export 'src/dag_scope_pool.dart';
 export 'src/micro_contract_bus.dart';
 export 'src/micro_scope.dart';
 export 'src/micro_app.dart';

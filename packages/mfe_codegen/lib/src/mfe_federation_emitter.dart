@@ -116,6 +116,7 @@ class MfeFederationEmitter {
     required String mfeId,
     required List<MfeRouteSpec> routes,
     required bool hasOnRegisterHook,
+    bool onRegisterTakesScope = false,
     Map<String, String> requires = const {},
   }) {
     final buffer = StringBuffer();
@@ -172,7 +173,8 @@ class MfeFederationEmitter {
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
     if (hasOnRegisterHook) {
-      buffer.writeln('    $className.$onRegisterHook(bus);');
+      final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
+      buffer.writeln('    $className.$onRegisterHook($args);');
     } else {
       buffer.writeln(
         '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.',

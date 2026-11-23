@@ -29,6 +29,7 @@ class MicroModuleGenerator extends GeneratorForAnnotation<MicroFrontend> {
       mfeId: model.mfeId,
       routes: model.routes,
       hasOnRegisterHook: model.hasOnRegisterHook,
+      onRegisterTakesScope: model.onRegisterTakesScope,
       requires: model.requires,
     );
   }

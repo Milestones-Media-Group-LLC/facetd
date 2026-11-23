@@ -107,6 +107,63 @@ void main() {
       expect(unknown, isA<MicroCancelled<CatalogResult>>());
     });
 
+    testWidgets(
+      'custom CatalogRepository on MicroScope serves both bus intents and UI routes',
+      (tester) async {
+        final scopedBus = MicroContractBus();
+        final scopedRoot = DefaultMicroScope(bus: scopedBus);
+        addTearDown(() async {
+          await scopedRoot.dispose();
+          scopedBus.dispose();
+        });
+        scopedRoot.registerSingleton<CatalogRepository>(
+          const CatalogRepository([
+            CatalogProduct(
+              id: 'p-custom',
+              name: 'Scoped Photon',
+              tagline: 'Served via scoped onRegister and UI DI.',
+              category: 'Custom',
+              priceCents: 4200,
+            ),
+          ]),
+        );
+
+        final customFed = $CatalogModuleFederation(scopedRoot);
+        customFed.registerOnBus(scopedBus);
+
+        final browsed =
+            await scopedBus.dispatch<BrowseCatalogIntent, CatalogResult>(
+              const BrowseCatalogIntent(),
+            );
+        final browsedIds =
+            ((browsed as MicroCompleted<CatalogResult>).result
+                    as CatalogBrowsedResult)
+                .productIds;
+        expect(browsedIds, ['p-custom']);
+
+        final inspected =
+            await scopedBus.dispatch<InspectProductIntent, CatalogResult>(
+              const InspectProductIntent(productId: 'p-custom'),
+            );
+        final selected =
+            (inspected as MicroCompleted<CatalogResult>).result
+                as ProductSelectedResult;
+        expect(selected.name, 'Scoped Photon');
+        expect(selected.priceCents, 4200);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+            home: Builder(
+              builder: (context) =>
+                  customFed.builders['catalogPage']!(context, const {}),
+            ),
+          ),
+        );
+        expect(find.text('Scoped Photon'), findsOneWidget);
+      },
+    );
+
     testWidgets('buildPage emits fade (list) and modal (detail) MicroPages', (tester) async {
       final list = federation.buildPage(const RouteSettings(name: '/catalog'));
       expect(list, isA<MicroPage<Object?>>());

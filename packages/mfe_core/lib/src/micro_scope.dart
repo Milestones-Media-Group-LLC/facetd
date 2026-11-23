@@ -2,12 +2,18 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'micro_contract_bus.dart';
 
+/// Callback used to configure dependencies on a host-managed DAG [MicroScope].
+typedef MicroScopeConfigurator = void Function(MicroScope scope);
+
 /// Defines the execution scope for a MicroFrontend.
 /// It holds a reference to the [MicroContractBus], provides scoped dependency
 /// injection, and manages LIFO resource disposal.
 abstract class MicroScope {
   /// The global contract bus for cross-MFE communication.
   MicroContractBus get bus;
+
+  /// Whether [dispose] has already been invoked on this scope.
+  bool get isDisposed;
 
   /// Registers an eager singleton [instance] of type [T] in this scope.
   /// If [dispose] is provided, it will be invoked when this scope is disposed.
@@ -28,6 +34,10 @@ abstract class MicroScope {
   /// Registers a transient [factory] for type [T] that creates a new instance
   /// on every [get] or [maybeGet] lookup.
   void registerFactory<T extends Object>(T Function() factory);
+
+  /// Resolves a dependency of type [T] registered directly on this scope,
+  /// without walking ancestor scopes. Returns `null` if none is bound here.
+  T? maybeGetLocal<T extends Object>();
 
   /// Resolves a dependency of type [T] from this scope or an ancestor scope.
   /// Throws a [StateError] if no binding for [T] is registered.
@@ -62,6 +72,9 @@ class DefaultMicroScope implements MicroScope {
   bool _isDisposed = false;
 
   DefaultMicroScope({required this.bus, MicroScope? parent}) : _parent = parent;
+
+  @override
+  bool get isDisposed => _isDisposed;
 
   void _ensureNotDisposed() {
     if (_isDisposed) {
@@ -109,7 +122,8 @@ class DefaultMicroScope implements MicroScope {
   }
 
   @override
-  T? maybeGet<T extends Object>() {
+  T? maybeGetLocal<T extends Object>() {
+    if (_isDisposed) return null;
     if (_singletons.containsKey(T)) {
       return _singletons[T] as T;
     }
@@ -125,7 +139,12 @@ class DefaultMicroScope implements MicroScope {
     if (_factories.containsKey(T)) {
       return _factories[T]!() as T;
     }
-    return _parent?.maybeGet<T>();
+    return null;
+  }
+
+  @override
+  T? maybeGet<T extends Object>() {
+    return maybeGetLocal<T>() ?? _parent?.maybeGet<T>();
   }
 
   @override
@@ -197,6 +216,116 @@ class MicroScopeProvider extends InheritedWidget {
   @override
   bool updateShouldNotify(MicroScopeProvider oldWidget) =>
       !identical(oldWidget.scope, scope);
+}
+
+/// A [MicroScope] that layers ambient DAG ancestor [overrides] (innermost
+/// first) ahead of [local]'s own module/root parent chain.
+///
+/// Registrations, [onDispose] callbacks, and [dispose] operate exclusively on
+/// [local], ensuring route teardown never disposes shared mount or shell scopes.
+class CompositeMicroScope implements MicroScope {
+  final MicroScope local;
+  final List<MicroScope> overrides;
+
+  CompositeMicroScope({
+    required this.local,
+    required List<MicroScope> overrides,
+  }) : overrides = List<MicroScope>.unmodifiable(overrides);
+
+  @override
+  MicroContractBus get bus => local.bus;
+
+  @override
+  bool get isDisposed => local.isDisposed;
+
+  @override
+  void registerSingleton<T extends Object>(
+    T instance, {
+    FutureOr<void> Function(T instance)? dispose,
+  }) => local.registerSingleton<T>(instance, dispose: dispose);
+
+  @override
+  void registerLazySingleton<T extends Object>(
+    T Function() factory, {
+    FutureOr<void> Function(T instance)? dispose,
+  }) => local.registerLazySingleton<T>(factory, dispose: dispose);
+
+  @override
+  void registerFactory<T extends Object>(T Function() factory) =>
+      local.registerFactory<T>(factory);
+
+  @override
+  T? maybeGetLocal<T extends Object>() => local.maybeGetLocal<T>();
+
+  @override
+  T get<T extends Object>() {
+    final instance = maybeGet<T>();
+    if (instance == null) {
+      throw StateError('No dependency of type $T registered in MicroScope.');
+    }
+    return instance;
+  }
+
+  @override
+  T? maybeGet<T extends Object>() {
+    final localHit = local.maybeGetLocal<T>();
+    if (localHit != null) return localHit;
+    for (final scope in overrides) {
+      if (scope.isDisposed) continue;
+      final hit = scope.maybeGetLocal<T>();
+      if (hit != null) return hit;
+    }
+    return local.maybeGet<T>();
+  }
+
+  @override
+  MicroScope createChildScope() {
+    if (isDisposed) {
+      throw StateError('Cannot use a disposed MicroScope.');
+    }
+    return DefaultMicroScope(bus: bus, parent: this);
+  }
+
+  @override
+  void onDispose(FutureOr<void> Function() callback) =>
+      local.onDispose(callback);
+
+  @override
+  Future<void> dispose() => local.dispose();
+}
+
+/// Compares two [MicroScope] lists by element identity.
+bool sameMicroScopeList(List<MicroScope> a, List<MicroScope> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!identical(a[i], b[i])) return false;
+  }
+  return true;
+}
+
+/// Exposes active DAG ancestor [MicroScope]s (innermost-first) to descendant
+/// `MicroBoundary` widgets so route scopes layer DAG overrides ahead of their
+/// owning module scope.
+class MicroDagScopeProvider extends InheritedWidget {
+  final List<MicroScope> scopes;
+
+  const MicroDagScopeProvider({
+    super.key,
+    required this.scopes,
+    required super.child,
+  });
+
+  /// Returns the nearest DAG ancestor scope list, or `null` if none is mounted.
+  static List<MicroScope>? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<MicroDagScopeProvider>()
+        ?.scopes;
+  }
+
+  @override
+  bool updateShouldNotify(MicroDagScopeProvider oldWidget) =>
+      !sameMicroScopeList(oldWidget.scopes, scopes);
 }
 
 /// Builds the widget for one navigation-graph node.
