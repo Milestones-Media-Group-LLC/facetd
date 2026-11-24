@@ -17,22 +17,26 @@ jobs:
   enforce-branch-policy:
     name: "Validate PR Promotion Source"
     runs-on: ubuntu-latest
+    concurrency:
+      group: pr-policy-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - name: "Evaluate PR target and source branch"
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const pr = context.payload.pull_request;
             const base = pr.base.ref;
             const head = pr.head.ref;
-            const sameRepo = pr.head.repo?.full_name === pr.base.repo.full_name;
+            const sameRepo = pr.head.repo?.full_name != null && pr.head.repo.full_name === pr.base.repo?.full_name;
             const hotfix = /^[a-zA-Z0-9._-]+\/hotfix\/[a-zA-Z0-9._-]+$/;
             const promote = /^[a-zA-Z0-9._-]+\/promote\/[a-zA-Z0-9._-]+$/;
             const work = /^[a-zA-Z0-9._-]+\/(feature|fix|chore|refactor|docs|test|perf|ci|spike)\/[a-zA-Z0-9._-]+$/;
 
             if (base === 'main') {
               if (!sameRepo || !(head === 'integration' || hotfix.test(head) || promote.test(head))) {
-                core.setFailed(`main accepts only same-repository 'integration', '{user}/promote/{slug}' or '{user}/hotfix/{slug}'; got '${head}'.`);
+                const sourceRef = sameRepo ? head : `${pr.head.repo?.full_name ?? '<deleted>'}:${head}`;
+                core.setFailed(`main accepts only same-repository 'integration', '{user}/promote/{slug}' or '{user}/hotfix/{slug}'; got '${sourceRef}'.`);
                 return;
               }
             } else if (base === 'integration') {

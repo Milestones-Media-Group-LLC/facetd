@@ -3,29 +3,35 @@ import 'dart:io';
 
 import 'package:yaml/yaml.dart';
 
+import 'src/workflow_validator.dart';
+
 /// Validates the OCI-layered Context DAG (`.context/graph/knowledge_graph.yaml`),
-/// `.context/contracts/registry.yaml`, `.context/` & `.github/` YAML files, and
+/// `.context/contracts/registry.yaml`, `.context/` & `.github/` YAML files,
+/// `.github/workflows/` schema/parity + `actions/github-script` JS syntax, and
 /// active Markdown links.
 ///
 /// Usage:
-///   dart run tool/check_context.dart
+///   dart run tool/check_context.dart [--require-node]
 ///   dart run tool/check_context.dart --resolve `<node-id-or-path>` [--json]
-void main(List<String> args) {
+Future<void> main(List<String> args) async {
   final root = Directory.current;
   String? resolveTarget;
   var jsonOut = false;
+  var requireNode = false;
 
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
     if (arg == '--json') {
       jsonOut = true;
+    } else if (arg == '--require-node') {
+      requireNode = true;
     } else if (arg == '--resolve' && i + 1 < args.length) {
       resolveTarget = args[++i];
     } else if (arg.startsWith('--resolve=')) {
       resolveTarget = arg.substring('--resolve='.length);
     } else if (arg == '--help' || arg == '-h') {
       stdout.writeln(
-        'Usage: dart run tool/check_context.dart [--resolve <node-or-path>] [--json]',
+        'Usage: dart run tool/check_context.dart [--require-node] [--resolve <node-or-path>] [--json]',
       );
       return;
     } else {
@@ -37,6 +43,7 @@ void main(List<String> args) {
 
   final errors = <String>[];
   final yamlCount = _validateAllYaml(root, errors);
+  await validateWorkflows(root, errors, requireNode: requireNode);
 
   final kgDoc = _loadYamlMap(
     File('${root.path}/.context/graph/knowledge_graph.yaml'),
@@ -142,7 +149,9 @@ void _validateLayers(
     }
     for (final inv in _stringList(layer['invariants'])) {
       if (!invariants.containsKey(inv)) {
-        errors.add('layers.$id.invariants references unknown invariant "$inv".');
+        errors.add(
+          'layers.$id.invariants references unknown invariant "$inv".',
+        );
       }
     }
     for (final doc in _stringList(layer['docs'])) {
@@ -191,7 +200,9 @@ void _validateNodes(
     }
     for (final inv in _stringList(node['invariants'])) {
       if (!invariants.containsKey(inv)) {
-        errors.add('nodes[$id].invariants references unknown invariant "$inv".');
+        errors.add(
+          'nodes[$id].invariants references unknown invariant "$inv".',
+        );
       }
     }
 
@@ -401,10 +412,18 @@ Map<String, Object?> _resolveContext(
 
 void _printResolved(Map<String, Object?> resolved) {
   stdout.writeln('${resolved['id']} (${resolved['path']})');
-  stdout.writeln('  layer_stack: ${(resolved['layer_stack'] as List<Object?>).join(' -> ')}');
-  stdout.writeln('  depends_on:  ${(resolved['depends_on'] as List<Object?>).join(', ')}');
-  stdout.writeln('  invariants:  ${(resolved['effective_invariants'] as List<Object?>).join(', ')}');
-  stdout.writeln('  contracts:   ${(resolved['effective_contracts'] as List<Object?>).join(', ')}');
+  stdout.writeln(
+    '  layer_stack: ${(resolved['layer_stack'] as List<Object?>).join(' -> ')}',
+  );
+  stdout.writeln(
+    '  depends_on:  ${(resolved['depends_on'] as List<Object?>).join(', ')}',
+  );
+  stdout.writeln(
+    '  invariants:  ${(resolved['effective_invariants'] as List<Object?>).join(', ')}',
+  );
+  stdout.writeln(
+    '  contracts:   ${(resolved['effective_contracts'] as List<Object?>).join(', ')}',
+  );
   stdout.writeln('  docs:');
   for (final d in resolved['effective_docs'] as List<Object?>) {
     stdout.writeln('    - $d');
