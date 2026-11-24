@@ -1,10 +1,10 @@
 name: Release
 
 # Melos-driven release.
-# Bumps package versions from conventional commits, updates changelogs,
-# and tags the repo version that locks the compatible package set.
+# Validates VERSION / tag readiness, previews or executes `melos version`,
+# and tags the repo release that locks the compatible package set.
 #
-# Trigger manually. Requires contents: write.
+# Trigger manually from main. Requires contents: write.
 
 on:
   workflow_dispatch:
@@ -13,6 +13,10 @@ on:
         description: "Dry run (no commit or tag)"
         type: boolean
         default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -23,9 +27,10 @@ env:
 jobs:
   release:
     name: Melos version and tag
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -35,8 +40,31 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
 
       - run: dart pub get
+
+      - name: Validate VERSION and pre-flight tag status
+        run: |
+          set -euo pipefail
+          if [[ ! -f VERSION ]]; then
+            echo "VERSION file is missing" >&2
+            exit 1
+          fi
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid VERSION '$VERSION' (expected X.Y.Z)" >&2
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          git fetch --tags --force
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Release tag $TAG already exists; bump VERSION on integration and promote before releasing" >&2
+            exit 1
+          fi
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Configure git
         run: |
@@ -54,13 +82,12 @@ jobs:
       - name: Tag repo release
         if: ${{ !inputs.dry_run }}
         run: |
-          # Root VERSION is the repo release that locks the package set.
-          VERSION=$(tr -d '[:space:]' < VERSION)
-          TAG="v${VERSION}"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
+          set -euo pipefail
+          TAG="${RELEASE_TAG}"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
             echo "Tag $TAG already exists; skipping"
             exit 0
           fi
           git tag -a "$TAG" -m "Release $TAG"
-          git push origin "$TAG"
+          git push origin "refs/tags/${TAG}"
           echo "Tagged $TAG"

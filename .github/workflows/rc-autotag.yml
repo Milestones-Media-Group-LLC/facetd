@@ -2,7 +2,8 @@ name: RC auto-tag
 
 # M13.5: Tag main after a successful hardening run on push.
 # Tag format: vX.Y.Z-rc.N derived from the root VERSION file.
-# Does not re-tag commits that already have a matching tag.
+# Does not re-tag commits that already carry a release or RC tag, or versions
+# whose release tag vX.Y.Z already exists.
 
 on:
   workflow_run:
@@ -10,41 +11,69 @@ on:
     types: [completed]
     branches: [main]
 
+concurrency:
+  group: rc-autotag
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   tag:
     name: Tag release candidate
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Derive and apply RC tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ ! -f VERSION ]]; then
+            echo "VERSION file is missing" >&2
+            exit 1
+          fi
           VERSION=$(tr -d '[:space:]' < VERSION)
-          if [[ -z "$VERSION" ]]; then
-            echo "VERSION file is empty" >&2
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid VERSION '$VERSION' (expected X.Y.Z)" >&2
             exit 1
           fi
           SHA="${{ github.event.workflow_run.head_sha }}"
-          # Count existing tags for this version to pick the next rc number
-          EXISTING=$(git tag -l "v${VERSION}-rc.*" | wc -l | tr -d ' ')
-          NEXT=$((EXISTING + 1))
-          TAG="v${VERSION}-rc.${NEXT}"
-          # Skip if this exact SHA is already tagged with any v*-rc.*
-          if git tag --points-at "$SHA" | grep -q '^v.*-rc\.'; then
-            echo "SHA $SHA already has an RC tag; skipping"
+          git fetch origin main --tags --force
+          MAIN_TIP=$(git rev-parse origin/main)
+          if [[ "$SHA" != "$MAIN_TIP" ]]; then
+            echo "SHA $SHA is behind origin/main ($MAIN_TIP); skipping stale rerun"
             exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "Release tag v${VERSION} already exists; bump VERSION before minting RCs"
+            exit 0
+          fi
+          if git tag --points-at "$SHA" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
+            echo "SHA $SHA already has a release or RC tag; skipping"
+            exit 0
+          fi
+          MAX_RC=0
+          while IFS= read -r t; do
+            num=${t#"v${VERSION}-rc."}
+            if [[ "$num" =~ ^[0-9]+$ ]] && (( num > MAX_RC )); then
+              MAX_RC=$num
+            fi
+          done < <(git tag -l "v${VERSION}-rc.*")
+          TAG="v${VERSION}-rc.$((MAX_RC + 1))"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Computed tag $TAG already exists" >&2
+            exit 1
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Release candidate $TAG" "$SHA"
-          git push origin "$TAG"
+          git push origin "refs/tags/${TAG}"
           echo "Tagged $SHA as $TAG"
