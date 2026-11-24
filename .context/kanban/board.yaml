@@ -3,8 +3,8 @@ board_id: flutter-mfe
 project_name: flutter_mfe_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
-active_milestone_id: "M21"
-last_updated: "2026-11-23"
+active_milestone_id: "M22"
+last_updated: "2026-11-24"
 overall_health: GREEN # GREEN | YELLOW | RED
 
 states:
@@ -285,29 +285,113 @@ milestones:
 
   - id: "M20"
     title: "Graph Engine Optimization, Direct NodeKey Dispatch, Persistent Shells, Reactive ACLs & Showcase Wiring"
-    status: CODE_REVIEW
+    status: DONE
     depends_on: ["M19"]
     started_at: "2026-11-23T06:55:00Z"
+    completed_at: "2026-11-23T13:33:16Z"
     checklist:
       - "[x] M20.1: Cycle-safe _staticSites(), parent-linked _MatchSearch with polynomial diamond-DAG memoization, MatchedFrame/resolvedFrames, segment-kind mostSpecific, rootDescriptors, nearbyMfeIds(), and Mount maskCaps/deniedCaps + evaluateAcl()"
       - "[x] M20.2: Instance MicroAppModule.builders (MicroBoundary-wrapped + safe @QueryParam coercion + nodeIds), mountMaskCaps/mountDeniedCaps codegen, GraphDescriptorSurface + INV-05 builders inspection"
       - "[x] M20.3: Direct NodeKey dispatch (fixing non-root mounts), RedirectTo + host ACL/transitions, CapabilityGrantController + CapabilityRevocationStrategy + CapabilityBusInterceptor, persistent ShellNavigator grouping + inner-first back, MfeLoader.retryNow() + parallel deep-link / prefetchNear"
       - "[x] M20.4: Live MfeBundlesPanel + Mermaid topology card in host_shell, chunkInstaller on $HostMicroApp, context:check in ci.yaml, budget:check in hardening.yml"
     verification:
+      - "PR #94 merged into integration (71c17a5..cd50ee7); CI checks green (Analyze, Context, Invariants, Test, Codegen drift, Web build, Goldens macOS)"
       - "Graph matcher benchmark improvement: depth=500 cycle p95 27.981 ms -> 1.015 ms (mostSpecific:false) / 1.093 ms (mostSpecific:true); 12-layer diamond DAG mostSpecific:true p95 31.823 ms -> 0.152 ms"
       - "host_shell web build budgets: main.dart.js 2,668,928 B raw (799,598 B gzip), 3 deferred parts max 24,042 B raw (8,866 B gzip), total 2,705,254 B raw (813,835 B gzip)"
 
   - id: "M21"
     title: "DAG-Scoped Dependency Injection (`MicroScope` Along the Navigation Graph)"
-    status: CODE_REVIEW
+    status: DONE
     depends_on: ["M20"]
     design_ref: "docs/designs/m21-dag-scoped-di.md"
     started_at: "2026-11-23T07:41:56Z"
+    completed_at: "2026-11-23T13:33:16Z"
     checklist:
       - "[x] M21.1: MicroScope.isDisposed/maybeGetLocal, CompositeMicroScope, MicroDagScopeProvider, ref-counted DagScopePool & DagScopeLease, and MicroBoundary syncing"
       - "[x] M21.2: Wire mountScopes/shellScopes through MicroComposition, MicroApp, MicroFederationRegistry.buildPage(wrapChild:), and MicroRouterDelegate"
       - "[x] M21.3: Codegen support for optional 2-arg onRegister(bus, scope) and $HostMicroApp mountScopes/shellScopes/rootScope forwarding"
       - "[x] M21.4: CatalogModule.onRegister(bus, scope) resolving CatalogRepository from scope + DAG DI unit/widget/codegen tests"
+    verification:
+      - "PR #94 merged into integration (cd50ee7); CI checks green (Analyze, Context, Invariants, Test, Codegen drift, Web build, Goldens macOS)"
+
+  - id: "M22"
+    title: "Publishable Foundation, Correctness/Security Fixes & Machine-Readable Core"
+    status: READY
+    depends_on: ["M21"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/95"
+    github_milestone: 8
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md#milestone-1-m22--v020--epic-95-publishable-foundation-correctnesssecurity-fixes--machine-readable-core"
+    checklist:
+      - "[ ] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96)"
+      - "[ ] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
+      - "[ ] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
+      - "[ ] M22.4: Decouple design_tokens barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
+      - "[ ] M22.5: Add mfe_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
+
+  - id: "M23"
+    title: "First-Run UX & AX — Resilient Boundaries, mfe_test & Onboarding CLI"
+    status: BACKLOG
+    depends_on: ["M22"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/101"
+    github_milestone: 9
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    checklist:
+      - "[ ] M23.1: Overhaul MicroBoundary, MfeRetryPage & CapabilityDeniedPage UX, MfeLocalizations & async error capture (#102)"
+      - "[ ] M23.2: Upgrade MfeLoader progress/timeouts, grace delay & a11y focus/tap-target compliance (#103)"
+      - "[ ] M23.3: Ship packages/mfe_test harness & Isolate.resolvePackageUri golden font loading (#104)"
+      - "[ ] M23.4: Ship mfe_cli v1 (mfe init, doctor, inspect --json, verify --json) & minimal starter template (#105)"
+
+  - id: "M24"
+    title: "Brownfield & Agent Portability — Config-Driven Layout, State Interop & Adopter AX Packs"
+    status: BACKLOG
+    depends_on: ["M23"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/106"
+    github_milestone: 10
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    checklist:
+      - "[ ] M24.1: Add mfe.yaml workspace config for custom/multi-repo layouts & opt-in INV-04 (#107)"
+      - "[ ] M24.2: Add ShellBuilder chrome, adaptive MicroPage transitions, PopScope/restoration fixes & Brownfield GoRouter adapter (#108)"
+      - "[ ] M24.3: Ship mfe_riverpod, mfe_bloc & AuthCapabilityAdapter with bus event ACLs and logout teardown (#109)"
+      - "[ ] M24.4: Add contract-first mfe create/mount scaffolding & mfe context sync portable Adopter Agent Packs (#110)"
+
+  - id: "M25"
+    title: "Production Scale — Multi-Platform Delivery, Telemetry & Sandbox v2"
+    status: BACKLOG
+    depends_on: ["M24"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/111"
+    github_milestone: 11
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    checklist:
+      - "[ ] M25.1: Build Android Play Feature Delivery reference target, appbundle CI smoke & multi-target byte budgets (#112)"
+      - "[ ] M25.2: Add Web chunk-skew reload hook, connectivity-aware offline MfeLoader & platform support matrix (#113)"
+      - "[ ] M25.3: Upgrade MicroTraceSpan correlation/non-minified names & ship mfe_otel, mfe_sentry, mfe_crashlytics (#114)"
+      - "[ ] M25.4: Upgrade Sandbox Workbench v2 (MicroRouterConfig, mock bus, param editor) & ext.mfe.* debug RPCs (#115)"
+
+  - id: "M26"
+    title: "Ecosystem Mastery & GA — Visual DevTools, mfe mcp, IDE Autofixes & API Freeze"
+    status: BACKLOG
+    depends_on: ["M25"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/116"
+    github_milestone: 12
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    checklist:
+      - "[ ] M26.1: Ship Flutter DevTools Extension (live DAG, bus traffic, DagScopePool & ACL matrix) (#117)"
+      - "[ ] M26.2: Ship flutter_mfe MCP Server (mfe mcp) bridging static introspection & live ext.mfe.* RPCs (#118)"
+      - "[ ] M26.3: Ship Dart analyzer_plugin / custom_lint IDE diagnostics & dart fix autofixes/codemods (#119)"
+      - "[ ] M26.4: Freeze v1.0.0 public APIs, >=80% dartdoc, pana >=140/160, governance docs & reference app (#120)"
+
+  - id: "M27"
+    title: "Jaspr Web/SSR Federation & Hybrid Flutter Islands"
+    status: BACKLOG
+    depends_on: ["M26"]
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
+    github_milestone: 13
+    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    checklist:
+      - "[ ] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
+      - "[ ] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter to packages/design_tokens (#123)"
+      - "[ ] M27.3: Ship packages/mfe_jaspr & mfe_jaspr_codegen (SSR/hydration Component routes, ErrorBoundary & shared DAG) (#124)"
+      - "[ ] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
 
 blockers: []
 
