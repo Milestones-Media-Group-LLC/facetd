@@ -400,7 +400,7 @@ architectural_notes:
   - timestamp: "2026-11-25T00:00:00Z"
     milestone: "M27"
     note: >
-      SHAmen is the first planned dual-renderer adopter. Begin the backward-compatible runtime extraction alongside M22; retain all original M27 acceptance criteria and keep public release and hybrid island gates unchanged. Initial bus/scope/pool and telemetry contract extraction requires CI verification; capability and loader extraction, tokens, Jaspr federation and distribution remain open.
+      SHAmen is the first planned dual-renderer adopter. Begin the backward-compatible runtime extraction alongside M22; retain all original M27 acceptance criteria and keep public release and hybrid island gates unchanged. PR #127 merged after green pre-merge CI and Goldens. Follow-up capability and loader extraction is implemented on a work branch with verification pending; token IR, Jaspr federation and publishability gates remain open.
   - timestamp: "2026-11-01T15:00:00Z"
     milestone: "M7"
     note: >

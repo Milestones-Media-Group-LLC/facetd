@@ -54,8 +54,8 @@ mixin CapabilityGrantMutations implements CapabilityGrantSource {
 class RuntimeCapabilityGrantController extends RuntimeValue<CapabilityGrants>
     with CapabilityGrantMutations {
   RuntimeCapabilityGrantController([
-    super.value = const CapabilityGrants(<String>{}),
-  ]);
+    CapabilityGrants value = const CapabilityGrants(<String>{}),
+  ]) : super(value);
 }
 
 /// Policy for reconciling an active navigation stack when capabilities change.
