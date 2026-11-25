@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:pub_semver/pub_semver.dart';
+import 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
 
 import 'capability_grant_controller.dart';
 import 'micro_contract_bus.dart';
 import 'micro_page.dart';
 import 'micro_scope.dart';
 import 'mfe_loader.dart';
+
+export 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
 
 /// Navigation graph installed on [MicroFederationRegistry.composition].
 ///
@@ -142,42 +145,6 @@ class MfeBundleRegistration {
 
   /// Whether this MFE declares a handler for intent type [intentType].
   bool handlesIntent(Type intentType) => intents.contains(intentType);
-}
-
-/// Thrown by [MicroFederationRegistry] when an unknown MFE id is requested.
-class UnknownMfeException implements Exception {
-  final String mfeId;
-  const UnknownMfeException(this.mfeId);
-
-  @override
-  String toString() =>
-      'UnknownMfeException: no MfeBundleRegistration registered for "$mfeId".';
-}
-
-/// Thrown when an MFE's contract requirements are not satisfied by the
-/// registry's [MicroFederationRegistry.providedContracts].
-class MfeIncompatibleContractException implements Exception {
-  final String mfeId;
-
-  /// Contract name, e.g. `checkout`.
-  final String contract;
-
-  /// The unsatisfied semver constraint, e.g. `^2.0.0`.
-  final String requiredVersion;
-
-  /// The version the host provides, or `null` when it provides none.
-  final String? providedVersion;
-
-  const MfeIncompatibleContractException(
-    this.mfeId,
-    this.contract,
-    this.requiredVersion,
-    this.providedVersion,
-  );
-
-  @override
-  String toString() =>
-      'MfeIncompatibleContractException: "$mfeId" requires "$contract" $requiredVersion, but ${providedVersion ?? "none"} is provided.';
 }
 
 /// Host-side registry that lazily loads deferred MFE bundles, initializes each
