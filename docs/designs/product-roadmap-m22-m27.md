@@ -181,6 +181,8 @@ External engineering teams increasingly rely on AI coding agents (Cursor, Claude
 ---
 
 ### Post-`v1.0` Extension ([`M27`](https://github.com/Milestones-Media-Group-LLC/flutter_mfe/milestone/13) / `v1.1.0` — Epic [#121](https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121)): Jaspr Web/SSR Federation & Hybrid Flutter Islands
+**Accelerated adopter track (2026-11-25):** SHAmen SHM-019 requires Flutter mobile/desktop and Jaspr Web as peer renderers. Begin M27.1 runtime seams alongside M22; M22.1 packaging, M22.2 ACL correctness and M22.4 token IR remain gates before an adopter-ready release. M27.2 and M27.3 may proceed before public v1.0 GA, subject to compatibility and SSR/client isolation tests. M27.4 remains downstream of the multi-target budgets in #112. Retain original issue IDs, acceptance criteria, public API freeze and v1.1 public extension target; no security or publishing gates are waived.
+
 **Why Now (Viability Unlock):** Unlocks fast-TTFB/SEO server-rendered web shells and pure-Jaspr MFEs over the exact same typed navigation DAG, contract bus, capability ACLs, and DTCG tokens—including Hybrid Super-Apps that mount deferred Flutter Web MFE islands only on interactive routes.
 
 - **Core & Token Deliverables:**
@@ -203,7 +205,10 @@ flowchart LR
     M3 --> M4
     M4 --> M5["M26: DevTools Ext, mfe mcp, IDE Autofixes + GA (v1.0.0)"]
     M3 --> M5
-    M5 --> M6["M27: Jaspr Web/SSR & Hybrid Islands (v1.1.0)"]
+    M1 --> M7["M27.1–3: accelerated adopter track"]
+    M7 --> M6["M27: public Jaspr extension & Hybrid Islands (v1.1.0)"]
+    M5 --> M6
+    M4 --> M6
 ```
 
 ---
