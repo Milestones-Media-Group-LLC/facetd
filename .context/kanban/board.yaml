@@ -4,7 +4,7 @@ project_name: flutter_mfe_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
 active_milestone_id: "M22"
-last_updated: "2026-11-24"
+last_updated: "2026-11-25"
 overall_health: GREEN # GREEN | YELLOW | RED
 
 states:
@@ -382,10 +382,11 @@ milestones:
 
   - id: "M27"
     title: "Jaspr Web/SSR Federation & Hybrid Flutter Islands"
-    status: BACKLOG
-    depends_on: ["M26"]
+    status: IN_PROGRESS
+    depends_on: ["M21"]
     github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
     github_milestone: 13
+    # Accelerated foundation work only; #96/#97/#99 remain readiness gates for an adopter release, #120 for public stability, #112 for hybrid delivery.
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
     checklist:
       - "[ ] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
@@ -396,6 +397,10 @@ milestones:
 blockers: []
 
 architectural_notes:
+  - timestamp: "2026-11-25T00:00:00Z"
+    milestone: "M27"
+    note: >
+      SHAmen is the first planned dual-renderer adopter. Begin the backward-compatible runtime extraction alongside M22; retain all original M27 acceptance criteria and keep public release and hybrid island gates unchanged. Initial bus/scope/pool and telemetry contract extraction requires CI verification; capability and loader extraction, tokens, Jaspr federation and distribution remain open.
   - timestamp: "2026-11-01T15:00:00Z"
     milestone: "M7"
     note: >
