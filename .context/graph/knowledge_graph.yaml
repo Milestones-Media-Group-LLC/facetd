@@ -137,6 +137,7 @@ nodes:
     related: [mfe_core]
     tests:
       - packages/mfe_runtime/test/runtime_test.dart
+      - packages/mfe_runtime/test/loader_acl_test.dart
     invariants: [INV-02]
 
   - id: mfe_core
