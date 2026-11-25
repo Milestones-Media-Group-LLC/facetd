@@ -8,6 +8,7 @@ workspace:
   - apps/host_shell
   - packages/mfe_annotations
   - packages/mfe_core
+  - packages/mfe_runtime
   - packages/mfe_codegen
   - packages/design_tokens
   - packages/mfe_concurrency

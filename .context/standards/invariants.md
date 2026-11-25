@@ -7,8 +7,8 @@ All autonomous agents and contributors **MUST** uphold these seven non-negotiabl
 - **Enforcement:** Unresolved AST import inspection across `features/*_mfe` in `packages/mfe_lints/lib/src/lint_rules.dart`.
 
 ## INV-02 — Pure Dart Contracts & Annotations
-- **Rule:** Packages in `packages/mfe_annotations` and `contracts/*_contract` **MUST NOT** depend on `package:flutter` or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
-- **Enforcement:** Import directive inspection on `mfe_annotations` and `contracts/*` in `packages/mfe_lints/lib/src/lint_rules.dart`.
+- **Rule:** Packages in `packages/mfe_annotations`, `packages/mfe_runtime`, and `contracts/*_contract` **MUST NOT** depend on `package:flutter` or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
+- **Enforcement:** Import directive inspection on `mfe_annotations`, `mfe_runtime`, and `contracts/*` in `packages/mfe_lints/lib/src/lint_rules.dart`.
 
 ## INV-03 — Exhaustive Sealed Unions
 - **Rule:** Every `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated semantic design token (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`) **MUST** form a Dart 3 `sealed class` hierarchy so `switch` expressions are compile-time exhaustive. Contract leaf classes must be `final` (or `sealed` for intermediate roots), and every `final` `MicroNodeAddress` leaf must declare a `const` constructor and `static const String nodeId` (which becomes part of the `INV-06` lock surface).
