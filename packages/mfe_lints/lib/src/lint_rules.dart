@@ -181,7 +181,9 @@ class _FileContext {
 
   /// Must stay pure Dart (INV-02): `contracts/*` plus `mfe_annotations`.
   late final bool isPureDartFile =
-      isContractFile || filePath.contains('mfe_annotations');
+      isContractFile ||
+      filePath.contains('mfe_annotations') ||
+      filePath.contains('mfe_runtime');
 
   /// The package name of the enclosing feature, e.g. `catalog_mfe` for
   /// `features/catalog_mfe/lib/x.dart`. Null when not under `features/`.

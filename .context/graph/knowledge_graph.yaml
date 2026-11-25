@@ -130,10 +130,19 @@ nodes:
       - packages/mfe_annotations/test/mermaid_test.dart
     contracts: [navigation_graph]
 
+  - id: mfe_runtime
+    path: packages/mfe_runtime
+    layer: pure-dart-foundation
+    depends_on: [mfe_annotations]
+    related: [mfe_core]
+    tests:
+      - packages/mfe_runtime/test/runtime_test.dart
+    invariants: [INV-02]
+
   - id: mfe_core
     path: packages/mfe_core
     layer: flutter-runtime
-    depends_on: [mfe_annotations]
+    depends_on: [mfe_annotations, mfe_runtime]
     related: [mfe_annotations, mfe_codegen, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
     tests:
       - packages/mfe_core/test/mfe_core_test.dart
