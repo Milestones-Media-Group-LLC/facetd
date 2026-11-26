@@ -6,6 +6,7 @@ environment:
 
 workspace:
   - apps/host_shell
+  - apps/launchpad_flutter
   - packages/mfe_annotations
   - packages/mfe_core
   - packages/mfe_runtime
@@ -15,9 +16,11 @@ workspace:
   - packages/mfe_lints
   - contracts/checkout_contract
   - contracts/catalog_contract
+  - contracts/launchpad_tasks_contract
   - features/checkout_mfe
   - features/catalog_mfe
   - features/receipt_mfe
+  - features/launchpad_tasks_flutter_mfe
 
 dev_dependencies:
   melos: ^8.0.0

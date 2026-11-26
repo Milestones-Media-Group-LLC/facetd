@@ -1,0 +1,13 @@
+name: launchpad_tasks_flutter_mfe
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+environment:
+  sdk: "^3.9.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_annotations: any
+  mfe_core: any
+  design_tokens: any
+  launchpad_tasks_contract: any

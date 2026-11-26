@@ -255,3 +255,28 @@ nodes:
       - apps/host_shell/test/federation_integration_test.dart
       - apps/host_shell/test/accessibility_test.dart
     contracts: [checkout, catalog, design_tokens, navigation_graph]
+
+  - id: launchpad_tasks_contract
+    path: contracts/launchpad_tasks_contract
+    layer: domain-contract
+    depends_on: [mfe_annotations]
+    tests:
+      - contracts/launchpad_tasks_contract/test/contract_test.dart
+    contracts: [launchpad_tasks]
+
+  - id: launchpad_tasks_flutter_mfe
+    path: features/launchpad_tasks_flutter_mfe
+    layer: ui-feature-mfe
+    depends_on: [mfe_annotations, mfe_core, design_tokens, launchpad_tasks_contract]
+    related: [launchpad_flutter]
+    tests:
+      - apps/launchpad_flutter/test/launchpad_test.dart
+    contracts: [launchpad_tasks, navigation_graph, design_tokens]
+
+  - id: launchpad_flutter
+    path: apps/launchpad_flutter
+    layer: host-application
+    depends_on: [mfe_annotations, mfe_core, design_tokens, launchpad_tasks_contract, launchpad_tasks_flutter_mfe]
+    tests:
+      - apps/launchpad_flutter/test/launchpad_test.dart
+    contracts: [launchpad_tasks, navigation_graph, design_tokens]

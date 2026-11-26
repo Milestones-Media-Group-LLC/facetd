@@ -110,6 +110,10 @@ Keep current host_shell web build, Goldens, budget and workspace gates intact. A
 
 SHAmen may start its own client SDK work in parallel but should pin a tested framework revision. The examples are framework validation products, not a SHAmen-specific dependency.
 
+## Implementation status
+
+Initial Flutter Launchpad slice: [run instructions](../../apps/launchpad_flutter/README.md). Uses explicit runtime composition and a pure Dart task contract/descriptor; generated federation, native runner scaffolding, real browser/device tests and the Jaspr peer remain required. CI adds the new web build without removing legacy gates. Verification pending on the implementation PR.
+
 ## 6. Review checklist
 
 - [ ] Agree on product scopes and first increment.

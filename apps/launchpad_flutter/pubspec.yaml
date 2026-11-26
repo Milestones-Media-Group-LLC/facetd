@@ -1,0 +1,19 @@
+name: launchpad_flutter
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+environment:
+  sdk: "^3.9.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  mfe_annotations: any
+  mfe_core: any
+  design_tokens: any
+  launchpad_tasks_contract: any
+  launchpad_tasks_flutter_mfe: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

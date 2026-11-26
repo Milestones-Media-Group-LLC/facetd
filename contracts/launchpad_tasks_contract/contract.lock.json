@@ -1,0 +1,31 @@
+{
+  "name": "launchpad_tasks",
+  "version": "0.1.0",
+  "sealedRoots": {
+    "LaunchpadAddress": [
+      "LaunchpadTasksAddress"
+    ],
+    "TaskIntent": [
+      "AddTaskIntent"
+    ],
+    "TaskResult": [
+      "TaskAddedResult"
+    ]
+  },
+  "leaves": {
+    "AddTaskIntent": [
+      "String title"
+    ],
+    "LaunchpadTasksAddress": [],
+    "TaskAdded": [
+      "List<String> tasks"
+    ],
+    "TaskAddedResult": [
+      "int count"
+    ]
+  },
+  "routes": {
+    "LaunchpadRoutes.tasks": "/tasks",
+    "LaunchpadTasksAddress.nodeId": "launchpad.tasks"
+  }
+}

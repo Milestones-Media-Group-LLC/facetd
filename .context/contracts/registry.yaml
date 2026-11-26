@@ -82,3 +82,19 @@ contracts:
       - packages/mfe_codegen/test/mfe_host_test.dart
       - packages/mfe_lints/test/graph_descriptor_surface_test.dart
       - packages/mfe_core/test/micro_app_test.dart
+
+  - id: launchpad_tasks
+    contract_version: "0.1.0"
+    authority:
+      - contracts/launchpad_tasks_contract/lib/launchpad_tasks_contract.dart
+      - contracts/launchpad_tasks_contract/lib/tasks_graph.dart
+      - contracts/launchpad_tasks_contract/contract.lock.json
+    implementation:
+      - features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart
+      - apps/launchpad_flutter/lib/main.dart
+    consumers:
+      - launchpad_tasks_flutter_mfe
+      - launchpad_flutter
+    verification:
+      - contracts/launchpad_tasks_contract/test/contract_test.dart
+      - apps/launchpad_flutter/test/launchpad_test.dart
