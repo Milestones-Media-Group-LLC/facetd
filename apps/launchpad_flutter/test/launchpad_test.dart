@@ -2,10 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:launchpad_flutter/main.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
+import 'package:launchpad_tasks_contract/tasks_graph.dart';
+import 'package:launchpad_tasks_flutter_mfe/tasks_module.descriptor.g.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
 void main() {
   setUpAll(warmUpLaunchpad);
+
+  test('generated descriptor agrees with the shared contract graph', () {
+    final generated = launchpad_tasksDescriptor;
+    expect(generated.mfeId, launchpadTasksGraph.mfeId);
+    expect(generated.requires, launchpadTasksGraph.requires);
+    expect(generated.intents, launchpadTasksGraph.intents);
+    final actual = generated.nodes.single as PageNodeSpec;
+    final expected = launchpadTasksGraph.nodes.single as PageNodeSpec;
+    expect(actual.id, expected.id);
+    expect(actual.segments, expected.segments);
+    expect(actual.transition, expected.transition);
+    expect(actual.requiredCaps, expected.requiredCaps);
+  });
 
   testWidgets('host loads task feature, receives event, retains data on remount',
       (tester) async {

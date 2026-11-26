@@ -112,7 +112,7 @@ SHAmen may start its own client SDK work in parallel but should pin a tested fra
 
 ## Implementation status
 
-Initial Flutter Launchpad slice: [run instructions](../../apps/launchpad_flutter/README.md). Uses explicit runtime composition and a pure Dart task contract/descriptor; generated federation, native runner scaffolding, real browser/device tests and the Jaspr peer remain required. CI adds the new web build without removing legacy gates. Verification pending on the implementation PR.
+Initial Flutter Launchpad slice: [run instructions](../../apps/launchpad_flutter/README.md). Generated federation source declarations are in the follow-up work; native runner scaffolding, real browser/device tests and the Jaspr peer remain required. CI adds the new web build without removing legacy gates. Verification pending on the implementation PR.
 
 ## 6. Review checklist
 

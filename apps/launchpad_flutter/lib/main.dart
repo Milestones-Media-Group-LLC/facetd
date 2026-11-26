@@ -4,28 +4,14 @@ import 'package:design_tokens/tokens/default.tokens.g.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
-import 'package:launchpad_tasks_contract/tasks_graph.dart';
-import 'package:launchpad_tasks_flutter_mfe/tasks_module.dart' deferred as tasks;
-import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
+
+import 'app.host.g.dart';
 
 void main() => runApp(const LaunchpadApp());
 
 /// Only test harnesses should prewarm the library outside fake async.
-Future<void> warmUpLaunchpad() => tasks.loadLibrary();
-
-const _host = MfeGraphDescriptor(
-  mfeId: 'launchpad_host',
-  moduleUri: 'package:launchpad_flutter/main.dart',
-  nodes: [
-    PageNodeSpec(id: 'launchpad.home', segments: []),
-    MountNodeSpec(
-      id: 'launchpad.tasks.mount',
-      parent: 'launchpad.home',
-      addressId: LaunchpadTasksAddress.nodeId,
-    ),
-  ],
-);
+Future<void> warmUpLaunchpad() => warmUpFederatedLibraries();
 
 /// One bus, root scope, registry and state projection per app session.
 final class LaunchpadSession {
@@ -35,25 +21,14 @@ final class LaunchpadSession {
       (event) => taskCount.value = event.tasks.length,
     );
     rootScope.onDispose(subscription.cancel);
-    app = MicroApp(
+    app = $LaunchpadHostMicroApp(
       bus: bus,
-      host: _host,
-      modules: [launchpadTasksGraph],
-      addressBindings: const {
-        LaunchpadTasksAddress.nodeId: 'launchpad_tasks',
-      },
-      hostBuilders: {
-        'launchpad.home': (context, params) => _Home(taskCount: taskCount),
-      },
-      loaders: {'launchpad_tasks': tasks.loadLibrary},
-      moduleBuilders: {
-        'launchpad_tasks': (scope) => tasks.LaunchpadTasksModule(scope),
-      },
+      homeBuilder: (context, params) => _Home(taskCount: taskCount),
       providedContracts: {
         'launchpad_tasks': launchpadTasksContractVersion,
       },
       rootScope: rootScope,
-    );
+    ).app;
   }
 
   final bus = MicroContractBus();

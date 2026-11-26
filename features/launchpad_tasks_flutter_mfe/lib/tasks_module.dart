@@ -4,6 +4,8 @@ import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 
+part 'tasks_module.mfe.g.dart';
+
 /// Owns demo data for this session, not for the process or a route widget.
 final class _TaskStore {
   final _tasks = <String>[];
@@ -23,31 +25,20 @@ final class _TaskStore {
   }
 }
 
-/// Explicit runtime adapter; the generated adapter will replace it when the
-/// starter's codegen path is verified. No generated files are hand-edited.
-final class LaunchpadTasksModule extends MicroAppModule {
-  LaunchpadTasksModule(this.scope);
-  final MicroScope scope;
-  final _store = _TaskStore();
-
-  @override
-  void registerOnBus(MicroContractBus bus) {
-    scope.registerSingleton<_TaskStore>(_store);
+/// The source declaration for generated module, descriptor and sandbox.
+@MicroFrontend('launchpad_tasks', requires: {'launchpad_tasks': '^0.1.0'})
+final class LaunchpadTasksModule {
+  static void onRegister(MicroContractBus bus, MicroScope scope) {
+    final store = _TaskStore();
+    scope.registerSingleton<_TaskStore>(store);
     final subscription = bus.registerIntentHandler<AddTaskIntent, TaskResult>(
-      (intent) => _store.add(intent, bus),
+      (intent) => store.add(intent, bus),
     );
     scope.onDispose(subscription.cancel);
   }
 
-  @override
-  Map<String, MicroRouteBuilder> get builders => {
-    LaunchpadTasksAddress.nodeId: (context, params) => MicroBoundary<TaskIntent, TaskResult>(
-      scope: scope.createChildScope(),
-      mfeId: 'launchpad_tasks',
-      routeName: LaunchpadRoutes.tasks,
-      child: const _TaskPage(),
-    ),
-  };
+  @MicroRoute(LaunchpadRoutes.tasks, id: LaunchpadTasksAddress.nodeId)
+  static Widget tasksPage(BuildContext context) => const _TaskPage();
 }
 
 class _TaskPage extends StatefulWidget {

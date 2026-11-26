@@ -96,6 +96,14 @@ jobs:
           pub-cache: true
           pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
+      - name: Generate Launchpad federation source for review
+        run: |
+          dart run melos run codegen
+          for file in features/launchpad_tasks_flutter_mfe/lib/tasks_module.{descriptor,mfe,sandbox}.g.dart apps/launchpad_flutter/lib/app.host.g.dart; do
+            echo "BEGIN_GENERATED $file"
+            cat "$file"
+            echo "END_GENERATED $file"
+          done
       - run: dart run melos run codegen:check
 
   web:
