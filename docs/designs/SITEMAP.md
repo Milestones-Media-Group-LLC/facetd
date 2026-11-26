@@ -14,6 +14,7 @@ For large features, breaking `INV-06` contract evolutions, or unsliced epics (`T
 
 | Design / Plan | Scope | Author / Context | Status |
 | :--- | :--- | :--- | :--- |
+| [Reference Application Suite](reference-application-suite.md) | Launchpad starter, FieldDesk renderer parity, Studio hybrid island; preserve legacy regression coverage | SHAmen adopter track (#105, #124, #120, #125) | Stage 1 proposal |
 | [M18 Navigation Graph Extensions](../../.context/docs/designs/m18-navigation-graph-extensions.md) ([brief](../../.context/docs/designs/m18-navigation-graph-extensions.brief.md)) | Nested shells, `locate(via:)`, `prefetchNear`, deny-override ACLs, `RegexParam`, Mermaid | M18 extensions (`#47`) | Completed (`0.1.0`) |
 | [Product Viability & Roadmap (`M22`–`M27`)](product-roadmap-m22-m27.md) | `v0.2.0` → `v1.1.0` UX, DX, AX, Platform & Jaspr SSR federation milestones (`#95`–`#125`) | Product Team Swarm (`M22`–`M27`) | Planned (`M22` Ready) |
 | M19 Post-0.1.0 Hardening (`#88`, PR `#93`) | `MfeManifest` removal, `MfeChunkInstaller`, CI web byte budgets, `maxStates` guard | M19 (`#88`, `#89`–`#92`) | Completed (`087a21ea`) |

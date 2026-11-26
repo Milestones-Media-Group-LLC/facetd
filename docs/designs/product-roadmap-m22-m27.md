@@ -194,6 +194,10 @@ External engineering teams increasingly rely on AI coding agents (Cursor, Claude
 
 ---
 
+## Reference application strategy
+
+The proposed [reference application suite](reference-application-suite.md) separates the minimal Launchpad starter (#105), realistic cross-renderer FieldDesk reference (#124, #120), and Studio hybrid SSR/island example (#125). Existing host_shell/catalog/checkout/receipt coverage remains required until a verified replacement coverage map is reviewed. This is a staged implementation plan, not a claim that the new apps already exist.
+
 ## 5. Dependency & Sequencing Flow
 
 ```mermaid
