@@ -97,14 +97,20 @@ class _MfeBundlesPanelState extends State<MfeBundlesPanel> {
 
   String _line(String id, MfeLoadReport? report) {
     final state = widget.loader.stateOf(id).value;
+    final label = switch (state) {
+      MfeIdle() => 'MfeIdle',
+      MfeLoading() => 'MfeLoading',
+      MfeLoaded() => 'MfeLoaded',
+      MfeLoadFailed() => 'MfeLoadFailed',
+    };
     if (report == null) {
       if (state is MfeLoadFailed) {
-        return '$id: ${state.runtimeType} — ${state.error}';
+        return '$id: $label — ${state.error}';
       }
-      return '$id: ${state.runtimeType}';
+      return '$id: $label';
     }
     final error = report.error;
     final errorText = error == null ? '' : ' — $error';
-    return '$id: ${state.runtimeType} (${report.signal.name})$errorText';
+    return '$id: $label (${report.signal.name})$errorText';
   }
 }
