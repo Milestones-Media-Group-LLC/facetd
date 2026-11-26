@@ -114,7 +114,8 @@ class _Home extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = context.tokens.resolveSpacing(const SpacingLg());
+    final tokens = context.tokens;
+    final spacing = tokens.resolveSpacing(tokens.spacingLg);
     return Scaffold(
       appBar: AppBar(title: const Text('Launchpad')),
       body: Center(

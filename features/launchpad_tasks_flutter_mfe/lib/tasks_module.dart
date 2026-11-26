@@ -110,7 +110,8 @@ class _TaskPageState extends State<_TaskPage> {
   @override
   Widget build(BuildContext context) {
     final scope = MicroScopeProvider.of(context);
-    final spacing = context.tokens.resolveSpacing(const SpacingLg());
+    final tokens = context.tokens;
+    final spacing = tokens.resolveSpacing(tokens.spacingLg);
     return Scaffold(
       appBar: AppBar(title: const Text('Tasks')),
       body: Center(
