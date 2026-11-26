@@ -61,6 +61,18 @@ class _TaskPageState extends State<_TaskPage> {
   final _input = TextEditingController();
   String? _error;
   bool _pending = false;
+  MicroScope? _scope;
+  late Stream<TaskAdded> _events;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = MicroScopeProvider.of(context);
+    if (!identical(_scope, scope)) {
+      _scope = scope;
+      _events = scope.bus.on<TaskAdded>();
+    }
+  }
 
   Future<void> _add() async {
     if (_pending) return;
@@ -105,7 +117,7 @@ class _TaskPageState extends State<_TaskPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: StreamBuilder<TaskAdded>(
-            stream: scope.bus.on<TaskAdded>(),
+            stream: _events,
             initialData: TaskAdded(scope.get<_TaskStore>().snapshot),
             builder: (context, snapshot) {
               final tasks = snapshot.data?.tasks ?? const <String>[];
