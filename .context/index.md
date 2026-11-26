@@ -6,6 +6,7 @@ Canonical entrypoint for AI coding agents and contributors working in `flutter_m
 | --- | --- | --- |
 | Architecture & package DAG | [system/architecture.md](system/architecture.md) | Package responsibilities, runtime engine, navigation graph & deferred loading |
 | Domain traceability matrix | [system/domain-matrix.md](system/domain-matrix.md) | Cross-cutting map: Contracts ↔ Intents/Events/Addresses ↔ Feature MFEs ↔ Host ↔ Tests |
+| Reference application suite | [Reference products & verification matrix](../docs/designs/reference-application-suite.md) | Stage 1 plan for new Flutter, Jaspr and hybrid examples |
 | Commands & verification gates | [system/verification.md](system/verification.md) | Melos scripts, single-package test recipes, codegen order & standard 4-gate check |
 | Testing gotchas | [system/testing-gotchas.md](system/testing-gotchas.md) | Fake-async `loadLibrary()`, perpetual spinner, `IsolateManager` test injection & goldens |
 | Architectural invariants (`INV-01..INV-07`) | [standards/invariants.md](standards/invariants.md) | Normative & operational rules enforced by `packages/mfe_lints` (`mfe_lint`) |
