@@ -16,8 +16,15 @@ Operational Dart 3.9+ and Flutter engineering standards for `flutter_mfe`.
 
 ## Code Generation Discipline
 
-- Generated artifacts (`*.tokens.g.dart`, `*.mfe.g.dart`, `*.descriptor.g.dart`, `*.host.g.dart`, `*.sandbox.g.dart`) are configured with `build_to: source` and committed to the repository.
-- **Never hand-edit generated files.** Edit the source annotations, emitters, or `default.tokens.json`, then regenerate via `dart run melos run codegen` (tokens first if token categories changed) and verify cleanliness with `dart run melos run codegen:check`.
+- Generators still write with `build_to: source`. That is not permission to treat every output as product source.
+- **Ordinary generated implementation files are build artifacts.** Do not start committing them for new non-reference packages. This PR does not untrack or regenerate the legacy showcase outputs (`host_shell`, `catalog_mfe`, `checkout_mfe`, `design_tokens`); a repository-wide "stop committing `.g.dart`" migration is a separate change.
+- **Intentionally committed reference artifacts** (executable documentation, checked by `codegen:check`):
+  - reference-application federation (`*.mfe.g.dart`), descriptors (`*.descriptor.g.dart`), hosts (`*.host.g.dart`), and sandboxes (`*.sandbox.g.dart`), including Launchpad
+  - distribution-required generated public API today: `packages/design_tokens/lib/tokens/default.tokens.g.dart`
+  - any other output an explicit review agrees to version
+- **Versioned verification artifacts**, not generator scratch: `contract.lock.json` and golden-test baselines.
+- **Never commit** compiled application bundles, `.dart_tool/`, build caches, or temporary generation logs.
+- **Never hand-edit generated code.** Change annotations, emitters, or `default.tokens.json`, regenerate, then reject drift. `dart run melos run codegen` orders dependents so design tokens and feature descriptors are produced before host composition. `dart run melos run codegen:check` fails when a committed `*.g.dart` is stale, missing, or hand-edited.
 
 ## Pub Workspace Membership
 

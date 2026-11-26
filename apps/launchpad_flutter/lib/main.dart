@@ -24,9 +24,7 @@ final class LaunchpadSession {
     app = $LaunchpadHostMicroApp(
       bus: bus,
       homeBuilder: (context, params) => _Home(taskCount: taskCount),
-      providedContracts: {
-        'launchpad_tasks': launchpadTasksContractVersion,
-      },
+      providedContracts: {'launchpad_tasks': launchpadTasksContractVersion},
       rootScope: rootScope,
     ).app;
   }
@@ -100,7 +98,10 @@ class _Home extends StatelessWidget {
             padding: EdgeInsets.all(spacing),
             shrinkWrap: true,
             children: [
-              Text('Your workspace', style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                'Your workspace',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               SizedBox(height: spacing),
               ValueListenableBuilder<int>(
                 valueListenable: taskCount,
@@ -108,8 +109,9 @@ class _Home extends StatelessWidget {
               ),
               SizedBox(height: spacing),
               FilledButton(
-                onPressed: () => MicroNavigation.of(context)
-                    .push<Object?>(LaunchpadRoutes.tasks).ignore(),
+                onPressed: () => MicroNavigation.of(
+                  context,
+                ).push<Object?>(LaunchpadRoutes.tasks).ignore(),
                 child: const Text('Open tasks'),
               ),
             ],

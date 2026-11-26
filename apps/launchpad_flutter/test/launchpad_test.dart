@@ -22,41 +22,46 @@ void main() {
     expect(actual.requiredCaps, expected.requiredCaps);
   });
 
-  testWidgets('host loads task feature, receives event, retains data on remount',
-      (tester) async {
-    final session = LaunchpadSession();
-    addTearDown(session.dispose);
-    await tester.pumpWidget(LaunchpadApp(session: session));
-    await tester.pumpAndSettle();
-    expect(find.text('Tasks added: 0'), findsOneWidget);
-    expect(session.app.registry.isLoaded('launchpad_tasks'), isFalse);
+  testWidgets(
+    'host loads task feature, receives event, retains data on remount',
+    (tester) async {
+      final session = LaunchpadSession();
+      addTearDown(session.dispose);
+      await tester.pumpWidget(LaunchpadApp(session: session));
+      await tester.pumpAndSettle();
+      expect(find.text('Tasks added: 0'), findsOneWidget);
+      expect(session.app.registry.isLoaded('launchpad_tasks'), isFalse);
 
-    await tester.tap(find.text('Open tasks'));
-    await tester.pumpAndSettle();
-    expect(session.app.registry.isLoaded('launchpad_tasks'), isTrue);
-    expect(session.app.registry.registerOnBusCount('launchpad_tasks'), 1);
-    expect(find.text('No tasks yet.'), findsOneWidget);
+      await tester.tap(find.text('Open tasks'));
+      await tester.pumpAndSettle();
+      expect(session.app.registry.isLoaded('launchpad_tasks'), isTrue);
+      expect(session.app.registry.registerOnBusCount('launchpad_tasks'), 1);
+      expect(find.text('No tasks yet.'), findsOneWidget);
 
-    await tester.tap(find.text('Add task'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a task title.'), findsOneWidget);
-    expect(session.taskCount.value, 0);
+      await tester.tap(find.text('Add task'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a task title.'), findsOneWidget);
+      expect(session.taskCount.value, 0);
 
-    await tester.enterText(find.byKey(const Key('task-title')), 'Review build');
-    await tester.tap(find.text('Add task'));
-    await tester.pumpAndSettle();
-    expect(find.text('Review build'), findsOneWidget);
-    expect(session.taskCount.value, 1);
+      await tester.enterText(
+        find.byKey(const Key('task-title')),
+        'Review build',
+      );
+      await tester.tap(find.text('Add task'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review build'), findsOneWidget);
+      expect(session.taskCount.value, 1);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tasks added: 1'), findsOneWidget);
-    await tester.tap(find.text('Open tasks'));
-    await tester.pumpAndSettle();
-    expect(find.text('Review build'), findsOneWidget);
-    expect(session.app.registry.registerOnBusCount('launchpad_tasks'), 1);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tasks added: 1'), findsOneWidget);
+      await tester.tap(find.text('Open tasks'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review build'), findsOneWidget);
+      expect(session.app.registry.registerOnBusCount('launchpad_tasks'), 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test('two hosts do not share task state or intent registrations', () async {
     final first = LaunchpadSession();
