@@ -100,6 +100,21 @@ class MyContract {}
         );
       });
 
+      test('detects flutter imports in mfe_jaspr', () {
+        const code = '''
+import 'package:flutter/widgets.dart';
+
+class Adapter {}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'packages/mfe_jaspr/lib/src/adapter.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.first.ruleId, 'INV-02');
+      });
+
       test('detects dart:ui imports in mfe_annotations', () {
         const code = '''
 import 'dart:ui';

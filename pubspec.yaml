@@ -11,6 +11,8 @@ workspace:
   - packages/mfe_core
   - packages/mfe_runtime
   - packages/mfe_codegen
+  - packages/mfe_jaspr
+  - packages/mfe_jaspr_codegen
   - packages/design_tokens
   - packages/mfe_concurrency
   - packages/mfe_lints
