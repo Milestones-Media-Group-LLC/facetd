@@ -1,0 +1,13 @@
+builders:
+  mfe_jaspr_module_builder:
+    import: "package:mfe_jaspr_codegen/mfe_jaspr_codegen.dart"
+    builder_factories: ["mfeJasprModuleBuilder"]
+    build_extensions: {".dart": [".jaspr.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+  mfe_jaspr_host_builder:
+    import: "package:mfe_jaspr_codegen/mfe_jaspr_codegen.dart"
+    builder_factories: ["mfeJasprHostBuilder"]
+    build_extensions: {".dart": [".jaspr_host.g.dart"]}
+    auto_apply: dependents
+    build_to: source

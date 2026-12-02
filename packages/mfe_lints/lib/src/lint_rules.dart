@@ -179,11 +179,14 @@ class _FileContext {
   /// Under `contracts/` — subject to INV-02 and INV-03.
   late final bool isContractFile = _segmentIndex('contracts') != -1;
 
-  /// Must stay pure Dart (INV-02): `contracts/*` plus `mfe_annotations`.
+  /// Must stay pure Dart (INV-02): `contracts/*`, `mfe_annotations`,
+  /// `mfe_runtime`, and the Jaspr federation packages (`mfe_jaspr`,
+  /// `mfe_jaspr_codegen`).
   late final bool isPureDartFile =
       isContractFile ||
       filePath.contains('mfe_annotations') ||
-      filePath.contains('mfe_runtime');
+      filePath.contains('mfe_runtime') ||
+      filePath.contains('mfe_jaspr');
 
   /// The package name of the enclosing feature, e.g. `catalog_mfe` for
   /// `features/catalog_mfe/lib/x.dart`. Null when not under `features/`.
