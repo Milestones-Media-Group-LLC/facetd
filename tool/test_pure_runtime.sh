@@ -23,4 +23,6 @@ cd "$scratch/mfe_runtime"
 dart pub get
 dart analyze --fatal-infos
 dart test
+# Drop test artifacts so the dry-run archive stays small and valid.
+rm -rf build .dart_tool
 dart pub publish --dry-run
