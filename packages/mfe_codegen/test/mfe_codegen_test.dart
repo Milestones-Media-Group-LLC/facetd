@@ -425,5 +425,50 @@ void main() {
       expect(MfeFederationEmitter.demoPath('/docs/*rest'), '/docs/demo-rest');
       expect(MfeFederationEmitter.demoPath('/catalog'), '/catalog');
     });
+
+    test('emits MfeFlutterViewHost and delegates to sourceClassName for controller routes', () {
+      const controllerRoute = MfeRouteSpec(
+        methodName: 'tasksPage',
+        isStatic: true,
+        path: '/tasks/:boardId',
+        isViewController: true,
+        parameters: [
+          MfeParamSpec(
+            name: 'viewContext',
+            extractedName: 'viewContext',
+            typeName: 'MfeViewContext',
+            isContext: true,
+          ),
+          MfeParamSpec(
+            name: 'boardId',
+            extractedName: 'boardId',
+            typeName: 'String',
+            isPathParam: true,
+            segmentPattern: '[^/?#]+',
+          ),
+        ],
+      );
+      final source = emitter.emit(
+        className: 'LaunchpadTasksModule',
+        sourceClassName: 'LaunchpadTasksFeature',
+        mfeId: 'launchpad_tasks',
+        routes: const [controllerRoute],
+        hasOnRegisterHook: true,
+        onRegisterTakesScope: true,
+      );
+
+      expect(source, contains('class \$LaunchpadTasksModuleFederation implements MicroAppModule'));
+      expect(source, contains('LaunchpadTasksFeature.onRegister(bus, scope);'));
+      expect(source, contains('MfeFlutterViewHost('));
+      expect(source, contains('params: params,'));
+      expect(
+        source,
+        contains("params: <String, Object?>{...uri.queryParameters, 'boardId': boardId},"),
+      );
+      expect(
+        source,
+        contains('controllerFactory: (viewContext) => LaunchpadTasksFeature.tasksPage(viewContext, boardId),'),
+      );
+    });
   });
 }

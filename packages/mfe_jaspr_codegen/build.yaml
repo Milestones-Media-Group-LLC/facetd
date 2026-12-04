@@ -5,6 +5,12 @@ builders:
     build_extensions: {".dart": [".jaspr.g.dart"]}
     auto_apply: dependents
     build_to: source
+  mfe_jaspr_descriptor_builder:
+    import: "package:mfe_jaspr_codegen/mfe_jaspr_codegen.dart"
+    builder_factories: ["mfeJasprDescriptorBuilder"]
+    build_extensions: {".dart": [".descriptor.g.dart"]}
+    auto_apply: dependents
+    build_to: source
   mfe_jaspr_host_builder:
     import: "package:mfe_jaspr_codegen/mfe_jaspr_codegen.dart"
     builder_factories: ["mfeJasprHostBuilder"]

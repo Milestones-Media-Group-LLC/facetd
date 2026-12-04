@@ -17,6 +17,12 @@ class MfeRouteSpec {
   /// When true, emit a ShellNodeSpec instead of a PageNodeSpec.
   final bool shell;
 
+  /// Static capability names required to activate this route.
+  final Set<String> requiredCaps;
+
+  /// True when the method returns a `MfeViewController<T>` rather than a widget.
+  final bool isViewController;
+
   const MfeRouteSpec({
     required this.methodName,
     required this.isStatic,
@@ -26,6 +32,8 @@ class MfeRouteSpec {
     this.nodeId,
     this.parentId,
     this.shell = false,
+    this.requiredCaps = const {},
+    this.isViewController = false,
   });
 
   /// Id written into the descriptor and the builders map.
@@ -118,7 +126,9 @@ class MfeFederationEmitter {
     required bool hasOnRegisterHook,
     bool onRegisterTakesScope = false,
     Map<String, String> requires = const {},
+    String? sourceClassName,
   }) {
+    final targetClassName = sourceClassName ?? className;
     final buffer = StringBuffer();
     final federationClassName = '\$${className}Federation';
 
@@ -168,16 +178,16 @@ class MfeFederationEmitter {
     final nodeIdList = routes.map((r) => "'${r.resolvedId}'").join(', ');
     buffer.writeln('  static const Set<String> nodeIds = {$nodeIdList};');
     buffer.writeln();
-    _writeBuilders(buffer, className, routes);
+    _writeBuilders(buffer, targetClassName, routes);
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
     if (hasOnRegisterHook) {
       final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
-      buffer.writeln('    $className.$onRegisterHook($args);');
+      buffer.writeln('    $targetClassName.$onRegisterHook($args);');
     } else {
       buffer.writeln(
-        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.',
+        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $targetClassName.',
       );
     }
     buffer.writeln('  }');
@@ -213,7 +223,7 @@ class MfeFederationEmitter {
         '        transition: MicroTransition.${route.transition.name},',
       );
       buffer.writeln(
-        '        child: ${_pageWidget(className, route, indent: 8)},',
+        '        child: ${_pageWidget(targetClassName, route, indent: 8, paramsExpression: _buildPageParamsExpr(route))},',
       );
       buffer.writeln('      );');
       buffer.writeln('    }');
@@ -238,11 +248,23 @@ class MfeFederationEmitter {
       buffer.writeln("    '${route.resolvedId}': (context, params) {");
       _writeBuilderParamExtraction(buffer, route);
       buffer.writeln(
-        '      return ${_pageWidget(className, route, indent: 6)};',
+        '      return ${_pageWidget(className, route, indent: 6, paramsExpression: 'params')};',
       );
       buffer.writeln('    },');
     }
     buffer.writeln('  };');
+  }
+
+  String _buildPageParamsExpr(MfeRouteSpec route) {
+    final extracted = [
+      for (final p in route.parameters)
+        if (!p.isContext) p,
+    ];
+    if (extracted.isEmpty) return 'uri.queryParameters';
+    final entries = extracted
+        .map((p) => "'${p.extractedName}': ${p.name}")
+        .join(', ');
+    return '<String, Object?>{...uri.queryParameters, $entries}';
   }
 
   void _writeBuilderParamExtraction(StringBuffer buffer, MfeRouteSpec route) {
@@ -322,13 +344,19 @@ class MfeFederationEmitter {
     return buffer.toString();
   }
 
-  String _callExpression(String className, MfeRouteSpec route) {
+  String _callExpression(
+    String className,
+    MfeRouteSpec route, {
+    String contextVar = 'context',
+  }) {
     final callTarget = route.isStatic
         ? '$className.${route.methodName}'
         : '$className().${route.methodName}';
     final callArgs = route.parameters
         .map((p) {
-          if (p.isContext) return 'context';
+          if (p.isContext) {
+            return p.isNamed ? '${p.name}: $contextVar' : contextVar;
+          }
           if (p.isNamed) return '${p.name}: ${p.name}';
           return p.name;
         })
@@ -343,8 +371,25 @@ class MfeFederationEmitter {
     String className,
     MfeRouteSpec route, {
     required int indent,
+    String paramsExpression = 'params',
   }) {
     final pad = ' ' * indent;
+    if (route.isViewController) {
+      final factoryCall = _callExpression(
+        className,
+        route,
+        contextVar: 'viewContext',
+      );
+      return 'MicroBoundary(\n'
+          '$pad  scope: scope.createChildScope(),\n'
+          '$pad  mfeId: mfeId,\n'
+          "$pad  routeName: '${route.path}',\n"
+          '$pad  child: MfeFlutterViewHost(\n'
+          '$pad    params: $paramsExpression,\n'
+          '$pad    controllerFactory: (viewContext) => $factoryCall,\n'
+          '$pad  ),\n'
+          '$pad)';
+    }
     return 'MicroBoundary(\n'
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'

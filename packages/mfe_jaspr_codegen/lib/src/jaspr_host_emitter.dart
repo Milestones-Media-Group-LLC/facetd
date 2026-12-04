@@ -180,6 +180,11 @@ String _emit(
       '    Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},',
     )
     ..writeln('    MicroScope? rootScope,')
+    ..writeln("    String initialLocation = '/',")
+    ..writeln('    RuntimeCapabilityGrantController? grantController,')
+    ..writeln(
+      '    CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
+    )
     ..writeln('  }) : app = JasprMicroApp(')
     ..writeln('         bus: bus,')
     ..writeln('         host: _hostDescriptor,')
@@ -290,9 +295,14 @@ String _emit(
     ..writeln('         },')
     ..writeln('         providedContracts: providedContracts,')
     ..writeln('         rootScope: rootScope,')
+    ..writeln('         initialLocation: initialLocation,')
+    ..writeln('         grantController: grantController,')
+    ..writeln('         revocationStrategy: revocationStrategy,')
     ..writeln('       );')
     ..writeln()
     ..writeln('  final JasprMicroApp app;')
+    ..writeln()
+    ..writeln('  JasprFederationRegistry get registry => app.registry;')
     ..writeln('}')
     ..writeln()
     ..writeln('const MfeGraphDescriptor _hostDescriptor = MfeGraphDescriptor(')

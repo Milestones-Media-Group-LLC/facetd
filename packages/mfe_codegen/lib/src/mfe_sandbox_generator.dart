@@ -1,64 +1,103 @@
 import 'dart:async';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'mfe_federation_emitter.dart';
+import 'mfe_module_reader.dart';
+
+const _sandboxFrontendChecker = TypeChecker.any([
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontend',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontend',
+  ),
+]);
+
+const _sandboxTargetChecker = TypeChecker.any([
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontendTarget',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontendTarget',
+  ),
+]);
 
 /// Generates a standalone `main()` workbench (`.sandbox.g.dart`) for every
-/// `@MicroFrontend` class: mounts routes through the generated federation,
-/// toggles between `MfeDesignTokens.baseline()` and `MfeDesignTokens.dark()`,
-/// offers quick-launch chips for every `@MicroRoute`, and logs bus events.
-class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
+/// `@MicroFrontend` or `@MicroFrontendTarget` class: mounts routes through the
+/// generated federation, toggles between `MfeDesignTokens.baseline()` and
+/// `MfeDesignTokens.dark()`, offers quick-launch chips for every `@MicroRoute`,
+/// and logs bus events.
+class MicroSandboxGenerator extends Generator {
   const MicroSandboxGenerator();
 
   @override
+  Future<String?> generate(LibraryReader library, BuildStep buildStep) async {
+    final outputs = <String>[];
+    final seen = <Element>{};
+
+    for (final annotated in library.annotatedWith(_sandboxFrontendChecker)) {
+      seen.add(annotated.element);
+      final model = await readMfeModule(
+        annotated.element,
+        annotated.annotation,
+        buildStep,
+      );
+      outputs.add(_emitSandbox(model, buildStep));
+    }
+    for (final annotated in library.annotatedWith(_sandboxTargetChecker)) {
+      if (seen.contains(annotated.element)) {
+        throw InvalidGenerationSourceError(
+          'Class cannot be annotated with both @MicroFrontend and @MicroFrontendTarget.',
+          element: annotated.element,
+        );
+      }
+      final model = await readMfeTargetModule(
+        annotated.element,
+        annotated.annotation,
+        buildStep,
+      );
+      outputs.add(_emitSandbox(model, buildStep));
+    }
+
+    if (outputs.isEmpty) return null;
+    return outputs.join('\n\n');
+  }
+
   FutureOr<String> generateForAnnotatedElement(
     Element element,
     ConstantReader annotation,
     BuildStep buildStep,
-  ) {
-    if (element is! ClassElement) {
-      throw InvalidGenerationSourceError(
-        '@MicroFrontend can only be applied to classes.',
-        element: element,
-      );
-    }
+  ) async {
+    final model = await readMfeModule(element, annotation, buildStep);
+    return _emitSandbox(model, buildStep);
+  }
 
-    final className = element.name ?? '';
-    final mfeId = annotation.read('id').stringValue;
-    final tokensImport = annotation.peek('tokensImport')?.stringValue ?? _defaultTokensImport;
+  String _emitSandbox(MfeModuleModel model, BuildStep buildStep) {
+    final className = model.className;
+    final mfeId = model.mfeId;
+    final tokensImport = model.tokensImport ?? _defaultTokensImport;
     if (tokensImport.isEmpty || tokensImport.contains("'")) {
       throw InvalidGenerationSourceError(
-        '@MicroFrontend.tokensImport must be a non-empty import URI without quotes.',
-        element: element,
+        'tokensImport must be a non-empty import URI without quotes.',
       );
     }
     final sourceFileName = buildStep.inputId.pathSegments.last;
-
-    final routeChecker = const TypeChecker.any([
-      TypeChecker.fromUrl('package:mfe_annotations/src/annotations.dart#MicroRoute'),
-      TypeChecker.fromUrl('package:mfe_annotations/mfe_annotations.dart#MicroRoute'),
-    ]);
 
     // Turn every @MicroRoute pattern (e.g. /checkout/:cartId) into a demo path
     // (/checkout/demo-cartId) for the quick-launch chips; the first one seeds
     // the route text field.
     final quickRoutes = <String>[];
-    for (final method in element.methods) {
-      if (routeChecker.hasAnnotationOf(method)) {
-        final routeAnnotation = routeChecker.firstAnnotationOf(method)!;
-        final path = ConstantReader(routeAnnotation).read('path').stringValue;
-        final demo = MfeFederationEmitter.demoPath(path);
-        if (demo.contains("'")) {
-          throw InvalidGenerationSourceError(
-            "@MicroRoute path '$path' must not contain single quotes.",
-            element: method,
-          );
-        }
-        quickRoutes.add(demo);
+    for (final route in model.routes) {
+      final path = route.path;
+      final demo = MfeFederationEmitter.demoPath(path);
+      if (demo.contains("'")) {
+        throw InvalidGenerationSourceError(
+          "@MicroRoute path '$path' must not contain single quotes.",
+        );
       }
+      quickRoutes.add(demo);
     }
     final defaultRoute = quickRoutes.isEmpty ? '/' : quickRoutes.first;
     final quickRouteList = quickRoutes.map((r) => "'$r'").join(', ');

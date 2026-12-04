@@ -235,6 +235,11 @@ String _emit(
     )
     ..writeln('    MicroScope? rootScope,')
     ..writeln('    MfeChunkInstaller? chunkInstaller,')
+    ..writeln("    String initialLocation = '/',")
+    ..writeln('    CapabilityGrantController? grantController,')
+    ..writeln(
+      '    CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
+    )
     ..writeln('  }) : app = MicroApp(')
     ..writeln('         bus: bus,')
     ..writeln('         host: _hostDescriptor,')
@@ -344,6 +349,9 @@ String _emit(
     ..writeln('         providedContracts: providedContracts,')
     ..writeln('         rootScope: rootScope,')
     ..writeln('         chunkInstaller: chunkInstaller,')
+    ..writeln('         initialLocation: initialLocation,')
+    ..writeln('         grantController: grantController,')
+    ..writeln('         revocationStrategy: revocationStrategy,')
     ..writeln('       );')
     ..writeln()
     ..writeln('  final MicroApp app;')

@@ -37,6 +37,72 @@ class JasprLocationController {
   }
 }
 
+/// Imperative navigation handle exposed via [JasprMicroNavigation].
+abstract interface class JasprNavigator {
+  String get currentLocation;
+  bool get canPop;
+  void push(String location);
+  void go(String location);
+  void pop();
+}
+
+/// Exposes the enclosing [JasprNavigator] to descendants of
+/// [JasprMicroRouter].
+class JasprMicroNavigation extends InheritedComponent {
+  final JasprNavigator navigator;
+
+  const JasprMicroNavigation({
+    super.key,
+    required this.navigator,
+    required super.child,
+  });
+
+  /// Returns the nearest [JasprNavigator], or `null` when none is mounted.
+  static JasprNavigator? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedComponentOfExactType<JasprMicroNavigation>()
+        ?.navigator;
+  }
+
+  /// Returns the nearest [JasprNavigator], throwing a [StateError] when none
+  /// is mounted above [context].
+  static JasprNavigator of(BuildContext context) {
+    final navigator = maybeOf(context);
+    if (navigator == null) {
+      throw StateError(
+        'No JasprMicroNavigation found above this component. Mount routes '
+        'inside a JasprMicroRouter or wrap them with JasprMicroNavigation.',
+      );
+    }
+    return navigator;
+  }
+
+  @override
+  bool updateShouldNotify(JasprMicroNavigation oldComponent) =>
+      !identical(oldComponent.navigator, navigator);
+}
+
+class _RouterJasprNavigator implements JasprNavigator {
+  const _RouterJasprNavigator(this._state);
+
+  final _JasprMicroRouterState _state;
+
+  @override
+  String get currentLocation => _state._location;
+
+  @override
+  bool get canPop => _state.canPop;
+
+  @override
+  void push(String location) => _state.push(location);
+
+  @override
+  void go(String location) => _state.go(location);
+
+  @override
+  void pop() => _state.pop();
+}
+
 /// Renders one composed location.
 ///
 /// Matching and ACL run synchronously. A denied chain renders
@@ -46,7 +112,7 @@ class JasprLocationController {
 /// is a child of the registry root and is disposed when the location changes.
 class JasprMicroRouter extends StatefulComponent {
   final JasprMicroApp app;
-  final String initialLocation;
+  final String? initialLocation;
   final JasprLocationController? location;
   final Component Function(BuildContext context, String location)?
   notFoundBuilder;
@@ -57,7 +123,7 @@ class JasprMicroRouter extends StatefulComponent {
   const JasprMicroRouter({
     super.key,
     required this.app,
-    this.initialLocation = '/',
+    this.initialLocation,
     this.location,
     this.notFoundBuilder,
     this.deniedBuilder,
@@ -72,6 +138,8 @@ enum _Phase { ready, loading, rejected, denied, missing, failed }
 
 class _JasprMicroRouterState extends State<JasprMicroRouter> {
   late String _location;
+  late List<String> _history;
+  late final JasprNavigator _navigator = _RouterJasprNavigator(this);
   late final DagScopePool _pool;
   JasprRouteResolution? _resolution;
   _Phase _phase = _Phase.missing;
@@ -84,14 +152,22 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
   Component? _cachedPage;
   int _cachedGeneration = -1;
 
+  bool get canPop => _history.length > 1;
+
   @override
   void initState() {
     super.initState();
     _pool = DagScopePool(rootScope: component.app.registry.rootScope);
-    _location = component.location?.location ?? component.initialLocation;
+    final rawInitial =
+        component.location?.location ??
+        component.initialLocation ??
+        component.app.initialLocation;
+    _location = _normalize(rawInitial);
+    _history = <String>[_location];
     component.location?.addListener(_onLocation);
+    component.app.grantController?.addListener(_onGrantsChanged);
     _apply(
-      resolveJasprRoute(component.app, Uri.parse(_normalize(_location))),
+      resolveJasprRoute(component.app, Uri.parse(_location)),
       notify: false,
     );
   }
@@ -99,16 +175,24 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
   @override
   void didUpdateComponent(JasprMicroRouter oldComponent) {
     super.didUpdateComponent(oldComponent);
+    if (!identical(oldComponent.app, component.app)) {
+      oldComponent.app.grantController?.removeListener(_onGrantsChanged);
+      component.app.grantController?.addListener(_onGrantsChanged);
+    }
     if (!identical(oldComponent.location, component.location)) {
       oldComponent.location?.removeListener(_onLocation);
       component.location?.addListener(_onLocation);
-      final next = component.location?.location ?? _location;
-      if (next != _location) {
-        _location = next;
-        _apply(
-          resolveJasprRoute(component.app, Uri.parse(_normalize(_location))),
-          notify: true,
-        );
+      final nextRaw = component.location?.location;
+      if (nextRaw != null) {
+        final next = _normalize(nextRaw);
+        if (next != _location) {
+          _location = next;
+          _history = <String>[next];
+          _apply(
+            resolveJasprRoute(component.app, Uri.parse(_location)),
+            notify: true,
+          );
+        }
       }
     }
   }
@@ -116,6 +200,7 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
   @override
   void dispose() {
     component.location?.removeListener(_onLocation);
+    component.app.grantController?.removeListener(_onGrantsChanged);
     _releaseDag();
     unawaited(_pool.dispose());
     final hostScope = _hostScope;
@@ -124,28 +209,118 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
     super.dispose();
   }
 
-  void go(String location) {
-    final controller = component.location;
-    if (controller != null) {
-      controller.go(location);
-      return;
-    }
-    if (location == _location) return;
-    _location = location;
+  void push(String location) {
+    final target = _normalize(location);
+    if (target == _location) return;
+    _history = <String>[..._history, target];
+    _location = target;
+    component.location?.go(target);
     _apply(
-      resolveJasprRoute(component.app, Uri.parse(_normalize(location))),
+      resolveJasprRoute(component.app, Uri.parse(target)),
+      notify: true,
+    );
+  }
+
+  void go(String location) {
+    final target = _normalize(location);
+    final changed = target != _location || _history.length != 1;
+    if (!changed) return;
+    _history = <String>[target];
+    _location = target;
+    component.location?.go(target);
+    _apply(
+      resolveJasprRoute(component.app, Uri.parse(target)),
+      notify: true,
+    );
+  }
+
+  void pop() {
+    if (_history.length <= 1) return;
+    final popped = _history.sublist(0, _history.length - 1);
+    final target = popped.last;
+    _history = popped;
+    _location = target;
+    component.location?.go(target);
+    _apply(
+      resolveJasprRoute(component.app, Uri.parse(target)),
       notify: true,
     );
   }
 
   void _onLocation() {
-    final next = component.location?.location;
-    if (next == null || next == _location) return;
+    final raw = component.location?.location;
+    if (raw == null) return;
+    final next = _normalize(raw);
+    if (next == _location) return;
     _location = next;
+    _history = <String>[next];
     _apply(
-      resolveJasprRoute(component.app, Uri.parse(_normalize(next))),
+      resolveJasprRoute(component.app, Uri.parse(next)),
       notify: true,
     );
+  }
+
+  void _onGrantsChanged() {
+    final resolutions = <JasprRouteResolution>[
+      for (final loc in _history)
+        resolveJasprRoute(component.app, Uri.parse(_normalize(loc))),
+    ];
+    var firstDenied = -1;
+    for (var i = 0; i < resolutions.length; i++) {
+      if (resolutions[i] is JasprRouteDenied) {
+        firstDenied = i;
+        break;
+      }
+    }
+    switch (component.app.revocationStrategy) {
+      case PreserveInPlace():
+        final latest = resolutions.last;
+        final wasDenied =
+            _resolution is JasprRouteDenied || _phase == _Phase.denied;
+        final isDenied = latest is JasprRouteDenied;
+        if (wasDenied != isDenied || isDenied) {
+          _apply(latest, notify: true);
+        }
+      case TruncateToAllowed():
+        if (firstDenied == -1) {
+          if (_resolution is JasprRouteDenied || _phase == _Phase.denied) {
+            _apply(resolutions.last, notify: true);
+          }
+          return;
+        }
+        if (firstDenied > 0) {
+          final allowedHistory = _history.sublist(0, firstDenied);
+          final target = allowedHistory.last;
+          _history = allowedHistory;
+          _location = target;
+          component.location?.go(target);
+          _apply(resolutions[firstDenied - 1], notify: true);
+          return;
+        }
+        final fallback = _normalize(
+          component.initialLocation ?? component.app.initialLocation,
+        );
+        _history = <String>[fallback];
+        _location = fallback;
+        component.location?.go(fallback);
+        _apply(
+          resolveJasprRoute(component.app, Uri.parse(fallback)),
+          notify: true,
+        );
+      case TruncateWithDenialPage():
+        if (firstDenied == -1) {
+          if (_resolution is JasprRouteDenied || _phase == _Phase.denied) {
+            _apply(resolutions.last, notify: true);
+          }
+          return;
+        }
+        final truncated = _history.sublist(0, firstDenied + 1);
+        final target = truncated.last;
+        _history = truncated;
+        _location = target;
+        component.location?.go(target);
+        _apply(resolutions[firstDenied], notify: true);
+    }
   }
 
   void _apply(JasprRouteResolution resolution, {required bool notify}) {
@@ -240,51 +415,57 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
 
   @override
   Component build(BuildContext context) {
-    final resolution = _resolution;
-    final Component page;
-    if (resolution is JasprRouteDenied || _phase == _Phase.denied) {
-      final denied = resolution is JasprRouteDenied ? resolution : null;
-      page = denied == null
-          ? div(const [Component.text('Access denied')])
-          : (component.deniedBuilder?.call(context, denied) ??
-                _defaultDenied(denied));
-    } else if (resolution is JasprRouteNotFound || _phase == _Phase.missing) {
-      page =
-          component.notFoundBuilder?.call(context, _location) ??
-          div(
-            [Component.text('Not found: $_location')],
+    final content = Builder(
+      builder: (innerContext) {
+        final resolution = _resolution;
+        if (resolution is JasprRouteDenied || _phase == _Phase.denied) {
+          final denied = resolution is JasprRouteDenied ? resolution : null;
+          return denied == null
+              ? div(const [Component.text('Access denied')])
+              : (component.deniedBuilder?.call(innerContext, denied) ??
+                    _defaultDenied(denied));
+        } else if (resolution is JasprRouteNotFound ||
+            _phase == _Phase.missing) {
+          return component.notFoundBuilder?.call(innerContext, _location) ??
+              div(
+                [Component.text('Not found: $_location')],
+                attributes: const {'role': 'alert'},
+              );
+        } else if (_phase == _Phase.loading && resolution is JasprRouteMatched) {
+          final mfeId = resolution.mfeId ?? '';
+          return component.loadingBuilder?.call(innerContext, mfeId) ??
+              div(
+                [Component.text('Loading $mfeId')],
+                attributes: const {'data-mfe-loading': 'true'},
+              );
+        } else if (_phase == _Phase.rejected &&
+            resolution is JasprRouteMatched) {
+          final guard = _rejector;
+          return guard == null
+              ? div(const [Component.text('Route blocked')])
+              : guard.buildRejected(innerContext, resolution.location);
+        } else if (_phase == _Phase.failed) {
+          return div(
+            [Component.text('Failed to load MFE: ${_loadError ?? 'unknown'}')],
             attributes: const {'role': 'alert'},
           );
-    } else if (_phase == _Phase.loading && resolution is JasprRouteMatched) {
-      final mfeId = resolution.mfeId ?? '';
-      page =
-          component.loadingBuilder?.call(context, mfeId) ??
-          div(
-            [Component.text('Loading $mfeId')],
-            attributes: const {'data-mfe-loading': 'true'},
-          );
-    } else if (_phase == _Phase.rejected && resolution is JasprRouteMatched) {
-      final guard = _rejector;
-      page = guard == null
-          ? div(const [Component.text('Route blocked')])
-          : guard.buildRejected(context, resolution.location);
-    } else if (_phase == _Phase.failed) {
-      page = div(
-        [Component.text('Failed to load MFE: ${_loadError ?? 'unknown'}')],
-        attributes: const {'role': 'alert'},
-      );
-    } else if (resolution is JasprRouteMatched) {
-      page = _ready(context, resolution);
-    } else {
-      page = div(const [Component.text('Not found')]);
-    }
+        } else if (resolution is JasprRouteMatched) {
+          return _ready(innerContext, resolution);
+        } else {
+          return div(const [Component.text('Not found')]);
+        }
+      },
+    );
 
     final scoped = _dagScopes.isEmpty
-        ? page
-        : JasprMicroDagScopeProvider(scopes: _dagScopes, child: page);
-    return JasprMicroScopeProvider(
-      scope: component.app.registry.rootScope,
-      child: scoped,
+        ? content
+        : JasprMicroDagScopeProvider(scopes: _dagScopes, child: content);
+    return JasprMicroNavigation(
+      navigator: _navigator,
+      child: JasprMicroScopeProvider(
+        scope: component.app.registry.rootScope,
+        child: scoped,
+      ),
     );
   }
 
