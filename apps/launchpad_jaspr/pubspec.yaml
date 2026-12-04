@@ -1,0 +1,27 @@
+name: launchpad_jaspr
+description: Pure-Dart Jaspr SSR host app sharing launchpad_tasks_feature with launchpad_flutter.
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+
+environment:
+  sdk: "^3.9.0"
+
+dependencies:
+  design_tokens_core: any
+  jaspr: ^0.23.0
+  launchpad_tasks_contract: any
+  launchpad_tasks_feature: any
+  launchpad_tasks_jaspr_mfe: any
+  mfe_annotations: any
+  mfe_jaspr: any
+  mfe_runtime: any
+  mfe_ui: any
+  mfe_ui_jaspr: any
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  jaspr_test: ^0.23.0
+  mfe_jaspr_codegen: any
+  test: ^1.25.0
