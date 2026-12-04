@@ -1,62 +1,78 @@
 #!/usr/bin/env bash
-# Analyze and test the Jaspr packages outside the Flutter workspace.
+# Analyze and test all pure-Dart & Jaspr packages outside the Flutter workspace.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-copy_package() {
-  local name="$1"
-  cp -R "$root/packages/$name" "$scratch/$name"
-  sed '/^resolution:/d' "$scratch/$name/pubspec.yaml" > "$scratch/$name/pubspec.tmp"
-  mv "$scratch/$name/pubspec.tmp" "$scratch/$name/pubspec.yaml"
+cp "$root/analysis_options.yaml" "$scratch/analysis_options.yaml"
+
+cat > "$scratch/pubspec.yaml" <<'YAML'
+name: pure_dart_jaspr_workspace
+environment:
+  sdk: "^3.9.0"
+
+workspace:
+  - packages/mfe_annotations
+  - packages/mfe_runtime
+  - packages/design_tokens_core
+  - packages/mfe_ui
+  - packages/mfe_jaspr
+  - packages/mfe_ui_jaspr
+  - packages/mfe_codegen
+  - packages/mfe_jaspr_codegen
+  - packages/mfe_lints
+  - contracts/launchpad_tasks_contract
+  - packages/launchpad_tasks_feature
+  - features/launchpad_tasks_jaspr_mfe
+  - apps/launchpad_jaspr
+YAML
+
+copy_pkg() {
+  local rel="$1"
+  mkdir -p "$(dirname "$scratch/$rel")"
+  cp -R "$root/$rel" "$scratch/$rel"
+  rm -rf "$scratch/$rel/.dart_tool"
 }
 
-copy_package mfe_annotations
-copy_package mfe_runtime
-copy_package mfe_codegen
-copy_package mfe_jaspr
-copy_package mfe_jaspr_codegen
-copy_package mfe_lints
-
-cat > "$scratch/mfe_jaspr/pubspec_overrides.yaml" <<'YAML'
-dependency_overrides:
-  mfe_annotations:
-    path: ../mfe_annotations
-  mfe_runtime:
-    path: ../mfe_runtime
-YAML
-
-cat > "$scratch/mfe_jaspr_codegen/pubspec_overrides.yaml" <<'YAML'
-dependency_overrides:
-  mfe_annotations:
-    path: ../mfe_annotations
-  mfe_codegen:
-    path: ../mfe_codegen
-YAML
-
-cat > "$scratch/mfe_codegen/pubspec_overrides.yaml" <<'YAML'
-dependency_overrides:
-  mfe_annotations:
-    path: ../mfe_annotations
-YAML
+for pkg in \
+  packages/mfe_annotations \
+  packages/mfe_runtime \
+  packages/design_tokens_core \
+  packages/mfe_ui \
+  packages/mfe_jaspr \
+  packages/mfe_ui_jaspr \
+  packages/mfe_codegen \
+  packages/mfe_jaspr_codegen \
+  packages/mfe_lints \
+  contracts/launchpad_tasks_contract \
+  packages/launchpad_tasks_feature \
+  features/launchpad_tasks_jaspr_mfe \
+  apps/launchpad_jaspr; do
+  copy_pkg "$pkg"
+done
 
 (
-  cd "$scratch/mfe_jaspr"
+  cd "$scratch"
   dart pub get
   dart analyze --fatal-infos
-  dart test
-)
 
-(
-  cd "$scratch/mfe_jaspr_codegen"
-  dart pub get
-  dart analyze --fatal-infos
-  dart test
-)
+  for pkg in \
+    packages/mfe_annotations \
+    packages/mfe_runtime \
+    packages/design_tokens_core \
+    packages/mfe_ui \
+    packages/mfe_jaspr \
+    packages/mfe_ui_jaspr \
+    packages/mfe_codegen \
+    packages/mfe_jaspr_codegen \
+    contracts/launchpad_tasks_contract \
+    packages/launchpad_tasks_feature \
+    apps/launchpad_jaspr; do
+    echo "Testing $pkg (pure Dart)..."
+    (cd "$pkg" && dart test)
+  done
 
-(
-  cd "$scratch/mfe_lints"
-  dart pub get
-  dart test test/mfe_lints_test.dart
+  echo "Testing packages/mfe_lints (MfeLinter suite)..."
+  (cd packages/mfe_lints && dart test --name "MfeLinter")
 )

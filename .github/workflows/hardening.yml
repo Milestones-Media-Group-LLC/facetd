@@ -81,6 +81,10 @@ jobs:
           pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run test:changed
+      - name: Pure Dart runtime isolation
+        run: bash tool/test_pure_runtime.sh
+      - name: Pure Dart & Jaspr workspace isolation
+        run: bash tool/test_jaspr.sh
 
   codegen:
     name: Codegen drift
