@@ -13,6 +13,12 @@ const _frontendChecker = TypeChecker.any([
   TypeChecker.fromUrl(
     'package:mfe_annotations/mfe_annotations.dart#MicroFrontend',
   ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontendTarget',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontendTarget',
+  ),
 ]);
 
 /// Generates `<library>.host.g.dart` from a [@MicroHost] class.
@@ -25,30 +31,38 @@ class MicroHostGenerator extends GeneratorForAnnotation<MicroHost> {
     ConstantReader annotation,
     BuildStep buildStep,
   ) async {
-    if (element is! ClassElement || element.name == null) {
-      throw InvalidGenerationSourceError(
-        '@MicroHost can only be applied to classes.',
-        element: element,
-      );
-    }
-    final hostNodes = [
-      for (final object in annotation.read('host').listValue)
-        decodeNode(object),
-    ];
-    final mounts = <HostMount>[];
-    for (final object in annotation.read('mounts').listValue) {
-      mounts.add(await _decodeMount(object, element, buildStep));
-    }
     return emitHostLibrary(
-      HostProgram(
-        className: element.name!,
-        libraryUri: element.library.uri.toString(),
-        hostNodes: hostNodes,
-        mounts: mounts,
-        rootGrants: _stringSet(annotation.read('grants').objectValue),
-      ),
+      await decodeHostProgram(element, annotation, buildStep),
     );
   }
+}
+
+/// Decodes a `@MicroHost`-annotated [element] into a validated [HostProgram].
+Future<HostProgram> decodeHostProgram(
+  Element element,
+  ConstantReader annotation,
+  BuildStep buildStep,
+) async {
+  if (element is! ClassElement || element.name == null) {
+    throw InvalidGenerationSourceError(
+      '@MicroHost can only be applied to classes.',
+      element: element,
+    );
+  }
+  final hostNodes = [
+    for (final object in annotation.read('host').listValue) decodeNode(object),
+  ];
+  final mounts = <HostMount>[];
+  for (final object in annotation.read('mounts').listValue) {
+    mounts.add(await _decodeMount(object, element, buildStep));
+  }
+  return HostProgram(
+    className: element.name!,
+    libraryUri: element.library.uri.toString(),
+    hostNodes: hostNodes,
+    mounts: mounts,
+    rootGrants: _stringSet(annotation.read('grants').objectValue),
+  );
 }
 
 Future<HostMount> _decodeMount(
@@ -74,7 +88,7 @@ Future<HostMount> _decodeMount(
   final federation = _federationClass(library);
   if (federation == null) {
     throw InvalidGenerationSourceError(
-      'No @MicroFrontend class in ${decoded.moduleUri}.',
+      'No @MicroFrontend or @MicroFrontendTarget class in ${decoded.moduleUri}.',
       element: element,
     );
   }

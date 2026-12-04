@@ -36,6 +36,9 @@ class JasprMicroApp implements JasprMicroComposition {
     Map<String, Map<String, String> Function()> loadedRequires = const {},
     Map<String, String> providedContracts = const {},
     this.addressParams = const {},
+    this.initialLocation = '/',
+    this.grantController,
+    this.revocationStrategy = const PreserveInPlace(),
     MicroScope? rootScope,
   }) : modules = List<graph.MfeGraphDescriptor>.unmodifiable(modules) {
     final validation = graph.validate(
@@ -101,6 +104,9 @@ class JasprMicroApp implements JasprMicroComposition {
   final Set<graph.NodeKey> canonicalMounts;
   final Set<String> rootGrants;
   final Map<String, Set<String>> addressParams;
+  final String initialLocation;
+  final RuntimeCapabilityGrantController? grantController;
+  final CapabilityRevocationStrategy revocationStrategy;
   late final JasprFederationRegistry registry;
   late final RuntimeMfeLoader<JasprMicroModule> mfeLoader;
   late final JasprHydrationChunkLoader chunks;
@@ -113,7 +119,21 @@ class JasprMicroApp implements JasprMicroComposition {
 
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
-    final scopedGrants = registry.rootScope.maybeGet<graph.CapabilityGrants>();
+    final scopedFromScope = registry.rootScope
+        .maybeGet<graph.CapabilityGrants>();
+    final scopedFromController = grantController?.value;
+    final graph.CapabilityGrants? scopedGrants;
+    if (scopedFromController != null && scopedFromScope != null) {
+      scopedGrants = graph.CapabilityGrants(
+        <String>{...scopedFromController.caps, ...scopedFromScope.caps},
+        denied: <String>{
+          ...scopedFromController.denied,
+          ...scopedFromScope.denied,
+        },
+      );
+    } else {
+      scopedGrants = scopedFromController ?? scopedFromScope;
+    }
 
     var effectiveMasks = mountMaskCaps;
     var effectiveDenies = mountDeniedCaps;

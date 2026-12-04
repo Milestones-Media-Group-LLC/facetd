@@ -251,5 +251,20 @@ void main() {
         ),
       );
     });
+
+    test('forwards initialLocation, grantController, and revocationStrategy', () {
+      final source = emitHostLibrary(program(), onWarning: (_) {});
+      expect(source, contains("String initialLocation = '/',"));
+      expect(source, contains('CapabilityGrantController? grantController,'));
+      expect(
+        source,
+        contains(
+          'CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
+        ),
+      );
+      expect(source, contains('initialLocation: initialLocation,'));
+      expect(source, contains('grantController: grantController,'));
+      expect(source, contains('revocationStrategy: revocationStrategy,'));
+    });
   });
 }

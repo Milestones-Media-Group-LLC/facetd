@@ -25,6 +25,9 @@ class $ShowcaseAppMicroApp {
     Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},
     MicroScope? rootScope,
     MfeChunkInstaller? chunkInstaller,
+    String initialLocation = '/',
+    CapabilityGrantController? grantController,
+    CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),
   }) : app = MicroApp(
          bus: bus,
          host: _hostDescriptor,
@@ -57,6 +60,9 @@ class $ShowcaseAppMicroApp {
          providedContracts: providedContracts,
          rootScope: rootScope,
          chunkInstaller: chunkInstaller,
+         initialLocation: initialLocation,
+         grantController: grantController,
+         revocationStrategy: revocationStrategy,
        );
 
   final MicroApp app;

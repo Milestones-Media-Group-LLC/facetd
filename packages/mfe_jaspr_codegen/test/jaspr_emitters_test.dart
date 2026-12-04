@@ -125,4 +125,65 @@ void main() {
       throwsA(isA<InvalidGenerationSourceError>()),
     );
   });
+
+  test('federation emitter emits MfeJasprViewHost and delegates to sourceClassName', () {
+    final source = const JasprFederationEmitter().emit(
+      className: 'LaunchpadTasksModule',
+      sourceClassName: 'LaunchpadTasksFeature',
+      mfeId: 'launchpad_tasks',
+      hasOnRegisterHook: true,
+      onRegisterTakesScope: true,
+      requires: const {'launchpad_tasks': '^0.1.0'},
+      routes: const [
+        MfeRouteSpec(
+          methodName: 'tasksPage',
+          isStatic: true,
+          path: '/tasks',
+          isViewController: true,
+          parameters: [
+            MfeParamSpec(
+              name: 'viewContext',
+              extractedName: 'viewContext',
+              typeName: 'MfeViewContext',
+              isContext: true,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(source, contains('LaunchpadTasksFeature.onRegister(bus, scope);'));
+    expect(source, contains('MfeJasprViewHost('));
+    expect(source, contains('params: params,'));
+    expect(
+      source,
+      contains('controllerFactory: (viewContext) => LaunchpadTasksFeature.tasksPage(viewContext),'),
+    );
+    expect(source, isNot(contains('package:flutter')));
+  });
+
+  test('host emitter exposes registry and forwards grantController/initialLocation', () {
+    final source = emitJasprHostLibrary(
+      const HostProgram(
+        className: 'LaunchpadHost',
+        libraryUri: 'package:launchpad_jaspr/app.dart',
+        hostNodes: [PageNodeSpec(id: 'home', segments: [])],
+      ),
+    );
+    expect(source, contains("String initialLocation = '/',"));
+    expect(
+      source,
+      contains('RuntimeCapabilityGrantController? grantController,'),
+    );
+    expect(
+      source,
+      contains(
+        'CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
+      ),
+    );
+    expect(
+      source,
+      contains('JasprFederationRegistry get registry => app.registry;'),
+    );
+  });
 }

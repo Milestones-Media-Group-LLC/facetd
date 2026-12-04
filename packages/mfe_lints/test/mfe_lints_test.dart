@@ -129,6 +129,48 @@ class Marker {}
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-02');
       });
+
+      test('detects flutter imports in pure-Dart UI, feature, and Jaspr packages', () {
+        const code = "import 'package:flutter/material.dart';\n";
+        for (final path in const [
+          'packages/design_tokens_core/lib/ir.dart',
+          'packages/mfe_ui/lib/mfe_ui.dart',
+          'packages/mfe_ui_jaspr/lib/mfe_ui_jaspr.dart',
+          'packages/mfe_jaspr_codegen/lib/src/gen.dart',
+          'packages/launchpad_tasks_feature/lib/feature.dart',
+          'features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart',
+          'apps/launchpad_jaspr/lib/main.dart',
+        ]) {
+          final violations = MfeLinter.analyzeSource(
+            filePath: path,
+            sourceCode: code,
+          );
+          expect(
+            violations.map((v) => v.ruleId),
+            ['INV-02'],
+            reason: 'Expected INV-02 violation for $path',
+          );
+        }
+      });
+
+      test('allows flutter imports in mfe_ui_flutter and Flutter MFE targets/hosts', () {
+        const code = "import 'package:flutter/material.dart';\n";
+        for (final path in const [
+          'packages/mfe_ui_flutter/lib/mfe_ui_flutter.dart',
+          'features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart',
+          'apps/launchpad_flutter/lib/main.dart',
+        ]) {
+          final violations = MfeLinter.analyzeSource(
+            filePath: path,
+            sourceCode: code,
+          );
+          expect(
+            violations,
+            isEmpty,
+            reason: 'Expected Flutter import to be allowed in $path',
+          );
+        }
+      });
     });
 
     group('INV-03 (sealed contract hierarchies)', () {
@@ -628,6 +670,30 @@ class EmptyModule {
 ''';
         final violations = MfeLinter.analyzeSource(
           filePath: 'features/checkout_mfe/lib/checkout_module.mfe.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, isEmpty);
+      });
+
+      test('passes builders map wrapping Jaspr MFE routes in JasprMicroBoundary', () {
+        const code = '''
+class \$TasksModuleFederation {
+  late final Map<String, JasprRouteBuilder> builders = {
+    'tasks': (context, params) {
+      return JasprMicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/tasks',
+        builder: (context) => MfeJasprViewHost(),
+      );
+    },
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath:
+              'features/launchpad_tasks_jaspr_mfe/lib/tasks_module.jaspr.g.dart',
           sourceCode: code,
         );
 

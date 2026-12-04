@@ -3,9 +3,9 @@ import 'package:mfe_codegen/mfe_codegen.dart';
 /// Emits the body of a `$<Class>Federation` part implementing
 /// `JasprMicroModule` (imported by the parent library).
 ///
-/// Route builders wrap the user method in `JasprMicroBoundary` and a per-route
-/// child scope. Node ids match `mfe_codegen` descriptors so the shared graph
-/// dispatches the same `@MicroRoute` methods.
+/// Route builders wrap the user method (or `MfeJasprViewHost` for controller
+/// routes) in `JasprMicroBoundary` and a per-route child scope. Node ids match
+/// `mfe_codegen` descriptors so the shared graph dispatches identically.
 class JasprFederationEmitter {
   const JasprFederationEmitter();
 
@@ -19,7 +19,9 @@ class JasprFederationEmitter {
     required bool hasOnRegisterHook,
     bool onRegisterTakesScope = false,
     Map<String, String> requires = const {},
+    String? sourceClassName,
   }) {
+    final targetClassName = sourceClassName ?? className;
     final buffer = StringBuffer();
     final federationClassName = '\$${className}Federation';
     buffer.writeln('// Generated Jaspr federation for $className.');
@@ -51,16 +53,16 @@ class JasprFederationEmitter {
         .join(', ');
     buffer.writeln('  static const Set<String> nodeIds = {$nodeIdList};');
     buffer.writeln();
-    _writeBuilders(buffer, className, mfeId, routes);
+    _writeBuilders(buffer, targetClassName, mfeId, routes);
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
     if (hasOnRegisterHook) {
       final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
-      buffer.writeln('    $className.$onRegisterHook($args);');
+      buffer.writeln('    $targetClassName.$onRegisterHook($args);');
     } else {
       buffer.writeln(
-        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook on $className.',
+        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook on $targetClassName.',
       );
     }
     buffer.writeln('  }');
@@ -137,6 +139,22 @@ class JasprFederationEmitter {
     required int indent,
   }) {
     final pad = ' ' * indent;
+    if (route.isViewController) {
+      final factoryCall = _callExpression(
+        className,
+        route,
+        contextVar: 'viewContext',
+      );
+      return 'JasprMicroBoundary(\n'
+          '$pad  scope: scope.createChildScope(),\n'
+          '$pad  mfeId: mfeId,\n'
+          "$pad  routeName: '${route.path}',\n"
+          '$pad  builder: (context) => MfeJasprViewHost(\n'
+          '$pad    params: params,\n'
+          '$pad    controllerFactory: (viewContext) => $factoryCall,\n'
+          '$pad  ),\n'
+          '$pad)';
+    }
     return 'JasprMicroBoundary(\n'
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
@@ -145,13 +163,19 @@ class JasprFederationEmitter {
         '$pad)';
   }
 
-  String _callExpression(String className, MfeRouteSpec route) {
+  String _callExpression(
+    String className,
+    MfeRouteSpec route, {
+    String contextVar = 'context',
+  }) {
     final callTarget = route.isStatic
         ? '$className.${route.methodName}'
         : '$className().${route.methodName}';
     final callArgs = route.parameters
         .map((param) {
-          if (param.isContext) return 'context';
+          if (param.isContext) {
+            return param.isNamed ? '${param.name}: $contextVar' : contextVar;
+          }
           if (param.isNamed) return '${param.name}: ${param.name}';
           return param.name;
         })

@@ -174,19 +174,30 @@ class _FileContext {
 
   _FileContext(this.filePath);
 
+  static const Set<String> _pureDartPackages = <String>{
+    'mfe_annotations',
+    'mfe_runtime',
+    'design_tokens_core',
+    'mfe_ui',
+    'mfe_ui_jaspr',
+    'mfe_jaspr',
+    'mfe_jaspr_codegen',
+  };
+
   late final bool isFeatureFile = _segmentIndex('features') != -1;
 
   /// Under `contracts/` — subject to INV-02 and INV-03.
   late final bool isContractFile = _segmentIndex('contracts') != -1;
 
-  /// Must stay pure Dart (INV-02): `contracts/*`, `mfe_annotations`,
-  /// `mfe_runtime`, and the Jaspr federation packages (`mfe_jaspr`,
-  /// `mfe_jaspr_codegen`).
+  /// Package directory name immediately under `contracts/`, `features/`,
+  /// `packages/`, or `apps/`.
+  late final String? workspacePackage = _resolveWorkspacePackage();
+
+  /// Must stay pure Dart (INV-02): `contracts/*`, pure-Dart packages,
+  /// `*_feature`, `*_jaspr_mfe`, and `*_jaspr`. Excludes Flutter packages
+  /// (`mfe_ui_flutter`, `*_flutter_mfe`, `*_flutter`).
   late final bool isPureDartFile =
-      isContractFile ||
-      filePath.contains('mfe_annotations') ||
-      filePath.contains('mfe_runtime') ||
-      filePath.contains('mfe_jaspr');
+      isContractFile || _isPureDartPackage(workspacePackage);
 
   /// The package name of the enclosing feature, e.g. `catalog_mfe` for
   /// `features/catalog_mfe/lib/x.dart`. Null when not under `features/`.
@@ -206,6 +217,26 @@ class _FileContext {
   int _segmentIndex(String segment) {
     final segments = filePath.split('/');
     return segments.indexOf(segment);
+  }
+
+  String? _resolveWorkspacePackage() {
+    final segments = filePath.replaceAll('\\', '/').split('/');
+    const roots = <String>{'contracts', 'features', 'packages', 'apps'};
+    for (var i = segments.length - 2; i >= 0; i--) {
+      if (roots.contains(segments[i])) {
+        final candidate = segments[i + 1];
+        return candidate.isEmpty ? null : candidate;
+      }
+    }
+    return null;
+  }
+
+  static bool _isPureDartPackage(String? pkg) {
+    if (pkg == null) return false;
+    if (_pureDartPackages.contains(pkg)) return true;
+    return pkg.endsWith('_jaspr_mfe') ||
+        pkg.endsWith('_feature') ||
+        pkg.endsWith('_jaspr');
   }
 
   String? _featurePackage() {
@@ -592,13 +623,17 @@ String _packageNameOf(String packageUri) {
   return slash == -1 ? withoutScheme : withoutScheme.substring(0, slash);
 }
 
-/// Visits a route-builder body looking for any `MicroBoundary` construction.
+/// Visits a route-builder body looking for any `MicroBoundary` or
+/// `JasprMicroBoundary` construction.
 class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
   bool found = false;
 
+  static bool _isBoundaryName(String name) =>
+      name == 'MicroBoundary' || name == 'JasprMicroBoundary';
+
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    if (node.constructorName.type.name.lexeme == 'MicroBoundary') {
+    if (_isBoundaryName(node.constructorName.type.name.lexeme)) {
       found = true;
       return;
     }
@@ -609,7 +644,7 @@ class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     // Unresolved AST: `MicroBoundary(...)` without `new`/`const` parses as a
     // method invocation; `MicroBoundary<I, R>(...)` carries type arguments.
-    if (node.methodName.name == 'MicroBoundary') {
+    if (_isBoundaryName(node.methodName.name)) {
       found = true;
       return;
     }
