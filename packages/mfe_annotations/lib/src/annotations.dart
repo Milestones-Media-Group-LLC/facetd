@@ -46,6 +46,24 @@ class MicroFrontend {
   });
 }
 
+/// Annotation marking a renderer-specific MFE shell class that compiles a
+/// pure-Dart `@MicroFrontend` [source] feature definition into a Flutter or
+/// Jaspr module, graph descriptor, and sandbox harness.
+@Target({TargetKind.classType})
+class MicroFrontendTarget {
+  /// The pure-Dart `@MicroFrontend`-annotated feature class to compile.
+  final Type source;
+
+  /// Dart import URI of the generated design token library consumed by the
+  /// sandbox harness.
+  final String tokensImport;
+
+  const MicroFrontendTarget(
+    this.source, {
+    this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+  });
+}
+
 /// Library-level annotation declaring a `contracts/*` package's name and
 /// semantic version. `mfe_lint` (INV-06) diffs the contract's public surface
 /// against its committed `contract.lock.json` and requires a major bump for
@@ -85,12 +103,16 @@ class MicroRoute {
   /// A shell hosts a nested navigator and emits no outer frame.
   final bool shell;
 
+  /// Static ACL capabilities required by this route node.
+  final Set<String> requiredCaps;
+
   const MicroRoute(
     this.path, {
     this.transition = MicroTransition.native,
     this.id,
     this.parent,
     this.shell = false,
+    this.requiredCaps = const {},
   });
 }
 

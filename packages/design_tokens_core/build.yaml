@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      design_tokens_core|w3cCssTokenBuilder:
+        enabled: true
+
+builders:
+  w3cCssTokenBuilder:
+    import: "package:design_tokens_core/src/builder.dart"
+    builder_factories: ["w3cCssTokenBuilder"]
+    build_extensions: {".tokens.json": [".css_tokens.g.dart"]}
+    auto_apply: none
+    build_to: source
