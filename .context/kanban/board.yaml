@@ -323,9 +323,9 @@ milestones:
     spec_ref: "docs/designs/product-roadmap-m22-m27.md#milestone-1-m22--v020--epic-95-publishable-foundation-correctnesssecurity-fixes--machine-readable-core"
     checklist:
       - "[ ] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96)"
-      - "[ ] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
+      - "[x] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
       - "[ ] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
-      - "[ ] M22.4: Decouple design_tokens barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
+      - "[x] M22.4: Decouple design_tokens barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
       - "[ ] M22.5: Add mfe_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
 
   - id: "M23"
@@ -387,11 +387,11 @@ milestones:
     github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
     github_milestone: 13
     # Accelerated foundation work only; #96/#97/#99 remain readiness gates for an adopter release, #120 for public stability, #112 for hybrid delivery.
-    spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    spec_ref: "docs/designs/m27-unified-ui-codegen.md"
     checklist:
-      - "[ ] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
-      - "[ ] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter to packages/design_tokens (#123)"
-      - "[ ] M27.3: Ship packages/mfe_jaspr & mfe_jaspr_codegen (SSR/hydration Component routes, ErrorBoundary & shared DAG) (#124)"
+      - "[x] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
+      - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/design_tokens_core & packages/design_tokens (#123)"
+      - "[x] M27.3: Ship packages/mfe_jaspr, mfe_jaspr_codegen, mfe_ui, mfe_ui_flutter, mfe_ui_jaspr & unified Launchpad Flutter/Jaspr vertical proof (#124)"
       - "[ ] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
 
 blockers: []
