@@ -335,4 +335,48 @@ void main() {
       expect(tokens.typographyCaption.style.fontWeight, FontWeight.w400);
     });
   });
+
+  group('M22.4: error/border tokens and remote dark themes', () {
+    test('baseline and dark expose error, onError, and border tokens', () {
+      final light = MfeDesignTokens.baseline();
+      final dark = MfeDesignTokens.dark();
+
+      expect(light.surfaceError.color, const Color(0xFFC62828));
+      expect(light.surfaceOnError.color, const Color(0xFFFFFFFF));
+      expect(light.surfaceBorder.color, const Color(0xFFE0E0E0));
+
+      expect(dark.surfaceError.color, const Color(0xFFEF9A9A));
+      expect(dark.surfaceOnError.color, const Color(0xFF212121));
+      expect(dark.surfaceBorder.color, const Color(0xFF616161));
+
+      expect(light.resolveSurface(const SurfaceError(Color(0))), light.surfaceError.color);
+      expect(light.resolveSurface(const SurfaceOnError(Color(0))), light.surfaceOnError.color);
+      expect(light.resolveSurface(const SurfaceBorder(Color(0))), light.surfaceBorder.color);
+    });
+
+    test('fromRemoteJson honors parseDark, custom base, and resolved contrastingOn', () {
+      final dark = MfeDesignTokens.fromRemoteJson(
+        <String, dynamic>{
+          'semantic.dark.surface.primary': '#FFEB3B',
+        },
+        parseDark: true,
+      );
+      expect(dark.surfaceBackground.color, const Color(0xFF121212));
+      expect(dark.surfacePrimary.color, const Color(0xFFFFEB3B));
+      expect(dark.surfaceOnPrimary.color, const Color(0xFF121212));
+
+      final emptyDark = MfeDesignTokens.fromRemoteJson(
+        const <String, dynamic>{},
+        parseDark: true,
+      );
+      expect(emptyDark.surfaceOnPrimary.color, const Color(0xFF212121));
+
+      final withCustomBase = MfeDesignTokens.fromRemoteJson(
+        const <String, dynamic>{'semantic.spacing.md': 22},
+        base: MfeDesignTokens.dark(),
+      );
+      expect(withCustomBase.surfaceBackground.color, const Color(0xFF121212));
+      expect(withCustomBase.spacingMd.value, 22);
+    });
+  });
 }

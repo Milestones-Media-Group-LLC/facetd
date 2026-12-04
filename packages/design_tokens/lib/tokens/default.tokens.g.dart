@@ -57,6 +57,18 @@ final class SurfaceTextSecondary extends SurfaceToken {
   const SurfaceTextSecondary(super.color);
 }
 
+final class SurfaceError extends SurfaceToken {
+  const SurfaceError(super.color);
+}
+
+final class SurfaceOnError extends SurfaceToken {
+  const SurfaceOnError(super.color);
+}
+
+final class SurfaceBorder extends SurfaceToken {
+  const SurfaceBorder(super.color);
+}
+
 final class SpacingNone extends SpacingToken {
   const SpacingNone(super.value);
 }
@@ -140,6 +152,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
   final SurfaceOnPrimary surfaceOnPrimary;
   final SurfaceTextPrimary surfaceTextPrimary;
   final SurfaceTextSecondary surfaceTextSecondary;
+  final SurfaceError surfaceError;
+  final SurfaceOnError surfaceOnError;
+  final SurfaceBorder surfaceBorder;
   final SpacingNone spacingNone;
   final SpacingSm spacingSm;
   final SpacingMd spacingMd;
@@ -167,6 +182,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     required this.surfaceOnPrimary,
     required this.surfaceTextPrimary,
     required this.surfaceTextSecondary,
+    required this.surfaceError,
+    required this.surfaceOnError,
+    required this.surfaceBorder,
     required this.spacingNone,
     required this.spacingSm,
     required this.spacingMd,
@@ -196,6 +214,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceOnPrimary: SurfaceOnPrimary(Color(0xFF212121)),
       surfaceTextPrimary: SurfaceTextPrimary(Color(0xFF212121)),
       surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF616161)),
+      surfaceError: SurfaceError(Color(0xFFC62828)),
+      surfaceOnError: SurfaceOnError(Color(0xFFFFFFFF)),
+      surfaceBorder: SurfaceBorder(Color(0xFFE0E0E0)),
       spacingNone: SpacingNone(0),
       spacingSm: SpacingSm(8),
       spacingMd: SpacingMd(16),
@@ -227,6 +248,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceOnPrimary: SurfaceOnPrimary(Color(0xFF212121)),
       surfaceTextPrimary: SurfaceTextPrimary(Color(0xFFFFFFFF)),
       surfaceTextSecondary: SurfaceTextSecondary(Color(0xFF9E9E9E)),
+      surfaceError: SurfaceError(Color(0xFFEF9A9A)),
+      surfaceOnError: SurfaceOnError(Color(0xFF212121)),
+      surfaceBorder: SurfaceBorder(Color(0xFF616161)),
       spacingNone: SpacingNone(0),
       spacingSm: SpacingSm(8),
       spacingMd: SpacingMd(16),
@@ -249,8 +273,12 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     );
   }
 
-  factory MfeDesignTokens.fromRemoteJson(Map<String, dynamic> json) {
-    final base = MfeDesignTokens.baseline();
+  factory MfeDesignTokens.fromRemoteJson(
+    Map<String, dynamic> json, {
+    MfeDesignTokens? base,
+    bool parseDark = false,
+  }) {
+    final effectiveBase = base ?? (parseDark ? MfeDesignTokens.dark() : MfeDesignTokens.baseline());
     Color parseColor(dynamic v, Color fallback) {
       if (v == null) return fallback;
       if (v is int) return Color(v);
@@ -358,45 +386,69 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       return cur;
     }
 
-    /// Whichever palette text color contrasts more with [background].
+    dynamic lookupVal(String semanticKey, String fieldName) {
+      if (parseDark && semanticKey.startsWith('semantic.')) {
+        final darkKey = 'semantic.dark.${semanticKey.substring('semantic.'.length)}';
+        final darkVal = findVal(darkKey);
+        if (darkVal != null) return darkVal;
+      }
+      return findVal(semanticKey) ?? findVal(fieldName);
+    }
+
+    final resolvedTextPrimary = parseColor(
+      lookupVal('semantic.surface.text.primary', 'surfaceTextPrimary'),
+      effectiveBase.surfaceTextPrimary.color,
+    );
+    final resolvedBackground = parseColor(
+      lookupVal('semantic.surface.background', 'surfaceBackground'),
+      effectiveBase.surfaceBackground.color,
+    );
+
+    /// Whichever resolved palette text/surface color contrasts more with [background].
     Color contrastingOn(Color background) {
-      final dark = base.surfaceTextPrimary.color;
-      final light = base.surfaceBackground.color;
       double ratio(Color a, Color b) {
         final la = a.computeLuminance(), lb = b.computeLuminance();
         return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
       }
-      return ratio(dark, background) >= ratio(light, background) ? dark : light;
+      return ratio(resolvedTextPrimary, background) >= ratio(resolvedBackground, background)
+          ? resolvedTextPrimary
+          : resolvedBackground;
     }
 
-    final surfacePrimaryRemote = parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color);
+    final surfacePrimaryOverride = lookupVal('semantic.surface.primary', 'surfacePrimary');
+    final surfacePrimaryRemote = parseColor(surfacePrimaryOverride, effectiveBase.surfacePrimary.color);
+    final surfaceErrorOverride = lookupVal('semantic.surface.error', 'surfaceError');
+    final surfaceErrorRemote = parseColor(surfaceErrorOverride, effectiveBase.surfaceError.color);
 
     return MfeDesignTokens(
-      surfaceBackground: SurfaceBackground(parseColor(findVal('semantic.surface.background') ?? findVal('surfaceBackground'), base.surfaceBackground.color)),
-      surfaceSurface: SurfaceSurface(parseColor(findVal('semantic.surface.surface') ?? findVal('surfaceSurface'), base.surfaceSurface.color)),
-      surfacePrimary: SurfacePrimary(parseColor(findVal('semantic.surface.primary') ?? findVal('surfacePrimary'), base.surfacePrimary.color)),
-      surfaceOnPrimary: SurfaceOnPrimary(parseColor(findVal('semantic.surface.onPrimary') ?? findVal('surfaceOnPrimary'), contrastingOn(surfacePrimaryRemote))),
-      surfaceTextPrimary: SurfaceTextPrimary(parseColor(findVal('semantic.surface.text.primary') ?? findVal('surfaceTextPrimary'), base.surfaceTextPrimary.color)),
-      surfaceTextSecondary: SurfaceTextSecondary(parseColor(findVal('semantic.surface.text.secondary') ?? findVal('surfaceTextSecondary'), base.surfaceTextSecondary.color)),
-      spacingNone: SpacingNone(parseDouble(findVal('semantic.spacing.none') ?? findVal('spacingNone'), base.spacingNone.value)),
-      spacingSm: SpacingSm(parseDouble(findVal('semantic.spacing.sm') ?? findVal('spacingSm'), base.spacingSm.value)),
-      spacingMd: SpacingMd(parseDouble(findVal('semantic.spacing.md') ?? findVal('spacingMd'), base.spacingMd.value)),
-      spacingLg: SpacingLg(parseDouble(findVal('semantic.spacing.lg') ?? findVal('spacingLg'), base.spacingLg.value)),
-      spacingXl: SpacingXl(parseDouble(findVal('semantic.spacing.xl') ?? findVal('spacingXl'), base.spacingXl.value)),
-      radiusSmall: RadiusSmall(parseDouble(findVal('semantic.radius.small') ?? findVal('radiusSmall'), base.radiusSmall.value)),
-      radiusMedium: RadiusMedium(parseDouble(findVal('semantic.radius.medium') ?? findVal('radiusMedium'), base.radiusMedium.value)),
-      radiusLarge: RadiusLarge(parseDouble(findVal('semantic.radius.large') ?? findVal('radiusLarge'), base.radiusLarge.value)),
-      typographyHeadingLg: TypographyHeadingLg(parseTextStyle(findVal('semantic.typography.headingLg') ?? findVal('typographyHeadingLg'), base.typographyHeadingLg.style)),
-      typographyHeadingMd: TypographyHeadingMd(parseTextStyle(findVal('semantic.typography.headingMd') ?? findVal('typographyHeadingMd'), base.typographyHeadingMd.style)),
-      typographyBodyMd: TypographyBodyMd(parseTextStyle(findVal('semantic.typography.bodyMd') ?? findVal('typographyBodyMd'), base.typographyBodyMd.style)),
-      typographyCaption: TypographyCaption(parseTextStyle(findVal('semantic.typography.caption') ?? findVal('typographyCaption'), base.typographyCaption.style)),
-      elevationNone: ElevationNone(parseDouble(findVal('semantic.elevation.none') ?? findVal('elevationNone'), base.elevationNone.value)),
-      elevationLow: ElevationLow(parseDouble(findVal('semantic.elevation.low') ?? findVal('elevationLow'), base.elevationLow.value)),
-      elevationMedium: ElevationMedium(parseDouble(findVal('semantic.elevation.medium') ?? findVal('elevationMedium'), base.elevationMedium.value)),
-      elevationHigh: ElevationHigh(parseDouble(findVal('semantic.elevation.high') ?? findVal('elevationHigh'), base.elevationHigh.value)),
-      motionFast: MotionFast(parseDuration(findVal('semantic.motion.fast') ?? findVal('motionFast'), base.motionFast.duration)),
-      motionNormal: MotionNormal(parseDuration(findVal('semantic.motion.normal') ?? findVal('motionNormal'), base.motionNormal.duration)),
-      motionSlow: MotionSlow(parseDuration(findVal('semantic.motion.slow') ?? findVal('motionSlow'), base.motionSlow.duration)),
+      surfaceBackground: SurfaceBackground(parseColor(lookupVal('semantic.surface.background', 'surfaceBackground'), effectiveBase.surfaceBackground.color)),
+      surfaceSurface: SurfaceSurface(parseColor(lookupVal('semantic.surface.surface', 'surfaceSurface'), effectiveBase.surfaceSurface.color)),
+      surfacePrimary: SurfacePrimary(parseColor(lookupVal('semantic.surface.primary', 'surfacePrimary'), effectiveBase.surfacePrimary.color)),
+      surfaceOnPrimary: SurfaceOnPrimary(parseColor(lookupVal('semantic.surface.onPrimary', 'surfaceOnPrimary'), (surfacePrimaryOverride != null ? contrastingOn(surfacePrimaryRemote) : effectiveBase.surfaceOnPrimary.color))),
+      surfaceTextPrimary: SurfaceTextPrimary(parseColor(lookupVal('semantic.surface.text.primary', 'surfaceTextPrimary'), effectiveBase.surfaceTextPrimary.color)),
+      surfaceTextSecondary: SurfaceTextSecondary(parseColor(lookupVal('semantic.surface.text.secondary', 'surfaceTextSecondary'), effectiveBase.surfaceTextSecondary.color)),
+      surfaceError: SurfaceError(parseColor(lookupVal('semantic.surface.error', 'surfaceError'), effectiveBase.surfaceError.color)),
+      surfaceOnError: SurfaceOnError(parseColor(lookupVal('semantic.surface.onError', 'surfaceOnError'), (surfaceErrorOverride != null ? contrastingOn(surfaceErrorRemote) : effectiveBase.surfaceOnError.color))),
+      surfaceBorder: SurfaceBorder(parseColor(lookupVal('semantic.surface.border', 'surfaceBorder'), effectiveBase.surfaceBorder.color)),
+      spacingNone: SpacingNone(parseDouble(lookupVal('semantic.spacing.none', 'spacingNone'), effectiveBase.spacingNone.value)),
+      spacingSm: SpacingSm(parseDouble(lookupVal('semantic.spacing.sm', 'spacingSm'), effectiveBase.spacingSm.value)),
+      spacingMd: SpacingMd(parseDouble(lookupVal('semantic.spacing.md', 'spacingMd'), effectiveBase.spacingMd.value)),
+      spacingLg: SpacingLg(parseDouble(lookupVal('semantic.spacing.lg', 'spacingLg'), effectiveBase.spacingLg.value)),
+      spacingXl: SpacingXl(parseDouble(lookupVal('semantic.spacing.xl', 'spacingXl'), effectiveBase.spacingXl.value)),
+      radiusSmall: RadiusSmall(parseDouble(lookupVal('semantic.radius.small', 'radiusSmall'), effectiveBase.radiusSmall.value)),
+      radiusMedium: RadiusMedium(parseDouble(lookupVal('semantic.radius.medium', 'radiusMedium'), effectiveBase.radiusMedium.value)),
+      radiusLarge: RadiusLarge(parseDouble(lookupVal('semantic.radius.large', 'radiusLarge'), effectiveBase.radiusLarge.value)),
+      typographyHeadingLg: TypographyHeadingLg(parseTextStyle(lookupVal('semantic.typography.headingLg', 'typographyHeadingLg'), effectiveBase.typographyHeadingLg.style)),
+      typographyHeadingMd: TypographyHeadingMd(parseTextStyle(lookupVal('semantic.typography.headingMd', 'typographyHeadingMd'), effectiveBase.typographyHeadingMd.style)),
+      typographyBodyMd: TypographyBodyMd(parseTextStyle(lookupVal('semantic.typography.bodyMd', 'typographyBodyMd'), effectiveBase.typographyBodyMd.style)),
+      typographyCaption: TypographyCaption(parseTextStyle(lookupVal('semantic.typography.caption', 'typographyCaption'), effectiveBase.typographyCaption.style)),
+      elevationNone: ElevationNone(parseDouble(lookupVal('semantic.elevation.none', 'elevationNone'), effectiveBase.elevationNone.value)),
+      elevationLow: ElevationLow(parseDouble(lookupVal('semantic.elevation.low', 'elevationLow'), effectiveBase.elevationLow.value)),
+      elevationMedium: ElevationMedium(parseDouble(lookupVal('semantic.elevation.medium', 'elevationMedium'), effectiveBase.elevationMedium.value)),
+      elevationHigh: ElevationHigh(parseDouble(lookupVal('semantic.elevation.high', 'elevationHigh'), effectiveBase.elevationHigh.value)),
+      motionFast: MotionFast(parseDuration(lookupVal('semantic.motion.fast', 'motionFast'), effectiveBase.motionFast.duration)),
+      motionNormal: MotionNormal(parseDuration(lookupVal('semantic.motion.normal', 'motionNormal'), effectiveBase.motionNormal.duration)),
+      motionSlow: MotionSlow(parseDuration(lookupVal('semantic.motion.slow', 'motionSlow'), effectiveBase.motionSlow.duration)),
     );
   }
 
@@ -408,6 +460,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       SurfaceOnPrimary() => surfaceOnPrimary.color,
       SurfaceTextPrimary() => surfaceTextPrimary.color,
       SurfaceTextSecondary() => surfaceTextSecondary.color,
+      SurfaceError() => surfaceError.color,
+      SurfaceOnError() => surfaceOnError.color,
+      SurfaceBorder() => surfaceBorder.color,
     };
   }
 
@@ -463,6 +518,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     SurfaceOnPrimary? surfaceOnPrimary,
     SurfaceTextPrimary? surfaceTextPrimary,
     SurfaceTextSecondary? surfaceTextSecondary,
+    SurfaceError? surfaceError,
+    SurfaceOnError? surfaceOnError,
+    SurfaceBorder? surfaceBorder,
     SpacingNone? spacingNone,
     SpacingSm? spacingSm,
     SpacingMd? spacingMd,
@@ -490,6 +548,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceOnPrimary: surfaceOnPrimary ?? this.surfaceOnPrimary,
       surfaceTextPrimary: surfaceTextPrimary ?? this.surfaceTextPrimary,
       surfaceTextSecondary: surfaceTextSecondary ?? this.surfaceTextSecondary,
+      surfaceError: surfaceError ?? this.surfaceError,
+      surfaceOnError: surfaceOnError ?? this.surfaceOnError,
+      surfaceBorder: surfaceBorder ?? this.surfaceBorder,
       spacingNone: spacingNone ?? this.spacingNone,
       spacingSm: spacingSm ?? this.spacingSm,
       spacingMd: spacingMd ?? this.spacingMd,
@@ -524,6 +585,9 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       surfaceOnPrimary: SurfaceOnPrimary(Color.lerp(this.surfaceOnPrimary.color, other.surfaceOnPrimary.color, t)!),
       surfaceTextPrimary: SurfaceTextPrimary(Color.lerp(this.surfaceTextPrimary.color, other.surfaceTextPrimary.color, t)!),
       surfaceTextSecondary: SurfaceTextSecondary(Color.lerp(this.surfaceTextSecondary.color, other.surfaceTextSecondary.color, t)!),
+      surfaceError: SurfaceError(Color.lerp(this.surfaceError.color, other.surfaceError.color, t)!),
+      surfaceOnError: SurfaceOnError(Color.lerp(this.surfaceOnError.color, other.surfaceOnError.color, t)!),
+      surfaceBorder: SurfaceBorder(Color.lerp(this.surfaceBorder.color, other.surfaceBorder.color, t)!),
       spacingNone: SpacingNone(ui.lerpDouble(this.spacingNone.value, other.spacingNone.value, t)!),
       spacingSm: SpacingSm(ui.lerpDouble(this.spacingSm.value, other.spacingSm.value, t)!),
       spacingMd: SpacingMd(ui.lerpDouble(this.spacingMd.value, other.spacingMd.value, t)!),
