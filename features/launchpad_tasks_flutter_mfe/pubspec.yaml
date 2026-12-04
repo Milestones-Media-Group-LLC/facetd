@@ -9,5 +9,11 @@ dependencies:
     sdk: flutter
   mfe_annotations: any
   mfe_core: any
+  mfe_ui: any
+  mfe_ui_flutter: any
   design_tokens: any
   launchpad_tasks_contract: any
+  launchpad_tasks_feature: any
+dev_dependencies:
+  build_runner: ^2.4.0
+  mfe_codegen: any

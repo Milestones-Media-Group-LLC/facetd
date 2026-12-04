@@ -1,0 +1,19 @@
+name: launchpad_tasks_feature
+description: Pure-Dart Launchpad tasks vertical feature compiled into both Flutter and Jaspr MFE targets.
+version: 0.1.0
+publish_to: "none"
+resolution: "workspace"
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+
+environment:
+  sdk: "^3.9.0"
+
+dependencies:
+  design_tokens_core: any
+  launchpad_tasks_contract: any
+  mfe_annotations: any
+  mfe_runtime: any
+  mfe_ui: any
+
+dev_dependencies:
+  test: ^1.25.0

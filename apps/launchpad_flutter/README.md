@@ -18,11 +18,12 @@ Open Tasks, submit an empty title (cancelled), then add a task. Return to the
 host: its task count updates from TaskAdded, not a direct feature import.
 Reopen Tasks to see the session-owned list.
 
-This initial slice uses explicit MicroApp composition and an authored pure
-descriptor, not generated federation files. It makes the underlying runtime
-visible for teaching and avoids fabricating codegen output. The generated
-starter, native platform runners, real browser/device smoke gates and Jaspr
-peer are follow-up work; no claim of complete #105 or #124.
+This starter uses `@MicroHost` (`lib/app.dart` -> `lib/app.host.g.dart`) and
+mounts [`launchpad_tasks_flutter_mfe`](../../features/launchpad_tasks_flutter_mfe)
+which targets the shared pure-Dart
+[`launchpad_tasks_feature`](../../packages/launchpad_tasks_feature) alongside its
+SSR/CSS Jaspr peer [`launchpad_jaspr`](../launchpad_jaspr). Native platform
+runners and real browser/device smoke gates remain follow-up work.
 
 The data is in memory and resets when the session ends. The original
 host_shell showcase remains a separate regression target.
