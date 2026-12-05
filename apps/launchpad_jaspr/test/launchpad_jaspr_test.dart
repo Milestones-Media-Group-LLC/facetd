@@ -3,6 +3,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 import 'package:launchpad_jaspr/launchpad_jaspr_app.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
+import 'package:launchpad_tasks_contract/tasks_graph.dart';
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.descriptor.g.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_ui_jaspr/mfe_ui_jaspr.dart';
@@ -24,7 +25,10 @@ void main() {
       expect(session.app.registry.isLoaded('launchpad_tasks'), isFalse);
 
       await tester.click(
-        find.ancestor(of: find.text('Open tasks'), matching: find.tag('button')),
+        find.ancestor(
+          of: find.text('Open tasks'),
+          matching: find.tag('button'),
+        ),
       );
       await Future<void>.delayed(Duration.zero);
       await tester.pump();
@@ -63,7 +67,9 @@ void main() {
         find.byElementPredicate(
           (element) =>
               element.component is button &&
-              (element.component as button).classes?.contains('mfe-app-bar-back') ==
+              (element.component as button).classes?.contains(
+                    'mfe-app-bar-back',
+                  ) ==
                   true,
         ),
       );
@@ -73,7 +79,10 @@ void main() {
       expect(find.text('Tasks added: 1'), findsOneComponent);
 
       await tester.click(
-        find.ancestor(of: find.text('Open tasks'), matching: find.tag('button')),
+        find.ancestor(
+          of: find.text('Open tasks'),
+          matching: find.tag('button'),
+        ),
       );
       await Future<void>.delayed(Duration.zero);
       await tester.pump();
@@ -100,23 +109,28 @@ void main() {
     expect(second.app.registry.isLoaded('launchpad_tasks'), isFalse);
   });
 
-  test('generated Jaspr descriptor and DTCG stylesheet match Flutter target semantics', () {
-    expect(launchpad_tasksDescriptor.mfeId, 'launchpad_tasks');
-    expect(
-      launchpad_tasksDescriptor.moduleUri,
-      'package:launchpad_tasks_jaspr_mfe/tasks_module.dart',
-    );
-    expect(
-      launchpad_tasksDescriptor.requires,
-      const <String, String>{'launchpad_tasks': '^0.1.0'},
-    );
-    expect(launchpad_tasksDescriptor.intents, const <Type>{AddTaskIntent});
-    expect(launchpad_tasksDescriptor.nodes.map((n) => n.id), ['tasks']);
+  test(
+    'generated Jaspr descriptor and DTCG stylesheet match Flutter target semantics',
+    () {
+      expect(launchpad_tasksDescriptor.mfeId, launchpadTasksGraph.mfeId);
+      expect(
+        launchpad_tasksDescriptor.moduleUri,
+        'package:launchpad_tasks_jaspr_mfe/tasks_module.dart',
+      );
+      expect(launchpad_tasksDescriptor.requires, launchpadTasksGraph.requires);
+      expect(launchpad_tasksDescriptor.intents, launchpadTasksGraph.intents);
+      final actual = launchpad_tasksDescriptor.nodes.single as PageNodeSpec;
+      final expected = launchpadTasksGraph.nodes.single as PageNodeSpec;
+      expect(actual.id, 'tasks');
+      expect(actual.segments, expected.segments);
+      expect(actual.transition, expected.transition);
+      expect(actual.requiredCaps, expected.requiredCaps);
 
-    final css = mfeUiStylesheet();
-    expect(css, contains('--mfe-surface-primary: #2196f3'));
-    expect(css, contains('.mfe-scaffold'));
-    expect(css, contains('.mfe-app-bar'));
-    expect(css, contains('.mfe-card'));
-  });
+      final css = mfeUiStylesheet();
+      expect(css, contains('--mfe-surface-primary: #2196f3'));
+      expect(css, contains('.mfe-scaffold'));
+      expect(css, contains('.mfe-app-bar'));
+      expect(css, contains('.mfe-card'));
+    },
+  );
 }

@@ -65,8 +65,10 @@ cd features/checkout_mfe && dart run build_runner build --delete-conflicting-out
 
 ## Codegen Ordering Rules
 
-- Generated files (`*.tokens.g.dart`, `*.mfe.g.dart`, `*.descriptor.g.dart`, `*.host.g.dart`, `*.sandbox.g.dart`) use `build_to: source` and are committed to git — **never hand-edit them**.
-- When token categories or definitions in `packages/design_tokens/lib/tokens/default.tokens.json` change, regenerate `packages/design_tokens` first, then regenerate every `features/*_mfe`, and finally regenerate `apps/host_shell` if descriptors or host composition changed.
+- `dart run melos run codegen` runs `build_runner` with `--order-dependents` and concurrency 1: leaf packages first (design tokens, then feature descriptors / federation modules / sandboxes), host packages last. Host composition reads committed or just-generated `*.descriptor.g.dart` consts; generating a host before its feature descriptor exists fails.
+- Reference-application outputs (`apps/launchpad_flutter/lib/app.host.g.dart`, `apps/launchpad_jaspr/lib/app.jaspr_host.g.dart`, `features/launchpad_tasks_flutter_mfe/lib/tasks_module.{descriptor,mfe,sandbox}.g.dart`, `features/launchpad_tasks_jaspr_mfe/lib/tasks_module.{descriptor,jaspr}.g.dart`, and the existing showcase equivalents) plus `default.tokens.g.dart` / `default.css_tokens.g.dart` are committed on purpose. Ordinary generated implementation files are build artifacts; do not widen that exception in drive-by edits. See [coding standards](../standards/coding-standards.md).
+- **Never hand-edit** `*.tokens.g.dart`, `*.css_tokens.g.dart`, `*.mfe.g.dart`, `*.jaspr.g.dart`, `*.descriptor.g.dart`, `*.host.g.dart`, `*.jaspr_host.g.dart`, or `*.sandbox.g.dart`.
+- `codegen:check` regenerates and fails if any committed `*.g.dart` is stale, missing, or modified. Do not delete legacy showcase outputs in a feature PR.
 
 ## Context-Only Verification
 
