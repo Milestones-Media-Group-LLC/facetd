@@ -86,6 +86,7 @@ html, body {
   color: var(--mfe-surface-text-primary);
   font-family: var(--mfe-typography-body-md-font-family);
   font-size: var(--mfe-typography-body-md-font-size);
+  font-weight: var(--mfe-typography-body-md-font-weight);
   line-height: var(--mfe-typography-body-md-line-height);
   -webkit-font-smoothing: antialiased;
 }
@@ -199,6 +200,7 @@ html, body {
   font-size: var(--mfe-typography-heading-lg-font-size);
   font-weight: var(--mfe-typography-heading-lg-font-weight);
   line-height: var(--mfe-typography-heading-lg-line-height);
+  letter-spacing: var(--mfe-typography-heading-lg-letter-spacing, normal);
 }
 
 .mfe-type-heading-md {
@@ -206,6 +208,7 @@ html, body {
   font-size: var(--mfe-typography-heading-md-font-size);
   font-weight: var(--mfe-typography-heading-md-font-weight);
   line-height: var(--mfe-typography-heading-md-line-height);
+  letter-spacing: var(--mfe-typography-heading-md-letter-spacing, normal);
 }
 
 .mfe-type-body-md {
@@ -213,6 +216,7 @@ html, body {
   font-size: var(--mfe-typography-body-md-font-size);
   font-weight: var(--mfe-typography-body-md-font-weight);
   line-height: var(--mfe-typography-body-md-line-height);
+  letter-spacing: var(--mfe-typography-body-md-letter-spacing, normal);
 }
 
 .mfe-type-caption {
@@ -220,6 +224,7 @@ html, body {
   font-size: var(--mfe-typography-caption-font-size);
   font-weight: var(--mfe-typography-caption-font-weight);
   line-height: var(--mfe-typography-caption-line-height);
+  letter-spacing: var(--mfe-typography-caption-letter-spacing, normal);
 }
 
 .mfe-field {

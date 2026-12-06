@@ -277,8 +277,26 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
     Map<String, dynamic> json, {
     MfeDesignTokens? base,
     bool parseDark = false,
+    String? fontPackage,
   }) {
     final effectiveBase = base ?? (parseDark ? MfeDesignTokens.dark() : MfeDesignTokens.baseline());
+    String? resolvedDocFontPackage = fontPackage;
+    if (resolvedDocFontPackage == null) {
+      final rootExt = json[r'$extensions'];
+      if (rootExt is Map<Object?, Object?>) {
+        final mfeExt = rootExt['mfe'];
+        if (mfeExt is Map<Object?, Object?>) {
+          final rawPkg = mfeExt['fontPackage'];
+          if (rawPkg is String && rawPkg.trim().isNotEmpty) {
+            resolvedDocFontPackage = rawPkg.trim();
+          }
+        }
+      }
+    } else if (resolvedDocFontPackage.trim().isEmpty) {
+      resolvedDocFontPackage = null;
+    } else {
+      resolvedDocFontPackage = resolvedDocFontPackage.trim();
+    }
     Color parseColor(dynamic v, Color fallback) {
       if (v == null) return fallback;
       if (v is int) return Color(v);
@@ -359,13 +377,62 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       if (v is! Map<Object?, Object?>) return fallback;
       final map = <String, dynamic>{for (final e in v.entries) e.key.toString(): e.value};
       final heightRaw = map.containsKey('lineHeight') ? map['lineHeight'] : map['height'];
-      final family = map['fontFamily'];
+      final familyRaw = map['fontFamily'];
+      String? parsedFamily;
+      List<String>? parsedFallback;
+      if (familyRaw is String && familyRaw.trim().isNotEmpty) {
+        parsedFamily = familyRaw.trim();
+      } else if (familyRaw is List<dynamic> && familyRaw.isNotEmpty) {
+        final stack = <String>[
+          for (final item in familyRaw)
+            if (item is String && item.trim().isNotEmpty) item.trim(),
+        ];
+        if (stack.isNotEmpty) {
+          parsedFamily = stack.first;
+          parsedFallback = stack.skip(1).toList();
+        }
+      }
+      final extraFallbackRaw = map['fontFamilyFallback'];
+      if (extraFallbackRaw is List<dynamic>) {
+        final extra = <String>[
+          for (final item in extraFallbackRaw)
+            if (item is String && item.trim().isNotEmpty) item.trim(),
+        ];
+        parsedFallback = <String>[...(parsedFallback ?? const <String>[]), ...extra];
+      }
+      var hasExplicitPkg = false;
+      String? tokenPkg;
+      final extRaw = map[r'$extensions'];
+      if (extRaw is Map<Object?, Object?>) {
+        final mfeExt = extRaw['mfe'];
+        if (mfeExt is Map<Object?, Object?> && mfeExt.containsKey('fontPackage')) {
+          hasExplicitPkg = true;
+          final p = mfeExt['fontPackage'];
+          tokenPkg = (p is String && p.trim().isNotEmpty) ? p.trim() : null;
+        }
+      }
+      if (map.containsKey('fontPackage')) {
+        hasExplicitPkg = true;
+        final p = map['fontPackage'];
+        tokenPkg = (p is String && p.trim().isNotEmpty) ? p.trim() : null;
+      }
+      final resolvedPkg = hasExplicitPkg ? tokenPkg : resolvedDocFontPackage;
+      final rawFamily = parsedFamily ?? fallback.fontFamily;
+      final qualifiedFamily = (resolvedPkg != null && rawFamily != null && !rawFamily.startsWith('packages/'))
+          ? 'packages/$resolvedPkg/$rawFamily'
+          : parsedFamily;
+      final effectiveSize = map.containsKey('fontSize') ? parseDouble(map['fontSize'], fallback.fontSize ?? 14) : fallback.fontSize;
+      final effectiveWeight = parseFontWeight(map['fontWeight']) ?? fallback.fontWeight;
+      final effectiveHeight = heightRaw == null ? fallback.height : parseDouble(heightRaw, fallback.height ?? 1);
+      final effectiveLetterSpacing = map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacing ?? 0) : fallback.letterSpacing;
+      final effectiveFallback = parsedFallback == null ? fallback.fontFamilyFallback : List<String>.unmodifiable(parsedFallback);
       return fallback.copyWith(
-        fontSize: map.containsKey('fontSize') ? parseDouble(map['fontSize'], fallback.fontSize ?? 14) : null,
-        fontWeight: parseFontWeight(map['fontWeight']),
-        height: heightRaw == null ? null : parseDouble(heightRaw, fallback.height ?? 1),
-        letterSpacing: map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacing ?? 0) : null,
-        fontFamily: family is String ? family : null,
+        fontSize: effectiveSize,
+        fontWeight: effectiveWeight,
+        height: effectiveHeight,
+        letterSpacing: effectiveLetterSpacing,
+        fontFamily: qualifiedFamily,
+        fontFamilyFallback: effectiveFallback,
       );
     }
 
@@ -607,6 +674,106 @@ class MfeDesignTokens extends ThemeExtension<MfeDesignTokens> {
       motionFast: MotionFast(Duration(microseconds: ui.lerpDouble(this.motionFast.duration.inMicroseconds, other.motionFast.duration.inMicroseconds, t)!.round())),
       motionNormal: MotionNormal(Duration(microseconds: ui.lerpDouble(this.motionNormal.duration.inMicroseconds, other.motionNormal.duration.inMicroseconds, t)!.round())),
       motionSlow: MotionSlow(Duration(microseconds: ui.lerpDouble(this.motionSlow.duration.inMicroseconds, other.motionSlow.duration.inMicroseconds, t)!.round())),
+    );
+  }
+
+  /// Builds a Material 3 [ThemeData] derived strictly from these semantic tokens.
+  ThemeData toThemeData({Brightness brightness = Brightness.light}) {
+    final primary = resolveSurface(surfacePrimary);
+    final onPrimary = resolveSurface(surfaceOnPrimary);
+    final background = resolveSurface(surfaceBackground);
+    final surface = resolveSurface(surfaceSurface);
+    final ink = resolveSurface(surfaceTextPrimary);
+    final muted = resolveSurface(surfaceTextSecondary);
+    final error = resolveSurface(surfaceError);
+    final onError = resolveSurface(surfaceOnError);
+    final border = resolveSurface(surfaceBorder);
+    final radius = resolveRadius(radiusMedium);
+    final display = resolveTypography(typographyHeadingLg);
+    final title = resolveTypography(typographyHeadingMd);
+    final body = resolveTypography(typographyBodyMd);
+    final caption = resolveTypography(typographyCaption);
+    final buttonText = body.copyWith(fontWeight: FontWeight.w500);
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: primary,
+        onPrimary: onPrimary,
+        secondary: primary,
+        onSecondary: onPrimary,
+        error: error,
+        onError: onError,
+        surface: background,
+        surfaceContainerHighest: surface,
+        onSurface: ink,
+        onSurfaceVariant: muted,
+        outline: border,
+      ),
+      scaffoldBackgroundColor: background,
+      dividerColor: border,
+      textTheme: TextTheme(
+        displayLarge: display.copyWith(color: ink),
+        displayMedium: title.copyWith(color: ink),
+        displaySmall: title.copyWith(color: ink),
+        headlineLarge: display.copyWith(color: ink),
+        headlineMedium: title.copyWith(color: ink),
+        headlineSmall: title.copyWith(color: ink),
+        titleLarge: title.copyWith(color: ink),
+        titleMedium: body.copyWith(fontWeight: FontWeight.w600, color: ink),
+        titleSmall: caption.copyWith(fontWeight: FontWeight.w600, color: ink),
+        bodyLarge: body.copyWith(color: ink),
+        bodyMedium: body.copyWith(color: ink),
+        bodySmall: caption.copyWith(color: muted),
+        labelLarge: buttonText.copyWith(color: ink),
+        labelMedium: caption.copyWith(color: ink),
+        labelSmall: caption.copyWith(color: muted),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: surface,
+        foregroundColor: ink,
+        titleTextStyle: title.copyWith(color: ink),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          minimumSize: const Size(64, 48),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primary,
+          side: BorderSide(color: border),
+          minimumSize: const Size(64, 48),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primary,
+          minimumSize: const Size(64, 48),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        indicatorColor: primary.withValues(alpha: 0.16),
+        labelTextStyle: WidgetStatePropertyAll<TextStyle>(
+          caption.copyWith(color: ink),
+        ),
+      ),
+      extensions: <ThemeExtension<dynamic>>[this],
     );
   }
 }

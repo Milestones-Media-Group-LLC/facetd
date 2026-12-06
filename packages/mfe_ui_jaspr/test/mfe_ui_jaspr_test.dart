@@ -174,4 +174,48 @@ void main() {
       expect(created.state.text, '');
     },
   );
+
+  test('mfeUiStylesheet includes @font-face, quoted font stacks, and letter-spacing', () {
+    final light = MfeCssDesignTokens.fromRemoteJson(<String, dynamic>{
+      r'$extensions': <String, dynamic>{
+        'mfe': <String, dynamic>{
+          'fontFaces': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'family': 'Source Serif 4',
+              'src': '/assets/fonts/source-serif-4.woff2',
+              'format': 'woff2',
+              'weight': '400 700',
+            },
+          ],
+        },
+      },
+      'semantic.typography.headingLg': <String, dynamic>{
+        'fontFamily': <String>['Source Serif 4', 'Georgia', 'serif'],
+        'fontSize': '36px',
+        'fontWeight': 'semibold',
+        'lineHeight': 1.12,
+        'letterSpacing': -0.5,
+      },
+    });
+    final dark = MfeCssDesignTokens.fromRemoteJson(
+      <String, dynamic>{},
+      base: MfeCssDesignTokens.dark(),
+      parseDark: true,
+    ).copyWith(
+      typographyHeadingLg: light.typographyHeadingLg,
+      fontFaces: light.fontFaces,
+    );
+
+    final css = mfeUiStylesheet(light: light, dark: dark);
+    expect(css, contains('@font-face {'));
+    expect(
+      css,
+      contains("--mfe-typography-heading-lg-font-family: 'Source Serif 4', 'Georgia', serif;"),
+    );
+    expect(css, contains('font-weight: var(--mfe-typography-body-md-font-weight);'));
+    expect(
+      css,
+      contains('letter-spacing: var(--mfe-typography-heading-lg-letter-spacing, normal);'),
+    );
+  });
 }

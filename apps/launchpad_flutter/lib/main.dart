@@ -80,15 +80,8 @@ class _LaunchpadAppState extends State<LaunchpadApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'Launchpad',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      extensions: [MfeDesignTokens.baseline()],
-    ),
-    darkTheme: ThemeData(
-      brightness: Brightness.dark,
-      useMaterial3: true,
-      extensions: [MfeDesignTokens.dark()],
-    ),
+    theme: MfeDesignTokens.baseline().toThemeData(),
+    darkTheme: MfeDesignTokens.dark().toThemeData(brightness: Brightness.dark),
     routerConfig: _router,
   );
 }

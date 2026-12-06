@@ -7,12 +7,12 @@ environment:
   sdk: "^3.9.0"
 
 dependencies:
+  build: ^4.0.7
   design_tokens_core: any
   flutter:
     sdk: flutter
 
 dev_dependencies:
-  build: any
   build_runner: any
   source_gen: any
   flutter_test:
