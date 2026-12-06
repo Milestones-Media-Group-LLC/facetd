@@ -4,6 +4,7 @@ import 'package:design_tokens_core/ir.dart';
 
 final class CssTypography {
   final String? fontFamily;
+  final List<String> fontFamilyFallback;
   final double? fontSizePx;
   final int? fontWeight;
   final double? lineHeight;
@@ -11,6 +12,7 @@ final class CssTypography {
 
   const CssTypography({
     this.fontFamily,
+    this.fontFamilyFallback = const <String>[],
     this.fontSizePx,
     this.fontWeight,
     this.lineHeight,
@@ -19,6 +21,7 @@ final class CssTypography {
 
   CssTypography copyWith({
     String? fontFamily,
+    List<String>? fontFamilyFallback,
     double? fontSizePx,
     int? fontWeight,
     double? lineHeight,
@@ -26,6 +29,7 @@ final class CssTypography {
   }) {
     return CssTypography(
       fontFamily: fontFamily ?? this.fontFamily,
+      fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,
       fontSizePx: fontSizePx ?? this.fontSizePx,
       fontWeight: fontWeight ?? this.fontWeight,
       lineHeight: lineHeight ?? this.lineHeight,
@@ -34,8 +38,9 @@ final class CssTypography {
   }
 
   Map<String, String> toCssDeclarations() {
+    final resolvedFamily = formatCssFontFamily(fontFamily, fontFamilyFallback);
     return <String, String>{
-      if (fontFamily != null) 'font-family': fontFamily!,
+      if (resolvedFamily.isNotEmpty) 'font-family': resolvedFamily,
       if (fontSizePx != null) 'font-size': '${_fmtCssNum(fontSizePx!)}px',
       if (fontWeight != null) 'font-weight': '$fontWeight',
       if (lineHeight != null) 'line-height': _fmtCssNum(lineHeight!),
@@ -47,6 +52,7 @@ final class CssTypography {
   bool operator ==(Object other) =>
       other is CssTypography &&
       other.fontFamily == fontFamily &&
+      _stringListEquals(other.fontFamilyFallback, fontFamilyFallback) &&
       other.fontSizePx == fontSizePx &&
       other.fontWeight == fontWeight &&
       other.lineHeight == lineHeight &&
@@ -55,11 +61,21 @@ final class CssTypography {
   @override
   int get hashCode => Object.hash(
     fontFamily,
+    Object.hashAll(fontFamilyFallback),
     fontSizePx,
     fontWeight,
     lineHeight,
     letterSpacingPx,
   );
+}
+
+bool _stringListEquals(List<String> a, List<String> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 sealed class CssSurfaceToken {
@@ -233,6 +249,7 @@ class MfeCssDesignTokens {
   final CssMotionFast motionFast;
   final CssMotionNormal motionNormal;
   final CssMotionSlow motionSlow;
+  final List<DtcgFontFace> fontFaces;
 
   const MfeCssDesignTokens({
     required this.surfaceBackground,
@@ -263,6 +280,7 @@ class MfeCssDesignTokens {
     required this.motionFast,
     required this.motionNormal,
     required this.motionSlow,
+    this.fontFaces = const <DtcgFontFace>[],
   });
 
   factory MfeCssDesignTokens.baseline() {
@@ -376,7 +394,29 @@ class MfeCssDesignTokens {
       if (v is! Map<Object?, Object?>) return fallback;
       final map = <String, dynamic>{for (final e in v.entries) e.key.toString(): e.value};
       final heightRaw = map.containsKey('lineHeight') ? map['lineHeight'] : map['height'];
-      final family = map['fontFamily'];
+      final familyRaw = map['fontFamily'];
+      String? family;
+      List<String>? fallbackFamilies;
+      if (familyRaw is String && familyRaw.trim().isNotEmpty) {
+        family = familyRaw.trim();
+      } else if (familyRaw is List<dynamic> && familyRaw.isNotEmpty) {
+        final stack = <String>[
+          for (final item in familyRaw)
+            if (item is String && item.trim().isNotEmpty) item.trim(),
+        ];
+        if (stack.isNotEmpty) {
+          family = stack.first;
+          fallbackFamilies = stack.skip(1).toList();
+        }
+      }
+      final extraFallbackRaw = map['fontFamilyFallback'];
+      if (extraFallbackRaw is List<dynamic>) {
+        final extra = <String>[
+          for (final item in extraFallbackRaw)
+            if (item is String && item.trim().isNotEmpty) item.trim(),
+        ];
+        fallbackFamilies = <String>[...(fallbackFamilies ?? const <String>[]), ...extra];
+      }
       int? weight;
       if (map['fontWeight'] != null) {
         try {
@@ -390,7 +430,8 @@ class MfeCssDesignTokens {
         fontWeight: weight,
         lineHeight: heightRaw == null ? null : parseDouble(heightRaw, fallback.lineHeight ?? 1),
         letterSpacingPx: map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacingPx ?? 0) : null,
-        fontFamily: family is String ? family : null,
+        fontFamily: family,
+        fontFamilyFallback: fallbackFamilies == null ? null : List<String>.unmodifiable(fallbackFamilies),
       );
     }
 
@@ -444,6 +485,26 @@ class MfeCssDesignTokens {
     final surfaceErrorOverride = lookupVal('semantic.surface.error', 'surfaceError');
     final surfaceErrorRemote = parseCssColor(surfaceErrorOverride, effectiveBase.surfaceError.color);
 
+    var resolvedFontFaces = effectiveBase.fontFaces;
+    final rootExtensions = json[r'$extensions'];
+    if (rootExtensions is Map<Object?, Object?>) {
+      final mfeExtensions = rootExtensions['mfe'];
+      if (mfeExtensions is Map<Object?, Object?>) {
+        final facesRaw = mfeExtensions['fontFaces'];
+        if (facesRaw is List<dynamic>) {
+          final parsedFaces = <DtcgFontFace>[];
+          for (var i = 0; i < facesRaw.length; i++) {
+            try {
+              parsedFaces.add(DtcgFontFace.parse(facesRaw[i], 'remote.\$extensions.mfe.fontFaces[$i]'));
+            } on DtcgParseException {
+              // Ignore malformed remote @font-face entries.
+            }
+          }
+          resolvedFontFaces = List<DtcgFontFace>.unmodifiable(parsedFaces);
+        }
+      }
+    }
+
     return MfeCssDesignTokens(
       surfaceBackground: CssSurfaceBackground(parseCssColor(lookupVal('semantic.surface.background', 'surfaceBackground'), effectiveBase.surfaceBackground.color)),
       surfaceSurface: CssSurfaceSurface(parseCssColor(lookupVal('semantic.surface.surface', 'surfaceSurface'), effectiveBase.surfaceSurface.color)),
@@ -473,6 +534,71 @@ class MfeCssDesignTokens {
       motionFast: CssMotionFast(parseDuration(lookupVal('semantic.motion.fast', 'motionFast'), effectiveBase.motionFast.duration)),
       motionNormal: CssMotionNormal(parseDuration(lookupVal('semantic.motion.normal', 'motionNormal'), effectiveBase.motionNormal.duration)),
       motionSlow: CssMotionSlow(parseDuration(lookupVal('semantic.motion.slow', 'motionSlow'), effectiveBase.motionSlow.duration)),
+      fontFaces: resolvedFontFaces,
+    );
+  }
+
+  MfeCssDesignTokens copyWith({
+    CssSurfaceBackground? surfaceBackground,
+    CssSurfaceSurface? surfaceSurface,
+    CssSurfacePrimary? surfacePrimary,
+    CssSurfaceOnPrimary? surfaceOnPrimary,
+    CssSurfaceTextPrimary? surfaceTextPrimary,
+    CssSurfaceTextSecondary? surfaceTextSecondary,
+    CssSurfaceError? surfaceError,
+    CssSurfaceOnError? surfaceOnError,
+    CssSurfaceBorder? surfaceBorder,
+    CssSpacingNone? spacingNone,
+    CssSpacingSm? spacingSm,
+    CssSpacingMd? spacingMd,
+    CssSpacingLg? spacingLg,
+    CssSpacingXl? spacingXl,
+    CssRadiusSmall? radiusSmall,
+    CssRadiusMedium? radiusMedium,
+    CssRadiusLarge? radiusLarge,
+    CssTypographyHeadingLg? typographyHeadingLg,
+    CssTypographyHeadingMd? typographyHeadingMd,
+    CssTypographyBodyMd? typographyBodyMd,
+    CssTypographyCaption? typographyCaption,
+    CssElevationNone? elevationNone,
+    CssElevationLow? elevationLow,
+    CssElevationMedium? elevationMedium,
+    CssElevationHigh? elevationHigh,
+    CssMotionFast? motionFast,
+    CssMotionNormal? motionNormal,
+    CssMotionSlow? motionSlow,
+    List<DtcgFontFace>? fontFaces,
+  }) {
+    return MfeCssDesignTokens(
+      surfaceBackground: surfaceBackground ?? this.surfaceBackground,
+      surfaceSurface: surfaceSurface ?? this.surfaceSurface,
+      surfacePrimary: surfacePrimary ?? this.surfacePrimary,
+      surfaceOnPrimary: surfaceOnPrimary ?? this.surfaceOnPrimary,
+      surfaceTextPrimary: surfaceTextPrimary ?? this.surfaceTextPrimary,
+      surfaceTextSecondary: surfaceTextSecondary ?? this.surfaceTextSecondary,
+      surfaceError: surfaceError ?? this.surfaceError,
+      surfaceOnError: surfaceOnError ?? this.surfaceOnError,
+      surfaceBorder: surfaceBorder ?? this.surfaceBorder,
+      spacingNone: spacingNone ?? this.spacingNone,
+      spacingSm: spacingSm ?? this.spacingSm,
+      spacingMd: spacingMd ?? this.spacingMd,
+      spacingLg: spacingLg ?? this.spacingLg,
+      spacingXl: spacingXl ?? this.spacingXl,
+      radiusSmall: radiusSmall ?? this.radiusSmall,
+      radiusMedium: radiusMedium ?? this.radiusMedium,
+      radiusLarge: radiusLarge ?? this.radiusLarge,
+      typographyHeadingLg: typographyHeadingLg ?? this.typographyHeadingLg,
+      typographyHeadingMd: typographyHeadingMd ?? this.typographyHeadingMd,
+      typographyBodyMd: typographyBodyMd ?? this.typographyBodyMd,
+      typographyCaption: typographyCaption ?? this.typographyCaption,
+      elevationNone: elevationNone ?? this.elevationNone,
+      elevationLow: elevationLow ?? this.elevationLow,
+      elevationMedium: elevationMedium ?? this.elevationMedium,
+      elevationHigh: elevationHigh ?? this.elevationHigh,
+      motionFast: motionFast ?? this.motionFast,
+      motionNormal: motionNormal ?? this.motionNormal,
+      motionSlow: motionSlow ?? this.motionSlow,
+      fontFaces: fontFaces ?? this.fontFaces,
     );
   }
 
@@ -646,6 +772,13 @@ class MfeCssDesignTokens {
     final lightVars = toCssVariables();
     final darkVars = dark.toCssVariables();
     final out = StringBuffer();
+    final seenFaces = <DtcgFontFace>{};
+    for (final face in <DtcgFontFace>[...fontFaces, ...dark.fontFaces]) {
+      if (seenFaces.add(face)) {
+        out.writeln(face.toCssRule());
+        out.writeln();
+      }
+    }
     void writeBlock(String selector, Map<String, String> vars, [String indent = '']) {
       out.writeln('$indent$selector {');
       for (final entry in vars.entries) {

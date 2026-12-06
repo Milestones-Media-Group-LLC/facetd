@@ -148,4 +148,59 @@ void main() {
       expect(created.disposed, isTrue);
     },
   );
+
+  testWidgets('MfeButton inherits typographyBodyMd fontFamily and fallback from tokens', (
+    tester,
+  ) async {
+    final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+      r'$extensions': <String, dynamic>{
+        'mfe': <String, dynamic>{'fontPackage': 'jf_design'},
+      },
+      'semantic.typography.bodyMd': <String, dynamic>{
+        'fontFamily': <String>['Inter', 'sans-serif'],
+        'fontSize': '16px',
+      },
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: tokens.toThemeData(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: renderMfeNodeToFlutter(
+              context,
+              const MfeColumn(
+                children: <MfeNode>[
+                  MfeButton(label: 'Filled'),
+                  MfeButton(label: 'Outlined', variant: MfeButtonVariant.outlined),
+                  MfeButton(label: 'Text', variant: MfeButtonVariant.text),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final filled = tester.widget<FilledButton>(find.byType(FilledButton));
+    final outlined = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
+    final textBtn = tester.widget<TextButton>(find.byType(TextButton));
+
+    expect(
+      filled.style?.textStyle?.resolve(const <WidgetState>{})?.fontFamily,
+      'packages/jf_design/Inter',
+    );
+    expect(
+      filled.style?.textStyle?.resolve(const <WidgetState>{})?.fontFamilyFallback,
+      const <String>['sans-serif'],
+    );
+    expect(
+      outlined.style?.textStyle?.resolve(const <WidgetState>{})?.fontFamily,
+      'packages/jf_design/Inter',
+    );
+    expect(
+      textBtn.style?.textStyle?.resolve(const <WidgetState>{})?.fontFamily,
+      'packages/jf_design/Inter',
+    );
+  });
 }

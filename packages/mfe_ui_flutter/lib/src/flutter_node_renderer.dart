@@ -262,6 +262,10 @@ Widget renderMfeNodeToFlutter(
         final shape = RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
         );
+        final buttonTextStyle = resolveFlutterTypography(
+          tokens,
+          MfeTypographyRole.bodyMd,
+        ).copyWith(fontWeight: FontWeight.w500);
         return switch (variant) {
           MfeButtonVariant.filled => FilledButton(
             key: testId != null ? Key(testId) : null,
@@ -271,6 +275,7 @@ Widget renderMfeNodeToFlutter(
               foregroundColor: onPrimary,
               minimumSize: const Size(64, 48),
               shape: shape,
+              textStyle: buttonTextStyle,
             ),
             child: child,
           ),
@@ -282,6 +287,7 @@ Widget renderMfeNodeToFlutter(
               side: BorderSide(color: border),
               minimumSize: const Size(64, 48),
               shape: shape,
+              textStyle: buttonTextStyle,
             ),
             child: child,
           ),
@@ -292,6 +298,7 @@ Widget renderMfeNodeToFlutter(
               foregroundColor: primary,
               minimumSize: const Size(64, 48),
               shape: shape,
+              textStyle: buttonTextStyle,
             ),
             child: child,
           ),

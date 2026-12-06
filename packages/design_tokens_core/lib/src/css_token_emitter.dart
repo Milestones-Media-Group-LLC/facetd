@@ -12,6 +12,7 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
 
   buffer.writeln('final class CssTypography {');
   buffer.writeln('  final String? fontFamily;');
+  buffer.writeln('  final List<String> fontFamilyFallback;');
   buffer.writeln('  final double? fontSizePx;');
   buffer.writeln('  final int? fontWeight;');
   buffer.writeln('  final double? lineHeight;');
@@ -19,6 +20,7 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln();
   buffer.writeln('  const CssTypography({');
   buffer.writeln('    this.fontFamily,');
+  buffer.writeln('    this.fontFamilyFallback = const <String>[],');
   buffer.writeln('    this.fontSizePx,');
   buffer.writeln('    this.fontWeight,');
   buffer.writeln('    this.lineHeight,');
@@ -27,6 +29,7 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln();
   buffer.writeln('  CssTypography copyWith({');
   buffer.writeln('    String? fontFamily,');
+  buffer.writeln('    List<String>? fontFamilyFallback,');
   buffer.writeln('    double? fontSizePx,');
   buffer.writeln('    int? fontWeight,');
   buffer.writeln('    double? lineHeight,');
@@ -34,6 +37,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  }) {');
   buffer.writeln('    return CssTypography(');
   buffer.writeln('      fontFamily: fontFamily ?? this.fontFamily,');
+  buffer.writeln(
+    '      fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,',
+  );
   buffer.writeln('      fontSizePx: fontSizePx ?? this.fontSizePx,');
   buffer.writeln('      fontWeight: fontWeight ?? this.fontWeight,');
   buffer.writeln('      lineHeight: lineHeight ?? this.lineHeight,');
@@ -42,9 +48,12 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  }');
   buffer.writeln();
   buffer.writeln('  Map<String, String> toCssDeclarations() {');
+  buffer.writeln(
+    '    final resolvedFamily = formatCssFontFamily(fontFamily, fontFamilyFallback);',
+  );
   buffer.writeln('    return <String, String>{');
   buffer.writeln(
-    "      if (fontFamily != null) 'font-family': fontFamily!,",
+    "      if (resolvedFamily.isNotEmpty) 'font-family': resolvedFamily,",
   );
   buffer.writeln(
     "      if (fontSizePx != null) 'font-size': '\${_fmtCssNum(fontSizePx!)}px',",
@@ -65,6 +74,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  bool operator ==(Object other) =>');
   buffer.writeln('      other is CssTypography &&');
   buffer.writeln('      other.fontFamily == fontFamily &&');
+  buffer.writeln(
+    '      _stringListEquals(other.fontFamilyFallback, fontFamilyFallback) &&',
+  );
   buffer.writeln('      other.fontSizePx == fontSizePx &&');
   buffer.writeln('      other.fontWeight == fontWeight &&');
   buffer.writeln('      other.lineHeight == lineHeight &&');
@@ -73,11 +85,21 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  @override');
   buffer.writeln('  int get hashCode => Object.hash(');
   buffer.writeln('    fontFamily,');
+  buffer.writeln('    Object.hashAll(fontFamilyFallback),');
   buffer.writeln('    fontSizePx,');
   buffer.writeln('    fontWeight,');
   buffer.writeln('    lineHeight,');
   buffer.writeln('    letterSpacingPx,');
   buffer.writeln('  );');
+  buffer.writeln('}');
+  buffer.writeln();
+  buffer.writeln('bool _stringListEquals(List<String> a, List<String> b) {');
+  buffer.writeln('  if (identical(a, b)) return true;');
+  buffer.writeln('  if (a.length != b.length) return false;');
+  buffer.writeln('  for (var i = 0; i < a.length; i++) {');
+  buffer.writeln('    if (a[i] != b[i]) return false;');
+  buffer.writeln('  }');
+  buffer.writeln('  return true;');
   buffer.writeln('}');
   buffer.writeln();
 
@@ -104,12 +126,14 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   for (final token in tokens) {
     buffer.writeln('  final ${token.cssClassName} ${token.fieldName};');
   }
+  buffer.writeln('  final List<DtcgFontFace> fontFaces;');
   buffer.writeln();
 
   buffer.writeln('  const MfeCssDesignTokens({');
   for (final token in tokens) {
     buffer.writeln('    required this.${token.fieldName},');
   }
+  buffer.writeln('    this.fontFaces = const <DtcgFontFace>[],');
   buffer.writeln('  });');
   buffer.writeln();
 
@@ -118,6 +142,11 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   for (final token in tokens) {
     buffer.writeln(
       '      ${token.fieldName}: ${token.cssClassName}(${_cssDartLiteral(token.category, token.value)}),',
+    );
+  }
+  if (doc.fontFaces.isNotEmpty) {
+    buffer.writeln(
+      '      fontFaces: <DtcgFontFace>[${doc.fontFaces.map(_fontFaceDartLiteral).join(', ')}],',
     );
   }
   buffer.writeln('    );');
@@ -132,11 +161,33 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
       '      ${token.fieldName}: ${token.cssClassName}(${_cssDartLiteral(token.category, val)}),',
     );
   }
+  if (doc.fontFaces.isNotEmpty) {
+    buffer.writeln(
+      '      fontFaces: <DtcgFontFace>[${doc.fontFaces.map(_fontFaceDartLiteral).join(', ')}],',
+    );
+  }
   buffer.writeln('    );');
   buffer.writeln('  }');
   buffer.writeln();
 
   _emitCssFromRemoteJson(buffer, tokens);
+
+  buffer.writeln('  MfeCssDesignTokens copyWith({');
+  for (final token in tokens) {
+    buffer.writeln('    ${token.cssClassName}? ${token.fieldName},');
+  }
+  buffer.writeln('    List<DtcgFontFace>? fontFaces,');
+  buffer.writeln('  }) {');
+  buffer.writeln('    return MfeCssDesignTokens(');
+  for (final token in tokens) {
+    buffer.writeln(
+      '      ${token.fieldName}: ${token.fieldName} ?? this.${token.fieldName},',
+    );
+  }
+  buffer.writeln('      fontFaces: fontFaces ?? this.fontFaces,');
+  buffer.writeln('    );');
+  buffer.writeln('  }');
+  buffer.writeln();
 
   for (final category in DtcgCategory.values) {
     buffer.writeln(
@@ -205,6 +256,15 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('    final lightVars = toCssVariables();');
   buffer.writeln('    final darkVars = dark.toCssVariables();');
   buffer.writeln('    final out = StringBuffer();');
+  buffer.writeln('    final seenFaces = <DtcgFontFace>{};');
+  buffer.writeln(
+    '    for (final face in <DtcgFontFace>[...fontFaces, ...dark.fontFaces]) {',
+  );
+  buffer.writeln('      if (seenFaces.add(face)) {');
+  buffer.writeln('        out.writeln(face.toCssRule());');
+  buffer.writeln('        out.writeln();');
+  buffer.writeln('      }');
+  buffer.writeln('    }');
   buffer.writeln("    void writeBlock(String selector, Map<String, String> vars, [String indent = '']) {");
   buffer.writeln("      out.writeln('\$indent\$selector {');");
   buffer.writeln('      for (final entry in vars.entries) {');
@@ -425,7 +485,31 @@ void _emitCssFromRemoteJson(
   buffer.writeln(
     "      final heightRaw = map.containsKey('lineHeight') ? map['lineHeight'] : map['height'];",
   );
-  buffer.writeln("      final family = map['fontFamily'];");
+  buffer.writeln("      final familyRaw = map['fontFamily'];");
+  buffer.writeln('      String? family;');
+  buffer.writeln('      List<String>? fallbackFamilies;');
+  buffer.writeln('      if (familyRaw is String && familyRaw.trim().isNotEmpty) {');
+  buffer.writeln('        family = familyRaw.trim();');
+  buffer.writeln('      } else if (familyRaw is List<dynamic> && familyRaw.isNotEmpty) {');
+  buffer.writeln('        final stack = <String>[');
+  buffer.writeln('          for (final item in familyRaw)');
+  buffer.writeln('            if (item is String && item.trim().isNotEmpty) item.trim(),');
+  buffer.writeln('        ];');
+  buffer.writeln('        if (stack.isNotEmpty) {');
+  buffer.writeln('          family = stack.first;');
+  buffer.writeln('          fallbackFamilies = stack.skip(1).toList();');
+  buffer.writeln('        }');
+  buffer.writeln('      }');
+  buffer.writeln("      final extraFallbackRaw = map['fontFamilyFallback'];");
+  buffer.writeln('      if (extraFallbackRaw is List<dynamic>) {');
+  buffer.writeln('        final extra = <String>[');
+  buffer.writeln('          for (final item in extraFallbackRaw)');
+  buffer.writeln('            if (item is String && item.trim().isNotEmpty) item.trim(),');
+  buffer.writeln('        ];');
+  buffer.writeln(
+    '        fallbackFamilies = <String>[...(fallbackFamilies ?? const <String>[]), ...extra];',
+  );
+  buffer.writeln('      }');
   buffer.writeln('      int? weight;');
   buffer.writeln("      if (map['fontWeight'] != null) {");
   buffer.writeln('        try {');
@@ -447,7 +531,10 @@ void _emitCssFromRemoteJson(
   buffer.writeln(
     "        letterSpacingPx: map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacingPx ?? 0) : null,",
   );
-  buffer.writeln('        fontFamily: family is String ? family : null,');
+  buffer.writeln('        fontFamily: family,');
+  buffer.writeln(
+    '        fontFamilyFallback: fallbackFamilies == null ? null : List<String>.unmodifiable(fallbackFamilies),',
+  );
   buffer.writeln('      );');
   buffer.writeln('    }');
   buffer.writeln();
@@ -533,6 +620,31 @@ void _emitCssFromRemoteJson(
     buffer.writeln();
   }
 
+  buffer.writeln('    var resolvedFontFaces = effectiveBase.fontFaces;');
+  buffer.writeln(r"    final rootExtensions = json[r'$extensions'];");
+  buffer.writeln('    if (rootExtensions is Map<Object?, Object?>) {');
+  buffer.writeln("      final mfeExtensions = rootExtensions['mfe'];");
+  buffer.writeln('      if (mfeExtensions is Map<Object?, Object?>) {');
+  buffer.writeln("        final facesRaw = mfeExtensions['fontFaces'];");
+  buffer.writeln('        if (facesRaw is List<dynamic>) {');
+  buffer.writeln('          final parsedFaces = <DtcgFontFace>[];');
+  buffer.writeln('          for (var i = 0; i < facesRaw.length; i++) {');
+  buffer.writeln('            try {');
+  buffer.writeln(
+    r"              parsedFaces.add(DtcgFontFace.parse(facesRaw[i], 'remote.\$extensions.mfe.fontFaces[$i]'));",
+  );
+  buffer.writeln('            } on DtcgParseException {');
+  buffer.writeln('              // Ignore malformed remote @font-face entries.');
+  buffer.writeln('            }');
+  buffer.writeln('          }');
+  buffer.writeln(
+    '          resolvedFontFaces = List<DtcgFontFace>.unmodifiable(parsedFaces);',
+  );
+  buffer.writeln('        }');
+  buffer.writeln('      }');
+  buffer.writeln('    }');
+  buffer.writeln();
+
   buffer.writeln('    return MfeCssDesignTokens(');
   for (final token in tokens) {
     final parser = switch (token.category) {
@@ -551,15 +663,71 @@ void _emitCssFromRemoteJson(
       "      ${token.fieldName}: ${token.cssClassName}($parser(lookupVal('${token.key}', '${token.fieldName}'), $fallback)),",
     );
   }
+  buffer.writeln('      fontFaces: resolvedFontFaces,');
   buffer.writeln('    );');
   buffer.writeln('  }');
   buffer.writeln();
 }
 
+/// Emits a downstream pure-Dart CSS theme file (`.theme.css_tokens.g.dart`)
+/// that inherits default baseline/dark tokens via `copyWith()` from [doc].
+String emitCssThemeTokensDart(
+  DtcgTokenDocument doc, {
+  required String prefix,
+}) {
+  for (final token in doc.tokens) {
+    if (!standardMfeTokenFields.contains(token.fieldName)) {
+      throw DtcgParseException(
+        token.key,
+        'Unknown semantic token "${token.fieldName}" (${token.key}) in theme preset.',
+      );
+    }
+  }
+
+  final buffer = StringBuffer();
+  buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
+  buffer.writeln();
+  buffer.writeln("import 'package:design_tokens_core/design_tokens_core.dart';");
+  buffer.writeln();
+
+  void emitPreset({
+    required String name,
+    required String baseFactory,
+    required bool dark,
+  }) {
+    buffer.writeln('MfeCssDesignTokens $name() {');
+    buffer.writeln('  return MfeCssDesignTokens.$baseFactory().copyWith(');
+    for (final token in doc.tokens) {
+      final value = dark ? (token.darkValue ?? token.value) : token.value;
+      buffer.writeln(
+        '    ${token.fieldName}: const ${token.cssClassName}(${_cssDartLiteral(token.category, value)}),',
+      );
+    }
+    if (doc.fontFaces.isNotEmpty) {
+      buffer.writeln(
+        '    fontFaces: const <DtcgFontFace>[${doc.fontFaces.map(_fontFaceDartLiteral).join(', ')}],',
+      );
+    }
+    buffer.writeln('  );');
+    buffer.writeln('}');
+    buffer.writeln();
+  }
+
+  emitPreset(name: '${prefix}CssTokens', baseFactory: 'baseline', dark: false);
+  emitPreset(name: '${prefix}CssDarkTokens', baseFactory: 'dark', dark: true);
+
+  buffer.writeln('String ${prefix}CssTokenStylesheet() =>');
+  buffer.writeln(
+    '    ${prefix}CssTokens().toCssStylesheet(darkTokens: ${prefix}CssDarkTokens());',
+  );
+
+  return buffer.toString();
+}
+
 String _cssDartLiteral(DtcgCategory category, Object value) {
   switch (category) {
     case DtcgCategory.surface:
-      return "'${(value as DtcgColorValue).hexCss}'";
+      return "'${_escapeDartString((value as DtcgColorValue).hexCss)}'";
     case DtcgCategory.spacing:
     case DtcgCategory.radius:
     case DtcgCategory.elevation:
@@ -568,7 +736,13 @@ String _cssDartLiteral(DtcgCategory category, Object value) {
       final typo = value as DtcgTypographyValue;
       final args = <String>[];
       if (typo.fontFamily != null) {
-        args.add("fontFamily: '${typo.fontFamily}'");
+        args.add("fontFamily: '${_escapeDartString(typo.fontFamily!)}'");
+      }
+      if (typo.fontFamilyFallback.isNotEmpty) {
+        final items = typo.fontFamilyFallback
+            .map((f) => "'${_escapeDartString(f)}'")
+            .join(', ');
+        args.add('fontFamilyFallback: <String>[$items]');
       }
       if (typo.fontSizePx != null) {
         args.add('fontSizePx: ${_formatCssNum(typo.fontSizePx!)}');
@@ -591,6 +765,26 @@ String _cssDartLiteral(DtcgCategory category, Object value) {
       return 'Duration(microseconds: $micros)';
   }
 }
+
+String _fontFaceDartLiteral(DtcgFontFace face) {
+  final args = <String>[
+    "family: '${_escapeDartString(face.family)}'",
+    "src: '${_escapeDartString(face.src)}'",
+    if (face.format != null) "format: '${_escapeDartString(face.format!)}'",
+    if (face.weight != null) "weight: '${_escapeDartString(face.weight!)}'",
+    if (face.style != null) "style: '${_escapeDartString(face.style!)}'",
+    if (face.display != 'swap')
+      "display: '${_escapeDartString(face.display)}'",
+  ];
+  return 'DtcgFontFace(${args.join(', ')})';
+}
+
+String _escapeDartString(String value) => value
+    .replaceAll('\\', '\\\\')
+    .replaceAll("'", "\\'")
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\r', r'\r')
+    .replaceAll('\n', r'\n');
 
 String _formatCssNum(double value) {
   if (value == value.roundToDouble()) {
