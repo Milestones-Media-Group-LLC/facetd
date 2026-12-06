@@ -21,35 +21,5 @@ jobs:
       group: pr-policy-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      - name: "Evaluate PR target and source branch"
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const pr = context.payload.pull_request;
-            const base = pr.base.ref;
-            const head = pr.head.ref;
-            const sameRepo = pr.head.repo?.full_name != null && pr.head.repo.full_name === pr.base.repo?.full_name;
-            const hotfix = /^[a-zA-Z0-9._-]+\/hotfix\/[a-zA-Z0-9._-]+$/;
-            const promote = /^[a-zA-Z0-9._-]+\/promote\/[a-zA-Z0-9._-]+$/;
-            const work = /^[a-zA-Z0-9._-]+\/(feature|fix|chore|refactor|docs|test|perf|ci|spike)\/[a-zA-Z0-9._-]+$/;
-
-            if (base === 'main') {
-              if (!sameRepo || !(head === 'integration' || hotfix.test(head) || promote.test(head))) {
-                const sourceRef = sameRepo ? head : `${pr.head.repo?.full_name ?? '<deleted>'}:${head}`;
-                core.setFailed(`main accepts only same-repository 'integration', '{user}/promote/{slug}' or '{user}/hotfix/{slug}'; got '${sourceRef}'.`);
-                return;
-              }
-            } else if (base === 'integration') {
-              if (head === 'main' || head === 'master') {
-                core.setFailed("Backmerges from main into integration are forbidden; rebase integration work onto main instead.");
-                return;
-              }
-              if (!work.test(head)) {
-                core.setFailed(`integration accepts only '{user}/{type}/{slug}' branches (type: feature|fix|chore|refactor|docs|test|perf|ci|spike); got '${head}'.`);
-                return;
-              }
-            } else {
-              core.setFailed(`Unexpected target branch '${base}'.`);
-              return;
-            }
-            core.info(`OK: '${head}' -> '${base}'`);
+      - name: "Evaluate Modified Git Flow branch policy"
+        uses: Milestones-Media-Group-LLC/gitops/actions/pr-policy@4fa70f8c9a4931a492df4161d73b25026828a296 # integration
