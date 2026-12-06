@@ -34,46 +34,8 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Derive and apply RC tag
-        run: |
-          set -euo pipefail
-          if [[ ! -f VERSION ]]; then
-            echo "VERSION file is missing" >&2
-            exit 1
-          fi
-          VERSION=$(tr -d '[:space:]' < VERSION)
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Invalid VERSION '$VERSION' (expected X.Y.Z)" >&2
-            exit 1
-          fi
-          SHA="${{ github.event.workflow_run.head_sha }}"
-          git fetch origin main --tags --force
-          MAIN_TIP=$(git rev-parse origin/main)
-          if [[ "$SHA" != "$MAIN_TIP" ]]; then
-            echo "SHA $SHA is behind origin/main ($MAIN_TIP); skipping stale rerun"
-            exit 0
-          fi
-          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
-            echo "Release tag v${VERSION} already exists; bump VERSION before minting RCs"
-            exit 0
-          fi
-          if git tag --points-at "$SHA" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
-            echo "SHA $SHA already has a release or RC tag; skipping"
-            exit 0
-          fi
-          MAX_RC=0
-          while IFS= read -r t; do
-            num=${t#"v${VERSION}-rc."}
-            if [[ "$num" =~ ^[0-9]+$ ]] && (( num > MAX_RC )); then
-              MAX_RC=$num
-            fi
-          done < <(git tag -l "v${VERSION}-rc.*")
-          TAG="v${VERSION}-rc.$((MAX_RC + 1))"
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "Computed tag $TAG already exists" >&2
-            exit 1
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Release candidate $TAG" "$SHA"
-          git push origin "refs/tags/${TAG}"
-          echo "Tagged $SHA as $TAG"
+        uses: Milestones-Media-Group-LLC/gitops/actions/rc-autotag@4fa70f8c9a4931a492df4161d73b25026828a296 # integration
+        with:
+          mode: "version-file"
+          sha: ${{ github.event.workflow_run.head_sha }}
+          verify_main_tip: "true"
