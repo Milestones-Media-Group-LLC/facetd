@@ -1282,5 +1282,82 @@ void main() {
         expect(find.text('Page B'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'ShellNavigator avoids duplicate RestorationBucket ownership under MaterialApp.router restorationScopeId',
+      (tester) async {
+        final bus = MicroContractBus();
+        const host = MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host/app.dart',
+          nodes: [
+            ShellNodeSpec(
+              id: 'workspace_shell',
+              segments: [LiteralSegment('ws')],
+            ),
+            PageNodeSpec(
+              id: 'ws_a',
+              parent: 'workspace_shell',
+              segments: [LiteralSegment('a')],
+            ),
+            PageNodeSpec(
+              id: 'ws_b',
+              parent: 'workspace_shell',
+              segments: [LiteralSegment('b')],
+            ),
+          ],
+        );
+
+        final app = MicroApp(
+          bus: bus,
+          host: host,
+          modules: const [],
+          loaders: const {},
+          moduleBuilders: const {},
+          addressBindings: const {},
+          shellBuilders: {
+            'workspace_shell': (context, key, activeLocation, child) {
+              return Column(
+                children: [
+                  Text('RestoredShell:$activeLocation'),
+                  TextButton(
+                    onPressed: () => MicroNavigation.of(context).go('/ws/b'),
+                    child: const Text('nav-ws-b'),
+                  ),
+                  Expanded(child: child),
+                ],
+              );
+            },
+          },
+          hostBuilders: {
+            'ws_a': (context, params) => const Scaffold(body: Text('Restored A')),
+            'ws_b': (context, params) => const Scaffold(body: Text('Restored B')),
+          },
+        );
+
+        final routerConfig = MicroRouterConfig(
+          registry: app.registry,
+          initialLocation: '/ws/a',
+          restorationScopeId: 'micro-router',
+        );
+        addTearDown(() {
+          routerConfig.dispose();
+          bus.dispose();
+        });
+
+        await tester.pumpWidget(
+          MaterialApp.router(
+            restorationScopeId: 'app',
+            routerConfig: routerConfig,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Restored A'), findsOneWidget);
+
+        await tester.tap(find.text('nav-ws-b'));
+        await tester.pumpAndSettle();
+        expect(find.text('Restored B'), findsOneWidget);
+      },
+    );
   });
 }

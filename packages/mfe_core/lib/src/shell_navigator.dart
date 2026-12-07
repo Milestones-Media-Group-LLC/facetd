@@ -46,21 +46,16 @@ class ShellNavigator extends StatefulWidget {
   State<ShellNavigator> createState() => _ShellNavigatorState();
 }
 
-class _ShellNavigatorState extends State<ShellNavigator>
-    with RestorationMixin {
-  @override
-  String? get restorationId =>
+class _ShellNavigatorState extends State<ShellNavigator> {
+  String get _effectiveRestorationId =>
       widget.restorationId ??
       'shell:${widget.nodeKey.mountPath}:${widget.nodeKey.nodeId}';
-
-  @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {}
 
   @override
   Widget build(BuildContext context) {
     return Navigator(
       key: widget.navigatorKey,
-      restorationScopeId: restorationId,
+      restorationScopeId: _effectiveRestorationId,
       observers: widget.observers,
       pages: widget.pages,
       onDidRemovePage: (page) {
