@@ -1135,5 +1135,152 @@ void main() {
         expect(startedLoads, isNot(contains('guarded')));
       },
     );
+
+    testWidgets(
+      'shellBuilders keep stateful chrome alive across routes, capabilityDeniedBuilder customizes ACL denial, and MicroNavigation.go/pop navigate',
+      (tester) async {
+        final bus = MicroContractBus();
+        const shellKey = NodeKey('', 'workspace_shell');
+        final grantCtrl = CapabilityGrantController(
+          const CapabilityGrants({'ops.read'}, denied: {'ops.banned'}),
+        );
+        const host = MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host/app.dart',
+          nodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            ShellNodeSpec(
+              id: 'workspace_shell',
+              segments: [LiteralSegment('ws')],
+            ),
+            PageNodeSpec(
+              id: 'ws_a',
+              parent: 'workspace_shell',
+              segments: [LiteralSegment('a')],
+            ),
+            PageNodeSpec(
+              id: 'ws_b',
+              parent: 'workspace_shell',
+              segments: [LiteralSegment('b')],
+              requiredCaps: {'ops.write', 'ops.banned'},
+            ),
+          ],
+        );
+
+        final app = MicroApp(
+          bus: bus,
+          host: host,
+          modules: const [],
+          addressBindings: const {},
+          grantController: grantCtrl,
+          shellScopes: {
+            shellKey: (scope) {
+              scope.registerSingleton<String>('shell-scoped-token');
+            },
+          },
+          shellBuilders: {
+            'workspace_shell': (context, key, activeLocation, child) {
+              final token = MicroScopeProvider.of(context).get<String>();
+              return Column(
+                children: [
+                  Text('Shell:$activeLocation:$token'),
+                  const _StatefulCounter('Chrome'),
+                  TextButton(
+                    onPressed: () => MicroNavigation.of(context).go('/ws/b'),
+                    child: const Text('go-ws-b'),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        MicroNavigation.of(context).push<void>('/ws/a'),
+                    child: const Text('push-ws-a'),
+                  ),
+                  Expanded(child: child),
+                ],
+              );
+            },
+          },
+          hostBuilders: {
+            'home': (context, params) => const Scaffold(body: Text('Home')),
+            'ws_a': (context, params) => Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    const Text('Page A'),
+                    TextButton(
+                      onPressed: () => MicroNavigation.of(context).pop(),
+                      child: const Text('pop-here'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            'ws_b': (context, params) => const Scaffold(body: Text('Page B')),
+          },
+          loaders: const {},
+          moduleBuilders: const {},
+        );
+        final config = MicroRouterConfig(
+          registry: app.registry,
+          initialLocation: '/ws/a',
+          capabilityDeniedBuilder: (context, location, missing, denied) {
+            final sortedMissing = (missing.toList()..sort()).join(',');
+            final sortedDenied = (denied.toList()..sort()).join(',');
+            return Scaffold(
+              body: Text(
+                'CustomDenied:${location.path}:missing=$sortedMissing:denied=$sortedDenied',
+              ),
+            );
+          },
+        );
+        addTearDown(() async {
+          config.dispose();
+          grantCtrl.dispose();
+          await app.registry.dispose();
+          bus.dispose();
+        });
+
+        await tester.pumpWidget(MaterialApp.router(routerConfig: config));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Shell:/ws/a:shell-scoped-token'), findsOneWidget);
+        expect(find.text('Chrome:0'), findsOneWidget);
+        expect(find.text('Page A'), findsOneWidget);
+
+        // Mutate stateful shell chrome counter, then navigate via MicroNavigation.go.
+        await tester.tap(find.text('inc-Chrome'));
+        await tester.pump();
+        expect(find.text('Chrome:1'), findsOneWidget);
+
+        await tester.tap(find.text('go-ws-b'));
+        await tester.pumpAndSettle();
+
+        // Persistent shell chrome kept its state (Chrome:1) and shows updated activeLocation,
+        // while the denied leaf renders custom capabilityDeniedBuilder UI.
+        expect(find.text('Chrome:1'), findsOneWidget);
+        expect(
+          find.text(
+            'CustomDenied:/ws/b:missing=ops.banned,ops.write:denied=ops.banned',
+          ),
+          findsOneWidget,
+        );
+
+        // Grant required capability and clear ban: re-evaluates in place cleanly.
+        grantCtrl.update(
+          const CapabilityGrants({'ops.read', 'ops.write', 'ops.banned'}),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Page B'), findsOneWidget);
+        expect(find.text('Chrome:1'), findsOneWidget);
+
+        // Push ws_a then pop via MicroNavigation.of(context).pop().
+        await tester.tap(find.text('push-ws-a'));
+        await tester.pumpAndSettle();
+        expect(find.text('Page A'), findsOneWidget);
+
+        await tester.tap(find.text('pop-here'));
+        await tester.pumpAndSettle();
+        expect(find.text('Page B'), findsOneWidget);
+      },
+    );
   });
 }

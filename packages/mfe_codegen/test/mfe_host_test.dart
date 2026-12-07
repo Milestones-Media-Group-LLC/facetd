@@ -265,6 +265,31 @@ void main() {
       expect(source, contains('initialLocation: initialLocation,'));
       expect(source, contains('grantController: grantController,'));
       expect(source, contains('revocationStrategy: revocationStrategy,'));
+      expect(source, isNot(contains('shellBuilders:')));
+    });
+
+    test('emits shellBuilders only when hostNodes include valid ShellNodeSpec', () {
+      final source = emitHostLibrary(
+        program(
+          hostNodes: const [
+            PageNodeSpec(id: 'home', segments: []),
+            ShellNodeSpec(
+              id: 'adminShell',
+              segments: [LiteralSegment('admin')],
+            ),
+          ],
+          mounts: [catalogMount(under: 'adminShell', canonical: true)],
+        ),
+        onWarning: (_) {},
+      );
+      expect(source, contains('MicroShellBuilder? adminShellShellBuilder,'));
+      expect(source, contains('shellBuilders: {'));
+      expect(
+        source,
+        contains(
+          "if (adminShellShellBuilder != null) 'adminShell': adminShellShellBuilder,",
+        ),
+      );
     });
   });
 }

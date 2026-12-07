@@ -13,6 +13,19 @@ import 'mfe_loader.dart';
 
 export 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
 
+/// Wraps a [ShellNodeSpec]'s nested [ShellNavigator] in persistent host chrome.
+///
+/// [shellKey] identifies the active shell node, [activeLocation] is the concrete
+/// location (`path?query`) of the top route inside the shell, and [child] is the
+/// nested [ShellNavigator].
+typedef MicroShellBuilder =
+    Widget Function(
+      BuildContext context,
+      NodeKey shellKey,
+      String activeLocation,
+      Widget child,
+    );
+
 /// Navigation graph installed on [MicroFederationRegistry.composition].
 ///
 /// When non-null, the router builds deep-link stacks with [stackFor] and
@@ -24,6 +37,9 @@ abstract interface class MicroComposition {
   Map<String, String> get addressBindings;
 
   Map<String, MicroRouteBuilder> get hostBuilders;
+
+  /// Optional wrappers keyed by [ShellNodeSpec.id] rendered around nested [ShellNavigator]s.
+  Map<String, MicroShellBuilder> get shellBuilders;
 
   /// Configurators invoked when acquiring a mount-edge [MicroScope].
   Map<NodeKey, MicroScopeConfigurator> get mountScopes;
