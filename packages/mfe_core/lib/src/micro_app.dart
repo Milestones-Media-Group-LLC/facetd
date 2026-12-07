@@ -27,6 +27,7 @@ class MicroApp implements MicroComposition {
     required List<MfeGraphDescriptor> modules,
     required this.addressBindings,
     required this.hostBuilders,
+    this.shellBuilders = const {},
     this.mountGrants = const {},
     this.mountMaskCaps = const {},
     this.mountDeniedCaps = const {},
@@ -103,6 +104,8 @@ class MicroApp implements MicroComposition {
   final Map<String, String> addressBindings;
   @override
   final Map<String, MicroRouteBuilder> hostBuilders;
+  @override
+  final Map<String, MicroShellBuilder> shellBuilders;
   final Map<NodeKey, Set<String>> mountGrants;
   final Map<NodeKey, Set<String>> mountMaskCaps;
   final Map<NodeKey, Set<String>> mountDeniedCaps;

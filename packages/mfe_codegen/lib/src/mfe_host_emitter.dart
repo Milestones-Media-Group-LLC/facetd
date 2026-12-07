@@ -219,6 +219,13 @@ String _emit(
     if (node is! PageNodeSpec) continue;
     buffer.writeln('    required MicroRouteBuilder ${node.id}Builder,');
   }
+  final shellNodes = [
+    for (final node in program.hostNodes)
+      if (node is ShellNodeSpec && _identifier.hasMatch(node.id)) node,
+  ];
+  for (final node in shellNodes) {
+    buffer.writeln('    MicroShellBuilder? ${node.id}ShellBuilder,');
+  }
   final guardNames = <String, String>{};
   for (final module in modules) {
     final param = '${module.mfeId}Guards';
@@ -301,9 +308,17 @@ String _emit(
     if (node is! PageNodeSpec) continue;
     buffer.writeln("           '${node.id}': ${node.id}Builder,");
   }
-  buffer
-    ..writeln('         },')
-    ..writeln('         guards: {');
+  buffer.writeln('         },');
+  if (shellNodes.isNotEmpty) {
+    buffer.writeln('         shellBuilders: {');
+    for (final node in shellNodes) {
+      buffer.writeln(
+        "           if (${node.id}ShellBuilder != null) '${node.id}': ${node.id}ShellBuilder,",
+      );
+    }
+    buffer.writeln('         },');
+  }
+  buffer.writeln('         guards: {');
   for (final module in modules) {
     buffer.writeln(
       "           '${module.mfeId}': ${guardNames[module.mfeId]},",

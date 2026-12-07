@@ -84,6 +84,15 @@ typedef MicroStackBuilder =
 typedef MicroHostPageBuilder =
     Widget? Function(BuildContext context, MicroRouteConfiguration location);
 
+/// Customizes the widget rendered when static ACL evaluation denies a route.
+typedef MicroCapabilityDeniedBuilder =
+    Widget Function(
+      BuildContext context,
+      MicroRouteConfiguration location,
+      Set<String> missing,
+      Set<String> explicitlyDenied,
+    );
+
 /// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry].
 /// When [MicroFederationRegistry.composition] is set, each location is matched
 /// against the composed graph and `stackBuilder` is ignored. A [MatchedChain]
@@ -109,6 +118,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   MicroRouterDelegate({
     required this.registry,
     this.hostPageBuilder,
+    this.capabilityDeniedBuilder,
     String initialLocation = '/',
     MicroStackBuilder? stackBuilder,
     this.restorationScopeId,
@@ -134,6 +144,9 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
   /// Builds host-owned screens; locations it returns `null` for (and that no
   /// composed node claims) render the registry's not-found page.
   final MicroHostPageBuilder? hostPageBuilder;
+
+  /// Customizes capability-denial UI rendered before loading an unauthorized MFE.
+  final MicroCapabilityDeniedBuilder? capabilityDeniedBuilder;
 
   /// Bottom of every default stack and the location shown before the
   /// platform reports one.
@@ -220,33 +233,36 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       return;
     }
 
-    final decisions = <AclDecision?>[
-      for (final entry in _entries) _evaluateEntry(entry, composition),
+    final evaluated = [
+      for (final entry in _entries) _evaluateEntryWithShell(entry, composition),
     ];
+    final decisions = <AclDecision?>[for (final e in evaluated) e.decision];
 
     var changed = false;
+    bool applyEntry(int i) {
+      final entry = _entries[i];
+      final next = evaluated[i].decision;
+      final nextShell = evaluated[i].shellAllowed;
+      if (!_sameAclDecision(entry.lastDecision, next) ||
+          entry.shellAllowed != nextShell) {
+        entry.page = null;
+        entry.lastDecision = next;
+        entry.shellAllowed = nextShell;
+        return true;
+      }
+      return false;
+    }
+
     switch (_revocationStrategy) {
       case PreserveInPlace():
         for (var i = 0; i < _entries.length; i++) {
-          final entry = _entries[i];
-          final next = decisions[i];
-          if (!_sameAclDecision(entry.lastDecision, next)) {
-            entry.page = null;
-            entry.lastDecision = next;
-            changed = true;
-          }
+          if (applyEntry(i)) changed = true;
         }
       case TruncateToAllowed():
         final firstDenied = decisions.indexWhere((d) => d is Denied);
         if (firstDenied == -1) {
           for (var i = 0; i < _entries.length; i++) {
-            final entry = _entries[i];
-            final next = decisions[i];
-            if (!_sameAclDecision(entry.lastDecision, next)) {
-              entry.page = null;
-              entry.lastDecision = next;
-              changed = true;
-            }
+            if (applyEntry(i)) changed = true;
           }
         } else if (firstDenied == 0) {
           if (_entries.length > 1) {
@@ -256,11 +272,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
             _entries.removeRange(1, _entries.length);
             changed = true;
           }
-          if (!_sameAclDecision(_entries[0].lastDecision, decisions[0])) {
-            _entries[0].page = null;
-            _entries[0].lastDecision = decisions[0];
-            changed = true;
-          }
+          if (applyEntry(0)) changed = true;
         } else {
           for (final entry in _entries.sublist(firstDenied).reversed) {
             _complete(entry, null);
@@ -268,25 +280,14 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           _entries.removeRange(firstDenied, _entries.length);
           changed = true;
           for (var i = 0; i < _entries.length; i++) {
-            final entry = _entries[i];
-            final next = decisions[i];
-            if (!_sameAclDecision(entry.lastDecision, next)) {
-              entry.page = null;
-              entry.lastDecision = next;
-            }
+            applyEntry(i);
           }
         }
       case TruncateWithDenialPage():
         final firstDenied = decisions.indexWhere((d) => d is Denied);
         if (firstDenied == -1) {
           for (var i = 0; i < _entries.length; i++) {
-            final entry = _entries[i];
-            final next = decisions[i];
-            if (!_sameAclDecision(entry.lastDecision, next)) {
-              entry.page = null;
-              entry.lastDecision = next;
-              changed = true;
-            }
+            if (applyEntry(i)) changed = true;
           }
         } else {
           if (firstDenied + 1 < _entries.length) {
@@ -297,13 +298,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
             changed = true;
           }
           for (var i = 0; i <= firstDenied; i++) {
-            final entry = _entries[i];
-            final next = decisions[i];
-            if (!_sameAclDecision(entry.lastDecision, next)) {
-              entry.page = null;
-              entry.lastDecision = next;
-              changed = true;
-            }
+            if (applyEntry(i)) changed = true;
           }
         }
     }
@@ -314,13 +309,21 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     }
   }
 
-  AclDecision? _evaluateEntry(_StackEntry entry, MicroComposition composition) {
+  ({AclDecision? decision, bool shellAllowed}) _evaluateEntryWithShell(
+    _StackEntry entry,
+    MicroComposition composition,
+  ) {
     final (:result, :resolvedUri) = _matchLocation(
       entry.location.uri,
       composition,
     );
-    if (result is! MatchedChain || result.frames.isEmpty) return null;
-    return composition.evaluate(result);
+    if (result is! MatchedChain || result.frames.isEmpty) {
+      return (decision: null, shellAllowed: false);
+    }
+    final decision = composition.evaluate(result);
+    final sk = _shellKey(result, composition);
+    final shellAllowed = sk != null && _isShellAllowed(sk, result, composition);
+    return (decision: decision, shellAllowed: shellAllowed);
   }
 
   bool _sameAclDecision(AclDecision? a, AclDecision? b) {
@@ -602,7 +605,10 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         shellKey,
         () => _EntryObserver(this),
       );
-      Widget shellChild = ShellNavigator(
+      final shellNavigator = ShellNavigator(
+        key: ValueKey<String>(
+          'shell-nav:${shellKey.mountPath}:${shellKey.nodeId}',
+        ),
         nodeKey: shellKey,
         navigatorKey: navKey,
         observers: [shellObserver],
@@ -610,7 +616,18 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         onDidRemovePage: _handleDidRemovePage,
       );
       final composition = registry.composition;
-      if (composition != null && group.any((e) => e.lastDecision is! Denied)) {
+      final shellBuilder = composition?.shellBuilders[shellKey.nodeId];
+      Widget shellChild = shellBuilder == null
+          ? shellNavigator
+          : Builder(
+              builder: (context) => shellBuilder(
+                context,
+                shellKey,
+                group.last.location.location,
+                shellNavigator,
+              ),
+            );
+      if (composition != null && group.any((e) => e.shellAllowed)) {
         shellChild = DagScopeLease(
           pool: _dagScopePool,
           nodes: <DagScopeNode>[
@@ -690,6 +707,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     final key = ValueKey<String>('micro-page-${entry.id}');
     final restorationId = 'micro-page-$location';
     entry.shellKey = null;
+    entry.shellAllowed = false;
     entry.lastDecision = null;
     return _fallbackPage(
       entry,
@@ -738,6 +756,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       case MatchedChain():
         if (result.frames.isEmpty) {
           entry.shellKey = null;
+          entry.shellAllowed = false;
           entry.lastDecision = null;
           return _fallbackPage(
             entry,
@@ -755,19 +774,32 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         final decision = composition.evaluate(result);
         entry.lastDecision = decision;
         entry.shellKey = _shellKey(result, composition);
+        entry.shellAllowed =
+            entry.shellKey != null &&
+            _isShellAllowed(entry.shellKey!, result, composition);
         final isDenied = decision is Denied;
         final key = ValueKey<String>(
           '${isDenied ? 'denied' : 'live'}:micro-page-${entry.id}',
         );
         if (decision is Denied) {
+          final deniedBuilder = capabilityDeniedBuilder;
           return MicroPage<Object?>(
             key: key,
             name: location,
             restorationId: restorationId,
-            child: CapabilityDeniedPage(
-              missing: decision.missing,
-              explicitlyDenied: decision.explicitlyDenied,
-            ),
+            child: deniedBuilder != null
+                ? Builder(
+                    builder: (context) => deniedBuilder(
+                      context,
+                      entry.location,
+                      decision.missing,
+                      decision.explicitlyDenied,
+                    ),
+                  )
+                : CapabilityDeniedPage(
+                    missing: decision.missing,
+                    explicitlyDenied: decision.explicitlyDenied,
+                  ),
           );
         }
         final pathParams = frame?.pathParams ?? result.params;
@@ -815,6 +847,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
             _fallbackPage(entry, settings, key, restorationId, claimed: true);
       case RedirectTo():
         entry.shellKey = null;
+        entry.shellAllowed = false;
         entry.lastDecision = null;
         return _fallbackPage(
           entry,
@@ -825,6 +858,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         );
       case NoMatch():
         entry.shellKey = null;
+        entry.shellAllowed = false;
         entry.lastDecision = null;
         return _fallbackPage(
           entry,
@@ -835,6 +869,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
         );
       case MatchBudgetExceeded():
         entry.shellKey = null;
+        entry.shellAllowed = false;
         entry.lastDecision = null;
         return _fallbackPage(
           entry,
@@ -934,6 +969,32 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     return null;
   }
 
+  /// Evaluates static ACLs along the ancestor path up through [shellKey].
+  bool _isShellAllowed(
+    NodeKey shellKey,
+    MatchedChain chain,
+    MicroComposition composition,
+  ) {
+    final idx = chain.visited.indexOf(shellKey);
+    if (idx == -1) return false;
+    final prefixVisited = chain.visited.sublist(0, idx + 1);
+    final caps = <String>{};
+    for (final key in prefixVisited) {
+      final spec = _findNodeSpec(key, composition);
+      if (spec != null && spec.requiredCaps.isNotEmpty) {
+        caps.addAll(spec.requiredCaps);
+      }
+    }
+    return composition.evaluate(
+          MatchedChain(
+            frames: const [],
+            visited: prefixVisited,
+            requiredCaps: caps,
+          ),
+        )
+        is Granted;
+  }
+
   void _remove(_StackEntry entry, Object? result) {
     if (!_entries.remove(entry)) return;
     _complete(entry, result);
@@ -971,6 +1032,7 @@ class _StackEntry {
   final Completer<Object?> result = Completer<Object?>();
   Page<Object?>? page;
   NodeKey? shellKey;
+  bool shellAllowed = false;
   AclDecision? lastDecision;
   bool hasRoute = false;
 
@@ -1083,6 +1145,7 @@ class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
   factory MicroRouterConfig({
     required MicroFederationRegistry registry,
     MicroHostPageBuilder? hostPageBuilder,
+    MicroCapabilityDeniedBuilder? capabilityDeniedBuilder,
     String initialLocation = '/',
     String? initialRoute,
     MicroStackBuilder? stackBuilder,
@@ -1102,6 +1165,7 @@ class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
       MicroRouterDelegate(
         registry: registry,
         hostPageBuilder: hostPageBuilder,
+        capabilityDeniedBuilder: capabilityDeniedBuilder,
         initialLocation: initialLocation,
         stackBuilder: stackBuilder,
         restorationScopeId: restorationScopeId,
@@ -1173,6 +1237,26 @@ final class MicroNavigation {
     return _navigator!
         .pushNamed<Object?>(location)
         .then((value) => value as T?);
+  }
+
+  /// Replaces the current stack with [location].
+  void go(String location) {
+    final delegate = _delegate;
+    if (delegate != null) {
+      delegate.go(location);
+      return;
+    }
+    _navigator!.pushReplacementNamed<Object?, Object?>(location);
+  }
+
+  /// Pops the top page with [result]; returns `false` at the root.
+  bool pop<T extends Object?>([T? result]) {
+    final delegate = _delegate;
+    if (delegate != null) return delegate.pop<T>(result);
+    final navigator = _navigator!;
+    if (!navigator.canPop()) return false;
+    navigator.pop<T>(result);
+    return true;
   }
 }
 
