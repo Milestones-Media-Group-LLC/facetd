@@ -18,28 +18,46 @@ class MfeIntentSpec {
   const MfeIntentSpec({required this.name, required this.importUri});
 }
 
-/// Everything both generators need from one `@MicroFrontend` class.
+/// Everything generators need from one `@MicroFrontend` or
+/// `@MicroFrontendTarget` class.
 class MfeModuleModel {
   final String className;
+  final String? sourceClassName;
   final String mfeId;
   final String moduleUri;
+  final String? tokensImport;
   final Map<String, String> requires;
   final List<MfeIntentSpec> intents;
   final List<MfeRouteSpec> routes;
   final bool hasOnRegisterHook;
+  final bool onRegisterTakesScope;
 
   const MfeModuleModel({
     required this.className,
+    this.sourceClassName,
     required this.mfeId,
     required this.moduleUri,
+    this.tokensImport,
     required this.requires,
     required this.intents,
     required this.routes,
     required this.hasOnRegisterHook,
+    this.onRegisterTakesScope = false,
   });
+
+  String get implementationClassName => sourceClassName ?? className;
 }
 
-/// Reads [element] into a [MfeModuleModel].
+const _frontendAnnotationChecker = TypeChecker.any([
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontend',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontend',
+  ),
+]);
+
+/// Reads [element] annotated with `@MicroFrontend` into a [MfeModuleModel].
 ///
 /// `foo.descriptor.g.dart` is only emitted for the library file `foo.dart`.
 /// A `@MicroFrontend` in a part fails that convention. Intent types are taken
@@ -57,14 +75,91 @@ Future<MfeModuleModel> readMfeModule(
       element: element,
     );
   }
+  final libraryUri = _validateDescriptorEntryLibrary(
+    element,
+    buildStep,
+    annotationLabel: '@MicroFrontend',
+  );
+  final extracted = await _extractModuleData(element, annotation);
+  return MfeModuleModel(
+    className: element.name ?? '',
+    mfeId: extracted.mfeId,
+    moduleUri: libraryUri.toString(),
+    tokensImport: _optionalString(annotation, 'tokensImport'),
+    requires: extracted.requires,
+    intents: extracted.intents,
+    routes: extracted.routes,
+    hasOnRegisterHook: extracted.hasOnRegisterHook,
+    onRegisterTakesScope: extracted.onRegisterTakesScope,
+  );
+}
 
-  final className = element.name ?? '';
-  final mfeId = annotation.read('id').stringValue;
+/// Reads [element] annotated with `@MicroFrontendTarget(SourceFeature)` into a
+/// [MfeModuleModel] whose generated federation/descriptor target
+/// [element]'s library while delegating routes, contracts, and bus
+/// registration to `SourceFeature`.
+Future<MfeModuleModel> readMfeTargetModule(
+  Element element,
+  ConstantReader annotation,
+  BuildStep buildStep,
+) async {
+  if (element is! ClassElement) {
+    throw InvalidGenerationSourceError(
+      '@MicroFrontendTarget can only be applied to classes.',
+      element: element,
+    );
+  }
+  final libraryUri = _validateDescriptorEntryLibrary(
+    element,
+    buildStep,
+    annotationLabel: '@MicroFrontendTarget',
+  );
+  final sourceType = annotation.read('source').typeValue;
+  final sourceElement = sourceType.element;
+  if (sourceElement is! ClassElement) {
+    throw InvalidGenerationSourceError(
+      '@MicroFrontendTarget source must be a class.',
+      element: element,
+    );
+  }
+  final sourceAnnotation = _frontendAnnotationChecker.firstAnnotationOf(
+    sourceElement,
+  );
+  if (sourceAnnotation == null) {
+    throw InvalidGenerationSourceError(
+      '@MicroFrontendTarget(${sourceElement.name}) requires '
+      '${sourceElement.name} to be annotated with @MicroFrontend.',
+      element: element,
+    );
+  }
+  final extracted = await _extractModuleData(
+    sourceElement,
+    ConstantReader(sourceAnnotation),
+  );
+  return MfeModuleModel(
+    className: element.name ?? '',
+    sourceClassName: sourceElement.name ?? '',
+    mfeId: extracted.mfeId,
+    moduleUri: libraryUri.toString(),
+    tokensImport: _optionalString(annotation, 'tokensImport'),
+    requires: extracted.requires,
+    intents: extracted.intents,
+    routes: extracted.routes,
+    hasOnRegisterHook: extracted.hasOnRegisterHook,
+    onRegisterTakesScope: extracted.onRegisterTakesScope,
+  );
+}
+
+Uri _validateDescriptorEntryLibrary(
+  ClassElement element,
+  BuildStep buildStep, {
+  required String annotationLabel,
+}) {
   final libraryUri = element.library.uri;
   final inputUri = buildStep.inputId.uri;
   if (libraryUri != inputUri) {
     throw InvalidGenerationSourceError(
-      '@MicroFrontend must be declared in $libraryUri so '
+      '$annotationLabel must be declared in $libraryUri so '
       '${_basename(inputUri.path)} lines up with '
       '${_basename(libraryUri.path)}.descriptor.g.dart. '
       'Parts are not descriptor entry points.',
@@ -79,6 +174,33 @@ Future<MfeModuleModel> readMfeModule(
       element: element,
     );
   }
+  return libraryUri;
+}
+
+class _ExtractedModuleData {
+  final String mfeId;
+  final Map<String, String> requires;
+  final List<MfeIntentSpec> intents;
+  final List<MfeRouteSpec> routes;
+  final bool hasOnRegisterHook;
+  final bool onRegisterTakesScope;
+
+  const _ExtractedModuleData({
+    required this.mfeId,
+    required this.requires,
+    required this.intents,
+    required this.routes,
+    required this.hasOnRegisterHook,
+    required this.onRegisterTakesScope,
+  });
+}
+
+Future<_ExtractedModuleData> _extractModuleData(
+  ClassElement element,
+  ConstantReader annotation,
+) async {
+  final className = element.name ?? '';
+  final mfeId = annotation.read('id').stringValue;
 
   final requiresMap = <String, String>{};
   final requiresReader = annotation.read('requires');
@@ -119,6 +241,7 @@ Future<MfeModuleModel> readMfeModule(
 
   final routes = <MfeRouteSpec>[];
   var hasOnRegisterHook = false;
+  var onRegisterTakesScope = false;
   MethodElement? onRegister;
 
   for (final method in element.methods) {
@@ -130,12 +253,29 @@ Future<MfeModuleModel> readMfeModule(
           element: method,
         );
       }
-      if (method.formalParameters.length != 1) {
+      final params = method.formalParameters;
+      if (params.isEmpty ||
+          params.length > 2 ||
+          params.any((p) => !p.isPositional)) {
         throw InvalidGenerationSourceError(
-          '`${MfeFederationEmitter.onRegisterHook}` must accept exactly one parameter: '
-          'the MicroContractBus to register handlers on.',
+          '`${MfeFederationEmitter.onRegisterHook}` must accept '
+          '`(MicroContractBus bus)` or `(MicroContractBus bus, MicroScope scope)`.',
           element: method,
         );
+      }
+      if (params.length == 2) {
+        final secondType = params[1].type;
+        final secondName = secondType.element?.name;
+        final display = secondType.getDisplayString();
+        if (secondName != 'MicroScope' && display != 'MicroScope') {
+          throw InvalidGenerationSourceError(
+            'The optional second parameter of '
+            '`${MfeFederationEmitter.onRegisterHook}` must have type '
+            '`MicroScope` (got `$display`).',
+            element: params[1],
+          );
+        }
+        onRegisterTakesScope = true;
       }
       hasOnRegisterHook = true;
       onRegister = method;
@@ -153,13 +293,18 @@ Future<MfeModuleModel> readMfeModule(
     final nodeId = _optionalString(reader, 'id') ?? method.name ?? '';
     final parentId = _optionalString(reader, 'parent');
     final shell = reader.peek('shell')?.boolValue ?? false;
+    final requiredCaps = _stringSetFromReader(
+      reader.peek('requiredCaps'),
+      element: method,
+    );
     if (nodeId.contains("'") || (parentId?.contains("'") ?? false)) {
       throw InvalidGenerationSourceError(
-        "@MicroRoute id and parent must not contain single quotes.",
+        '@MicroRoute id and parent must not contain single quotes.',
         element: method,
       );
     }
     final segments = _parsePathSegments(path, method);
+    final isViewController = _isViewControllerType(method.returnType);
 
     final params = <MfeParamSpec>[];
     for (final param in method.formalParameters) {
@@ -183,8 +328,13 @@ Future<MfeModuleModel> readMfeModule(
       }
 
       final typeName = param.type.getDisplayString();
+      final paramElementName = param.type.element?.name;
       final isContext =
-          typeName.startsWith('BuildContext') || paramName == 'context';
+          typeName.startsWith('BuildContext') ||
+          typeName.startsWith('MfeViewContext') ||
+          paramElementName == 'BuildContext' ||
+          paramElementName == 'MfeViewContext' ||
+          (!isPathParam && !isQueryParam && paramName == 'context');
       final segment = segments[name];
       final resolvedPathParam =
           isPathParam || (!isContext && !isQueryParam && segment != null);
@@ -247,6 +397,8 @@ Future<MfeModuleModel> readMfeModule(
         nodeId: nodeId,
         parentId: parentId,
         shell: shell,
+        requiredCaps: requiredCaps,
+        isViewController: isViewController,
       ),
     );
   }
@@ -271,15 +423,42 @@ Future<MfeModuleModel> readMfeModule(
   }
 
   final intents = await _ownedIntents(element, onRegister);
-  return MfeModuleModel(
-    className: className,
+  return _ExtractedModuleData(
     mfeId: mfeId,
-    moduleUri: libraryUri.toString(),
     requires: requiresMap,
     intents: intents,
     routes: routes,
     hasOnRegisterHook: hasOnRegisterHook,
+    onRegisterTakesScope: onRegisterTakesScope,
   );
+}
+
+bool _isViewControllerType(DartType type) {
+  if (type is! InterfaceType) return false;
+  if (type.element.name == 'MfeViewController') return true;
+  return type.allSupertypes.any(
+    (supertype) => supertype.element.name == 'MfeViewController',
+  );
+}
+
+Set<String> _stringSetFromReader(
+  ConstantReader? reader, {
+  required Element element,
+}) {
+  if (reader == null || reader.isNull || !reader.isSet) return const {};
+  final values = <String>{};
+  for (final item in reader.setValue) {
+    final value = item.toStringValue();
+    if (value == null) continue;
+    if (value.contains("'")) {
+      throw InvalidGenerationSourceError(
+        "@MicroRoute requiredCaps entries must not contain single quotes: $value",
+        element: element,
+      );
+    }
+    values.add(value);
+  }
+  return values;
 }
 
 String? _optionalString(ConstantReader reader, String field) {
@@ -356,8 +535,8 @@ Future<List<MfeIntentSpec>> _ownedIntents(
   for (final unit in resolved.units) {
     for (final declaration in unit.unit.declarations) {
       if (declaration is! ClassDeclaration) continue;
-      if (declaration.name.lexeme != (owner.name ?? '')) continue;
-      for (final member in declaration.members) {
+      if (declaration.namePart.typeName.lexeme != (owner.name ?? '')) continue;
+      for (final member in declaration.body.members) {
         if (member is MethodDeclaration &&
             member.name.lexeme == MfeFederationEmitter.onRegisterHook) {
           member.body.accept(collector);

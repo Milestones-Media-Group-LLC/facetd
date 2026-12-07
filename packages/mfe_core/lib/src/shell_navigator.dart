@@ -16,6 +16,9 @@ class ShellNavigator extends StatefulWidget {
     required this.nodeKey,
     required this.pages,
     this.restorationId,
+    this.navigatorKey,
+    this.onDidRemovePage,
+    this.observers = const [],
     super.key,
   });
 
@@ -29,29 +32,34 @@ class ShellNavigator extends StatefulWidget {
   /// string derived from [nodeKey].
   final String? restorationId;
 
+  /// Optional key for the nested [Navigator], allowing the outer router to
+  /// unwind the shell's back stack before popping the outer stack.
+  final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Invoked when a page is removed from this shell's nested [Navigator].
+  final void Function(Page<Object?> page)? onDidRemovePage;
+
+  /// Observers attached to the nested [Navigator].
+  final List<NavigatorObserver> observers;
+
   @override
   State<ShellNavigator> createState() => _ShellNavigatorState();
 }
 
-class _ShellNavigatorState extends State<ShellNavigator>
-    with RestorationMixin {
-  @override
-  String? get restorationId =>
+class _ShellNavigatorState extends State<ShellNavigator> {
+  String get _effectiveRestorationId =>
       widget.restorationId ??
       'shell:${widget.nodeKey.mountPath}:${widget.nodeKey.nodeId}';
 
   @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {}
-
-  @override
   Widget build(BuildContext context) {
     return Navigator(
-      restorationScopeId: restorationId,
+      key: widget.navigatorKey,
+      restorationScopeId: _effectiveRestorationId,
+      observers: widget.observers,
       pages: widget.pages,
       onDidRemovePage: (page) {
-        // Pop is owned by the outer MicroRouter / host; shells notify
-        // through the same stack controller. No-op default keeps the
-        // navigator from asserting when a page is removed.
+        widget.onDidRemovePage?.call(page);
       },
     );
   }

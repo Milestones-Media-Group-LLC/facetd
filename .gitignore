@@ -27,3 +27,9 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# Scratch files
+.scratch/
+
+# Ephemeral EGM loop scratch artifacts (briefs, task plans, review/drift reports)
+.agents/egm-artifacts/

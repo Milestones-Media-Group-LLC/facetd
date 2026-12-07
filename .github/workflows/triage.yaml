@@ -2,36 +2,40 @@ name: Triage
 
 # M13.4: Issue/PR triage automation for the GitHub work-item bus.
 # - Label PRs with area:* by changed paths.
-# - Enforce exactly one state:* label on issues (bot comment if zero or two+).
+# - Enforce exactly one state:* label on issues (comment once if zero or two+).
 # - Move state:code-review when a PR referencing the issue opens;
 #   state:done when a PR with "Closes #N" merges.
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, edited, synchronize, reopened, closed]
   issues:
-    types: [opened, edited, labeled, unlabeled]
-
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+    types: [opened, labeled, unlabeled, reopened]
 
 jobs:
   pr-area-labels:
     name: PR area labels
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
+    concurrency:
+      group: triage-pr-area-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Apply area labels by path
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const pr = context.payload.pull_request;
-            const { data: files } = await github.rest.pulls.listFiles({
+            if (pr.head.repo?.full_name !== pr.base.repo?.full_name) {
+              core.info('Fork PR: GITHUB_TOKEN is read-only; skipping area labels.');
+              return;
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: pr.number,
@@ -56,77 +60,129 @@ jobs:
               }
             }
             if (areas.size === 0) return;
-            const { data: existing } = await github.rest.issues.listLabelsOnIssue({
+            const existing = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: pr.number,
+              per_page: 100,
             });
             const current = new Set(existing.map(l => l.name));
-            for (const label of areas) {
-              if (!current.has(label)) {
-                await github.rest.issues.addLabels({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: pr.number,
-                  labels: [label],
-                });
-              }
+            const toAdd = [...areas].filter(label => !current.has(label));
+            if (toAdd.length === 0) {
+              core.info('All matching area labels already present.');
+              return;
             }
-            core.info(`Applied area labels: ${[...areas].join(', ')}`);
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              labels: toAdd,
+            });
+            core.info(`Applied area labels: ${toAdd.join(', ')}`);
 
   issue-state-enforcement:
     name: Enforce exactly one state:* label
     if: github.event_name == 'issues'
     runs-on: ubuntu-latest
+    concurrency:
+      group: triage-issue-state-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      issues: write
     steps:
       - name: Check state labels
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const issue = context.payload.issue;
-            const { data: labels } = await github.rest.issues.listLabelsOnIssue({
+            if (issue.state === 'closed') {
+              core.info('Issue is closed; skipping state:* enforcement.');
+              return;
+            }
+            if (
+              context.payload.action !== 'opened' &&
+              context.payload.label &&
+              !context.payload.label.name.startsWith('state:')
+            ) {
+              core.info(`Non-state label change (${context.payload.label.name}); skipping.`);
+              return;
+            }
+            // Debounce rapid label swaps (--remove-label followed by --add-label) so
+            // transient 0-label states settle or get cancelled by the subsequent event.
+            if (context.payload.action === 'unlabeled' || context.payload.action === 'labeled') {
+              await new Promise(resolve => setTimeout(resolve, 4000));
+            }
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: issue.number,
+              per_page: 100,
             });
             const stateLabels = labels.filter(l => l.name.startsWith('state:'));
             if (stateLabels.length === 1) {
               core.info(`OK: exactly one state label (${stateLabels[0].name})`);
               return;
             }
-            const msg = stateLabels.length === 0
+            const marker = '<!-- triage:state-enforcement -->';
+            const detail = stateLabels.length === 0
               ? 'This issue has **zero** `state:*` labels. Exactly one is required (`state:backlog`, `state:ready`, `state:in-progress`, `state:code-review`, `state:done`, or `state:blocked`).'
-              : `This issue has **${stateLabels.length}** `state:*` labels (${stateLabels.map(l => l.name).join(', ')}). Exactly one is required.`;
+              : `This issue has **${stateLabels.length}** \`state:*\` labels (${stateLabels.map(l => l.name).join(', ')}). Exactly one is required.`;
+            const body = `${marker}\n${detail}`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              per_page: 100,
+            });
+            const lastEnforcement = [...comments].reverse().find(c => (c.body || '').includes(marker));
+            if (lastEnforcement && lastEnforcement.body === body) {
+              core.info('Identical enforcement comment already present; skipping duplicate.');
+              core.warning(detail);
+              return;
+            }
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: issue.number,
-              body: msg,
+              body,
             });
-            core.warning(msg);
+            core.warning(detail);
 
   pr-state-transitions:
     name: PR open/merge state transitions
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: triage-pr-state-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      issues: write
+      pull-requests: read
     steps:
       - name: Update linked issues
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const pr = context.payload.pull_request;
+            if (pr.head.repo?.full_name !== pr.base.repo?.full_name) {
+              core.info('Fork PR: skipping linked issue state transitions.');
+              return;
+            }
+            if (context.payload.action === 'closed' && pr.merged !== true) {
+              core.info('PR closed without merge; leaving linked issue states unchanged.');
+              return;
+            }
             const body = pr.body || '';
-            // Match bare-line "Closes #N" (and Fixes/Resolves) as required by agent-workflow.md
-            const closeRe = /^(Closes|Fixes|Resolves)\s+#(\d+)\s*$/gmi;
-            const closes = [];
+            // Match bare-line "Closes #N" (and Fixes/Resolves) as required by .context/orchestration/workflow.md
+            const closeRe = /^(Closes|Fixes|Resolves)\s+#(\d+)[ \t]*\r?$/gmi;
+            const closes = new Set();
             let m;
-            while ((m = closeRe.exec(body)) !== null) closes.push(Number(m[2]));
-            if (closes.length === 0) {
+            while ((m = closeRe.exec(body)) !== null) closes.add(Number(m[2]));
+            if (closes.size === 0) {
               core.info('No Closes #N lines found');
               return;
             }
-            const isMerge = context.payload.action === 'closed' && pr.merged === true;
-            const targetState = isMerge ? 'state:done' : 'state:code-review';
+            const targetState = context.payload.action === 'closed' ? 'state:done' : 'state:code-review';
             for (const num of closes) {
               try {
                 const { data: issue } = await github.rest.issues.get({
@@ -134,26 +190,40 @@ jobs:
                   repo: context.repo.repo,
                   issue_number: num,
                 });
+                if (issue.pull_request) {
+                  core.info(`#${num} is a pull request; skipping.`);
+                  continue;
+                }
                 const currentStates = issue.labels
                   .map(l => typeof l === 'string' ? l : l.name)
                   .filter(n => n.startsWith('state:'));
-                // Remove other state:* labels, add the target
+                if (currentStates.length === 1 && currentStates[0] === targetState) {
+                  core.info(`#${num} already has ${targetState}`);
+                  continue;
+                }
+                // Add target first so there is never a transient 0-label state window.
+                if (!currentStates.includes(targetState)) {
+                  await github.rest.issues.addLabels({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: num,
+                    labels: [targetState],
+                  });
+                }
                 for (const s of currentStates) {
                   if (s !== targetState) {
-                    await github.rest.issues.removeLabel({
-                      owner: context.repo.owner,
-                      repo: context.repo.repo,
-                      issue_number: num,
-                      name: s,
-                    }).catch(() => {});
+                    try {
+                      await github.rest.issues.removeLabel({
+                        owner: context.repo.owner,
+                        repo: context.repo.repo,
+                        issue_number: num,
+                        name: s,
+                      });
+                    } catch (err) {
+                      if (err?.status !== 404) throw err;
+                    }
                   }
                 }
-                await github.rest.issues.addLabels({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: num,
-                  labels: [targetState],
-                });
                 core.info(`#${num} → ${targetState}`);
               } catch (e) {
                 core.warning(`Could not update #${num}: ${e.message}`);

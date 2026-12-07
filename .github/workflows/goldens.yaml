@@ -12,32 +12,33 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.38.3"
+  FLUTTER_VERSION: "3.50.0"
 
 jobs:
   goldens:
     name: Goldens (macOS)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run test:goldens
       - name: Upload golden failures
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: golden-failures
           path: "**/test/goldens/failures/"
+          if-no-files-found: ignore

@@ -30,33 +30,23 @@ class $CheckoutModuleFederation implements MicroAppModule {
   static const Map<String, MicroTransition> routeTransitions = {
     '/checkout/:cartId': MicroTransition.native,
   };
-
-  static final Map<String, MicroRouteBuilder> builders = {
-    'checkoutPage': (context, params) => CheckoutModule.checkoutPage(
-      context,
-      params['cartId'] as String,
-      fault: (params['fault'] as bool?) ?? false,
-    ),
-  };
+  static const Set<String> nodeIds = {'checkoutPage'};
 
   @override
-  void registerOnBus(MicroContractBus bus) {
-    CheckoutModule.onRegister(bus);
-  }
-
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  @override
-  Widget? handleRoute(String path, BuildContext context) {
-    final uri = Uri.parse(path);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match0 != null) {
-      final cartId = match0.namedGroup('cartId') ?? '';
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) {
+      final raw0 = params['cartId'];
+      final cartId = raw0?.toString() ?? '';
+      final raw1 = params['fault'];
       final fault =
-          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
+          (raw1 is bool
+              ? raw1
+              : switch (raw1?.toString().toLowerCase()) {
+                  'true' => true,
+                  'false' => false,
+                  _ => null,
+                }) ??
+          false;
       return MicroBoundary(
         scope: scope.createChildScope(),
         mfeId: mfeId,
@@ -66,39 +56,12 @@ class $CheckoutModuleFederation implements MicroAppModule {
               CheckoutModule.checkoutPage(context, cartId, fault: fault),
         ),
       );
-    }
-    return null;
-  }
+    },
+  };
 
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
   @override
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    final name = settings.name;
-    if (name == null) return null;
-    final uri = Uri.parse(name);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(
-      r'^/checkout/(?<cartId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match0 != null) {
-      final cartId = match0.namedGroup('cartId') ?? '';
-      final fault =
-          (uri.queryParameters['fault'] ?? '').toLowerCase() == 'true';
-      return MaterialPageRoute<dynamic>(
-        settings: settings,
-        builder: (context) => MicroBoundary(
-          scope: scope.createChildScope(),
-          mfeId: mfeId,
-          routeName: '/checkout/:cartId',
-          child: Builder(
-            builder: (context) =>
-                CheckoutModule.checkoutPage(context, cartId, fault: fault),
-          ),
-        ),
-      );
-    }
-    return null;
+  void registerOnBus(MicroContractBus bus) {
+    CheckoutModule.onRegister(bus);
   }
 
   @override

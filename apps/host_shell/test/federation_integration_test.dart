@@ -248,23 +248,52 @@ void main() {
     });
 
     testWidgets('Incompatible contract requirements block MFE route and render incompatibility page', (tester) async {
-      registry = buildHostRegistry(bus);
+      final app = MicroApp(
+        bus: bus,
+        host: const MfeGraphDescriptor(
+          mfeId: 'host',
+          moduleUri: 'package:host_shell/app.dart',
+          nodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            MountNodeSpec(
+              id: 'mount_incompatible',
+              parent: 'home',
+              addressId: 'fake.incompatible',
+            ),
+          ],
+        ),
+        modules: const [
+          MfeGraphDescriptor(
+            mfeId: 'fake_incompatible',
+            moduleUri: 'package:fake_incompatible/fake.dart',
+            requires: {'checkout': '^2.0.0'},
+            nodes: [
+              PageNodeSpec(
+                id: 'entry',
+                segments: [LiteralSegment('fake_incompatible')],
+              ),
+            ],
+          ),
+        ],
+        addressBindings: const {'fake.incompatible': 'fake_incompatible'},
+        hostBuilders: {
+          'home': (context, params) => const SizedBox.shrink(),
+        },
+        loaders: {'fake_incompatible': () async {}},
+        moduleBuilders: {
+          'fake_incompatible': (scope) =>
+              throw UnimplementedError('Should not be loaded'),
+        },
+        providedContracts: {'checkout': checkoutContractVersion},
+      );
+      registry = app.registry;
 
-      registry.registerManifest(
-        MfeManifest(
-          id: 'fake_incompatible',
-          routePrefixes: const ['/fake_incompatible'],
-          loadLibrary: () async {},
-          builder: (scope) => throw UnimplementedError('Should not be loaded'),
-          requires: const {'checkout': '^2.0.0'},
+      await tester.pumpWidget(
+        ShowcaseHostApp(
+          registry: registry,
+          initialRoute: '/fake_incompatible',
         ),
       );
-
-      await tester.pumpWidget(ShowcaseHostApp(registry: registry));
-      await tester.pump(const Duration(milliseconds: 200));
-
-      final context = tester.element(find.text('Microfrontend Showcase'));
-      Navigator.of(context).pushNamed('/fake_incompatible');
       await settle(tester);
 
       expect(registry.isLoaded('fake_incompatible'), isFalse);

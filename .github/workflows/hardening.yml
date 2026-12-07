@@ -1,8 +1,8 @@
 name: Hardening
 
 # M13.5: Promotion hardening workflow.
-# Runs the full gate plus flutter build web for host_shell and goldens
-# on PRs into main and pushes to main.
+# Runs the full gate plus context checks, flutter build web for host_shell,
+# byte budgets, and goldens on PRs into main and pushes to main.
 # Job names are intended to be added as required checks on the Main ruleset.
 
 on:
@@ -13,42 +13,57 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.38.3"
+  FLUTTER_VERSION: "3.50.0"
 
 jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart analyze --fatal-infos
+
+  context:
+    name: Context
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
+      - run: dart pub get
+      - run: dart run melos run context:check
 
   lint:
     name: Invariants
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run lint:invariants
 
@@ -56,29 +71,33 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run test:changed
+      - name: Pure Dart runtime isolation
+        run: bash tool/test_pure_runtime.sh
+      - name: Pure Dart & Jaspr workspace isolation
+        run: bash tool/test_jaspr.sh
 
   codegen:
     name: Codegen drift
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run codegen:check
 
@@ -86,29 +105,39 @@ jobs:
     name: Web build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
-          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.lock') }}"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - name: flutter build web (host_shell)
         working-directory: apps/host_shell
         run: flutter build web
+      - name: Check web JS byte budgets
+        run: dart run melos run budget:check
 
   goldens:
     name: Goldens
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
           pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
       - run: dart pub get
       - run: dart run melos run test:goldens
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: golden-failures
+          path: "**/test/goldens/failures/"
+          if-no-files-found: ignore

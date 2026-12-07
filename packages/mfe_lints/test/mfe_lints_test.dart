@@ -100,6 +100,21 @@ class MyContract {}
         );
       });
 
+      test('detects flutter imports in mfe_jaspr', () {
+        const code = '''
+import 'package:flutter/widgets.dart';
+
+class Adapter {}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'packages/mfe_jaspr/lib/src/adapter.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.first.ruleId, 'INV-02');
+      });
+
       test('detects dart:ui imports in mfe_annotations', () {
         const code = '''
 import 'dart:ui';
@@ -113,6 +128,48 @@ class Marker {}
 
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-02');
+      });
+
+      test('detects flutter imports in pure-Dart UI, feature, and Jaspr packages', () {
+        const code = "import 'package:flutter/material.dart';\n";
+        for (final path in const [
+          'packages/design_tokens_core/lib/ir.dart',
+          'packages/mfe_ui/lib/mfe_ui.dart',
+          'packages/mfe_ui_jaspr/lib/mfe_ui_jaspr.dart',
+          'packages/mfe_jaspr_codegen/lib/src/gen.dart',
+          'packages/launchpad_tasks_feature/lib/feature.dart',
+          'features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart',
+          'apps/launchpad_jaspr/lib/main.dart',
+        ]) {
+          final violations = MfeLinter.analyzeSource(
+            filePath: path,
+            sourceCode: code,
+          );
+          expect(
+            violations.map((v) => v.ruleId),
+            ['INV-02'],
+            reason: 'Expected INV-02 violation for $path',
+          );
+        }
+      });
+
+      test('allows flutter imports in mfe_ui_flutter and Flutter MFE targets/hosts', () {
+        const code = "import 'package:flutter/material.dart';\n";
+        for (final path in const [
+          'packages/mfe_ui_flutter/lib/mfe_ui_flutter.dart',
+          'features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart',
+          'apps/launchpad_flutter/lib/main.dart',
+        ]) {
+          final violations = MfeLinter.analyzeSource(
+            filePath: path,
+            sourceCode: code,
+          );
+          expect(
+            violations,
+            isEmpty,
+            reason: 'Expected Flutter import to be allowed in $path',
+          );
+        }
       });
     });
 
@@ -375,6 +432,33 @@ import 'package:receipt_mfe/receipt_module.dart';
         );
       });
 
+      test('allows MountNodeSpec with maskCaps and deniedCaps under INV-07', () {
+        const descriptor = '''
+import 'package:mfe_annotations/mfe_annotations.dart';
+
+const MfeGraphDescriptor sampleDescriptor = MfeGraphDescriptor(
+  mfeId: 'sample',
+  moduleUri: 'package:sample_mfe/sample_module.dart',
+  nodes: [
+    MountNodeSpec(
+      id: 'toCheckout',
+      parent: 'home',
+      addressId: 'checkout.cart',
+      maskCaps: {'write'},
+      deniedCaps: {'admin'},
+    ),
+  ],
+);
+''';
+        expect(
+          MfeLinter.analyzeSource(
+            filePath: 'features/sample_mfe/lib/sample_module.descriptor.g.dart',
+            sourceCode: descriptor,
+          ),
+          isEmpty,
+        );
+      });
+
       test('flags an eager import of a UI MFE library', () {
         final violations = MfeLinter.analyzeSource(
           filePath: 'apps/host_shell/lib/main.dart',
@@ -441,14 +525,21 @@ class Tokens {
     });
 
     group('INV-05 (routes wrapped in MicroBoundary)', () {
-      test('flags a handleRoute that returns a bare widget', () {
+      test('flags a buildPage that returns a bare widget in MicroPage', () {
         const code = '''
 part of 'checkout_module.dart';
 
 class \$CheckoutModuleFederation {
-  Widget? handleRoute(String path, BuildContext context) {
-    if (path.startsWith('/checkout')) {
-      return Container();
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    if (settings.name?.startsWith('/checkout') ?? false) {
+      return MicroPage<Object?>(
+        key: key,
+        child: Container(),
+      );
     }
     return null;
   }
@@ -463,18 +554,18 @@ class \$CheckoutModuleFederation {
         expect(violations.first.ruleId, 'INV-05');
         expect(
           violations.first.message,
-          "Route builder 'handleRoute' must wrap every mounted MFE route in "
+          "Route builder 'buildPage' must wrap every mounted MFE route in "
           'MicroBoundary.',
         );
       });
 
-      test('flags an onGenerateRoute that never constructs MicroBoundary', () {
+      test('flags a buildPage that constructs MaterialPage without MicroBoundary', () {
         const code = '''
 class \$CheckoutModuleFederation {
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    return MaterialPageRoute<dynamic>(
-      settings: settings,
-      builder: (context) => Container(),
+  Page<Object?>? buildPage(RouteSettings settings) {
+    return MaterialPage<Object?>(
+      name: settings.name,
+      child: Container(),
     );
   }
 }
@@ -486,33 +577,30 @@ class \$CheckoutModuleFederation {
 
         expect(violations, hasLength(1));
         expect(violations.first.ruleId, 'INV-05');
-        expect(violations.first.message, contains("'onGenerateRoute'"));
+        expect(violations.first.message, contains("'buildPage'"));
       });
 
-      test('passes a handleRoute that wraps the route in MicroBoundary', () {
+      test('passes a buildPage that wraps the route in MicroBoundary', () {
         const code = '''
 class \$CheckoutModuleFederation {
-  Widget? handleRoute(String path, BuildContext context) {
-    final match = RegExp(r'^/checkout/(?<cartId>[^/?#]+)\$').firstMatch(path);
+  Page<Object?>? buildPage(
+    RouteSettings settings, {
+    LocalKey? key,
+    String? restorationId,
+  }) {
+    final match = RegExp(r'^/checkout/(?<cartId>[^/?#]+)\$').firstMatch(settings.name ?? '');
     if (match != null) {
-      return MicroBoundary(
-        scope: scope,
-        child: Builder(
-          builder: (context) => CheckoutModule.checkoutPage(context),
+      return MicroPage<Object?>(
+        key: key,
+        child: MicroBoundary(
+          scope: scope,
+          child: Builder(
+            builder: (context) => CheckoutModule.checkoutPage(context),
+          ),
         ),
       );
     }
     return null;
-  }
-
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    return MaterialPageRoute<dynamic>(
-      settings: settings,
-      builder: (context) => const MicroBoundary<StartCheckoutIntent, CheckoutResult>(
-        scope: scope,
-        child: SizedBox(),
-      ),
-    );
   }
 }
 ''';
@@ -524,10 +612,102 @@ class \$CheckoutModuleFederation {
         expect(violations, isEmpty);
       });
 
+      test('flags a builders field entry that omits MicroBoundary', () {
+        const code = '''
+class \$CheckoutModuleFederation {
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) => CheckoutModule.checkoutPage(context),
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/checkout_mfe/lib/checkout_module.mfe.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.single.ruleId, 'INV-05');
+        expect(violations.single.message, contains("'builders'"));
+      });
+
+      test('flags a builders getter entry that omits MicroBoundary', () {
+        const code = '''
+class CustomModule {
+  Map<String, MicroRouteBuilder> get builders => {
+    'ok': (context, params) => MicroBoundary(scope: scope, child: Container()),
+    'bad': (context, params) => Container(),
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/custom_mfe/lib/custom_module.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, hasLength(1));
+        expect(violations.single.ruleId, 'INV-05');
+        expect(violations.single.message, contains("'builders'"));
+      });
+
+      test('passes builders field/getter when every entry uses MicroBoundary or map is empty', () {
+        const code = '''
+class \$CheckoutModuleFederation {
+  late final Map<String, MicroRouteBuilder> builders = {
+    'checkoutPage': (context, params) {
+      return MicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/checkout',
+        child: Builder(builder: (context) => CheckoutModule.checkoutPage(context)),
+      );
+    },
+  };
+}
+
+class EmptyModule {
+  Map<String, MicroRouteBuilder> get builders => const {};
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath: 'features/checkout_mfe/lib/checkout_module.mfe.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, isEmpty);
+      });
+
+      test('passes builders map wrapping Jaspr MFE routes in JasprMicroBoundary', () {
+        const code = '''
+class \$TasksModuleFederation {
+  late final Map<String, JasprRouteBuilder> builders = {
+    'tasks': (context, params) {
+      return JasprMicroBoundary(
+        scope: scope.createChildScope(),
+        mfeId: mfeId,
+        routeName: '/tasks',
+        builder: (context) => MfeJasprViewHost(),
+      );
+    },
+  };
+}
+''';
+        final violations = MfeLinter.analyzeSource(
+          filePath:
+              'features/launchpad_tasks_jaspr_mfe/lib/tasks_module.jaspr.g.dart',
+          sourceCode: code,
+        );
+
+        expect(violations, isEmpty);
+      });
+
       test('is not applied outside features/', () {
         const code = '''
 class HostRouter {
-  Widget? handleRoute(String path, BuildContext context) => Container();
+  Page<Object?>? buildPage(RouteSettings settings) =>
+      MaterialPage<Object?>(child: Container());
+  final Map<String, MicroRouteBuilder> builders = {
+    'home': (context, params) => Container(),
+  };
 }
 ''';
         final violations = MfeLinter.analyzeSource(
@@ -763,7 +943,8 @@ import 'package:shop_mfe/shop_module.dart';
       final report = MfeWorkspaceScanner.scan(root!);
 
       expect(report.filesScanned, greaterThan(20));
-      expect(report.elapsed, lessThan(const Duration(seconds: 2)));
+      // Allow headroom under 12-way parallel `melos exec` CI load across 89+ files.
+      expect(report.elapsed, lessThan(const Duration(seconds: 10)));
       expect(
         report.isClean,
         isTrue,

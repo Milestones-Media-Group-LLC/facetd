@@ -1,0 +1,15 @@
+name: mfe_jaspr_codegen
+description: Generates Jaspr component routes and host composition for MFE modules.
+version: 0.1.0
+publish_to: "none"
+resolution: "workspace"
+environment:
+  sdk: "^3.9.0"
+dependencies:
+  analyzer: ^13.3.0
+  build: ^4.0.7
+  mfe_annotations: any
+  mfe_codegen: any
+  source_gen: ^4.2.4
+dev_dependencies:
+  test: any

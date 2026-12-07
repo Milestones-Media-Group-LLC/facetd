@@ -1,0 +1,11 @@
+{
+  "name": "flutter-mfe-egm",
+  "displayName": "Flutter MFE — EGM Context & Task Loop",
+  "version": "0.1.0",
+  "description": "Elephant-Goldfish Model (EGM) context engineering and task execution loop (skills, read-only Goldfish subagents, and invariant rubrics) tailored to the flutter_mfe monorepo.",
+  "suggestedPrompts": [
+    "Run the mfe-context-loop drift check against AGENTS.md, CLAUDE.md, and .context/kanban/board.yaml",
+    "Start the mfe-task-loop to claim and execute the next ready GitHub task issue",
+    "Run the mfe-goldfish-loop diff review on my current branch against INV-01..INV-07"
+  ]
+}

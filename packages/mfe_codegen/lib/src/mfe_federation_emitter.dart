@@ -17,6 +17,12 @@ class MfeRouteSpec {
   /// When true, emit a ShellNodeSpec instead of a PageNodeSpec.
   final bool shell;
 
+  /// Static capability names required to activate this route.
+  final Set<String> requiredCaps;
+
+  /// True when the method returns a `MfeViewController<T>` rather than a widget.
+  final bool isViewController;
+
   const MfeRouteSpec({
     required this.methodName,
     required this.isStatic,
@@ -26,6 +32,8 @@ class MfeRouteSpec {
     this.nodeId,
     this.parentId,
     this.shell = false,
+    this.requiredCaps = const {},
+    this.isViewController = false,
   });
 
   /// Id written into the descriptor and the builders map.
@@ -82,7 +90,7 @@ class MfeParamSpec {
 /// Emits the Dart source of a `$<Class>Federation` from route metadata.
 ///
 /// Kept free of `analyzer`/`build` types so the emitted shape (transition
-/// routes, per-route child scopes, `MicroBoundary` wrapping) can be unit
+/// pages, per-route child scopes, `MicroBoundary` wrapping) can be unit
 /// tested without running a full `build_runner` build.
 class MfeFederationEmitter {
   const MfeFederationEmitter();
@@ -116,8 +124,11 @@ class MfeFederationEmitter {
     required String mfeId,
     required List<MfeRouteSpec> routes,
     required bool hasOnRegisterHook,
+    bool onRegisterTakesScope = false,
     Map<String, String> requires = const {},
+    String? sourceClassName,
   }) {
+    final targetClassName = sourceClassName ?? className;
     final buffer = StringBuffer();
     final federationClassName = '\$${className}Federation';
 
@@ -164,72 +175,21 @@ class MfeFederationEmitter {
     buffer.writeln(
       '  static const Map<String, MicroTransition> routeTransitions = {$transitionList};',
     );
+    final nodeIdList = routes.map((r) => "'${r.resolvedId}'").join(', ');
+    buffer.writeln('  static const Set<String> nodeIds = {$nodeIdList};');
     buffer.writeln();
-    _writeBuilders(buffer, className, routes);
+    _writeBuilders(buffer, targetClassName, routes);
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
     if (hasOnRegisterHook) {
-      buffer.writeln('    $className.$onRegisterHook(bus);');
+      final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
+      buffer.writeln('    $targetClassName.$onRegisterHook($args);');
     } else {
       buffer.writeln(
-        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $className.',
+        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $targetClassName.',
       );
     }
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // handleRoute
-    buffer.writeln(
-      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
-    );
-    buffer.writeln('  @override');
-    buffer.writeln(
-      '  Widget? handleRoute(String path, BuildContext context) {',
-    );
-    buffer.writeln('    final uri = Uri.parse(path);');
-    buffer.writeln('    final normalizedPath = uri.path;');
-    buffer.writeln();
-    for (var i = 0; i < routes.length; i++) {
-      final route = routes[i];
-      buffer.writeln(
-        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
-      );
-      buffer.writeln('    if (match$i != null) {');
-      _writeParamExtraction(buffer, route, i);
-      buffer.writeln(
-        '      return ${_pageWidget(className, route, indent: 6)};',
-      );
-      buffer.writeln('    }');
-    }
-    buffer.writeln('    return null;');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // onGenerateRoute
-    buffer.writeln(
-      "  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')",
-    );
-    buffer.writeln('  @override');
-    buffer.writeln(
-      '  Route<dynamic>? onGenerateRoute(RouteSettings settings) {',
-    );
-    buffer.writeln('    final name = settings.name;');
-    buffer.writeln('    if (name == null) return null;');
-    buffer.writeln('    final uri = Uri.parse(name);');
-    buffer.writeln('    final normalizedPath = uri.path;');
-    buffer.writeln();
-    for (var i = 0; i < routes.length; i++) {
-      final route = routes[i];
-      buffer.writeln(
-        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
-      );
-      buffer.writeln('    if (match$i != null) {');
-      _writeParamExtraction(buffer, route, i);
-      buffer.writeln('      return ${_routeExpression(className, route)};');
-      buffer.writeln('    }');
-    }
-    buffer.writeln('    return null;');
     buffer.writeln('  }');
     buffer.writeln();
 
@@ -263,7 +223,7 @@ class MfeFederationEmitter {
         '        transition: MicroTransition.${route.transition.name},',
       );
       buffer.writeln(
-        '        child: ${_pageWidget(className, route, indent: 8)},',
+        '        child: ${_pageWidget(targetClassName, route, indent: 8, paramsExpression: _buildPageParamsExpr(route))},',
       );
       buffer.writeln('      );');
       buffer.writeln('    }');
@@ -280,39 +240,74 @@ class MfeFederationEmitter {
     String className,
     List<MfeRouteSpec> routes,
   ) {
+    buffer.writeln('  @override');
     buffer.writeln(
-      '  static final Map<String, MicroRouteBuilder> builders = {',
+      '  late final Map<String, MicroRouteBuilder> builders = {',
     );
     for (final route in routes) {
+      buffer.writeln("    '${route.resolvedId}': (context, params) {");
+      _writeBuilderParamExtraction(buffer, route);
       buffer.writeln(
-        "    '${route.resolvedId}': (context, params) => ${_buildersCall(className, route)},",
+        '      return ${_pageWidget(className, route, indent: 6, paramsExpression: 'params')};',
       );
+      buffer.writeln('    },');
     }
     buffer.writeln('  };');
   }
 
-  String _buildersCall(String className, MfeRouteSpec route) {
-    final callTarget = route.isStatic
-        ? '$className.${route.methodName}'
-        : '$className().${route.methodName}';
-    final callArgs = route.parameters
-        .map((param) {
-          if (param.isContext) return 'context';
-          final value = _paramRead(param);
-          if (param.isNamed) return '${param.name}: $value';
-          return value;
-        })
+  String _buildPageParamsExpr(MfeRouteSpec route) {
+    final extracted = [
+      for (final p in route.parameters)
+        if (!p.isContext) p,
+    ];
+    if (extracted.isEmpty) return 'uri.queryParameters';
+    final entries = extracted
+        .map((p) => "'${p.extractedName}': ${p.name}")
         .join(', ');
-    return '$callTarget($callArgs)';
+    return '<String, Object?>{...uri.queryParameters, $entries}';
   }
 
-  String _paramRead(MfeParamSpec param) {
-    final bare = param.typeName.replaceAll('?', '');
-    final key = param.extractedName;
-    if (param.defaultValueCode != null) {
-      return "(params['$key'] as $bare?) ?? ${param.defaultValueCode}";
+  void _writeBuilderParamExtraction(StringBuffer buffer, MfeRouteSpec route) {
+    var rawIndex = 0;
+    for (final param in route.parameters) {
+      if (param.isContext) continue;
+      final rawName = 'raw${rawIndex++}';
+      buffer.writeln("      final $rawName = params['${param.extractedName}'];");
+      buffer.writeln(
+        '      final ${param.name} = ${_coerceParam(param, rawName)};',
+      );
     }
-    return "params['$key'] as ${param.typeName}";
+  }
+
+  String _coerceParam(MfeParamSpec param, String raw) {
+    final bare = param.typeName.replaceAll('?', '');
+    final isNullable = param.isNullable || param.typeName.endsWith('?');
+    final fallback = param.defaultValueCode;
+    if (bare == 'int') {
+      final parsed = "$raw is int ? $raw : int.tryParse('\$$raw')";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? 0';
+    }
+    if (bare == 'double') {
+      final parsed = "$raw is double ? $raw : double.tryParse('\$$raw')";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? 0.0';
+    }
+    if (bare == 'bool') {
+      final parsed =
+          "$raw is bool ? $raw : switch ($raw?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }";
+      if (fallback != null) return '($parsed) ?? $fallback';
+      return isNullable ? parsed : '($parsed) ?? false';
+    }
+    if (bare == 'String') {
+      final parsed = '$raw?.toString()';
+      if (fallback != null) return '$parsed ?? $fallback';
+      return isNullable ? parsed : "$parsed ?? ''";
+    }
+    if (fallback != null) {
+      return '($raw as $bare?) ?? $fallback';
+    }
+    return '$raw as ${param.typeName}';
   }
 
   /// Builds the anchored regex (with named groups) that matches [route].
@@ -349,13 +344,19 @@ class MfeFederationEmitter {
     return buffer.toString();
   }
 
-  String _callExpression(String className, MfeRouteSpec route) {
+  String _callExpression(
+    String className,
+    MfeRouteSpec route, {
+    String contextVar = 'context',
+  }) {
     final callTarget = route.isStatic
         ? '$className.${route.methodName}'
         : '$className().${route.methodName}';
     final callArgs = route.parameters
         .map((p) {
-          if (p.isContext) return 'context';
+          if (p.isContext) {
+            return p.isNamed ? '${p.name}: $contextVar' : contextVar;
+          }
           if (p.isNamed) return '${p.name}: ${p.name}';
           return p.name;
         })
@@ -370,57 +371,31 @@ class MfeFederationEmitter {
     String className,
     MfeRouteSpec route, {
     required int indent,
+    String paramsExpression = 'params',
   }) {
     final pad = ' ' * indent;
+    if (route.isViewController) {
+      final factoryCall = _callExpression(
+        className,
+        route,
+        contextVar: 'viewContext',
+      );
+      return 'MicroBoundary(\n'
+          '$pad  scope: scope.createChildScope(),\n'
+          '$pad  mfeId: mfeId,\n'
+          "$pad  routeName: '${route.path}',\n"
+          '$pad  child: MfeFlutterViewHost(\n'
+          '$pad    params: $paramsExpression,\n'
+          '$pad    controllerFactory: (viewContext) => $factoryCall,\n'
+          '$pad  ),\n'
+          '$pad)';
+    }
     return 'MicroBoundary(\n'
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
         "$pad  routeName: '${route.path}',\n"
         '$pad  child: Builder(builder: (context) => ${_callExpression(className, route)}),\n'
         '$pad)';
-  }
-
-  /// A transition-aware `Route<dynamic>` for [route].
-  String _routeExpression(String className, MfeRouteSpec route) {
-    final page = _pageWidget(className, route, indent: 8);
-    return switch (route.transition) {
-      MicroTransition.native =>
-        'MaterialPageRoute<dynamic>(\n'
-            '        settings: settings,\n'
-            '        builder: (context) => $page,\n'
-            '      )',
-      MicroTransition.fade =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        transitionDuration: const Duration(milliseconds: 250),\n'
-            '        reverseTransitionDuration: const Duration(milliseconds: 250),\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '        transitionsBuilder: (context, animation, secondaryAnimation, child) =>\n'
-            '            FadeTransition(opacity: animation, child: child),\n'
-            '      )',
-      MicroTransition.modal =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        fullscreenDialog: true,\n'
-            '        transitionDuration: const Duration(milliseconds: 300),\n'
-            '        reverseTransitionDuration: const Duration(milliseconds: 250),\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '        transitionsBuilder: (context, animation, secondaryAnimation, child) =>\n'
-            '            SlideTransition(\n'
-            '              position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(\n'
-            '                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),\n'
-            '              ),\n'
-            '              child: child,\n'
-            '            ),\n'
-            '      )',
-      MicroTransition.none =>
-        'PageRouteBuilder<dynamic>(\n'
-            '        settings: settings,\n'
-            '        transitionDuration: Duration.zero,\n'
-            '        reverseTransitionDuration: Duration.zero,\n'
-            '        pageBuilder: (context, animation, secondaryAnimation) => $page,\n'
-            '      )',
-    };
   }
 
   void _writeParamExtraction(

@@ -47,7 +47,7 @@ class MfeLintViolation {
 ///   `static const String nodeId`.
 /// * **INV-04** — feature MFEs never use raw `Color(...)` / `Colors.*`;
 ///   visuals are resolved through `MfeDesignTokens`.
-/// * **INV-05** — every route builder (`handleRoute` / `onGenerateRoute`) in a
+/// * **INV-05** — every route builder (`buildPage`) in a
 ///   feature MFE wraps the mounted route in a `MicroBoundary`.
 /// * **INV-06** — a `contracts/*` package whose public surface diverges from
 ///   its committed `contract.lock.json` must bump its `@MicroContract`
@@ -174,14 +174,30 @@ class _FileContext {
 
   _FileContext(this.filePath);
 
+  static const Set<String> _pureDartPackages = <String>{
+    'mfe_annotations',
+    'mfe_runtime',
+    'design_tokens_core',
+    'mfe_ui',
+    'mfe_ui_jaspr',
+    'mfe_jaspr',
+    'mfe_jaspr_codegen',
+  };
+
   late final bool isFeatureFile = _segmentIndex('features') != -1;
 
   /// Under `contracts/` — subject to INV-02 and INV-03.
   late final bool isContractFile = _segmentIndex('contracts') != -1;
 
-  /// Must stay pure Dart (INV-02): `contracts/*` plus `mfe_annotations`.
+  /// Package directory name immediately under `contracts/`, `features/`,
+  /// `packages/`, or `apps/`.
+  late final String? workspacePackage = _resolveWorkspacePackage();
+
+  /// Must stay pure Dart (INV-02): `contracts/*`, pure-Dart packages,
+  /// `*_feature`, `*_jaspr_mfe`, and `*_jaspr`. Excludes Flutter packages
+  /// (`mfe_ui_flutter`, `*_flutter_mfe`, `*_flutter`).
   late final bool isPureDartFile =
-      isContractFile || filePath.contains('mfe_annotations');
+      isContractFile || _isPureDartPackage(workspacePackage);
 
   /// The package name of the enclosing feature, e.g. `catalog_mfe` for
   /// `features/catalog_mfe/lib/x.dart`. Null when not under `features/`.
@@ -201,6 +217,26 @@ class _FileContext {
   int _segmentIndex(String segment) {
     final segments = filePath.split('/');
     return segments.indexOf(segment);
+  }
+
+  String? _resolveWorkspacePackage() {
+    final segments = filePath.replaceAll('\\', '/').split('/');
+    const roots = <String>{'contracts', 'features', 'packages', 'apps'};
+    for (var i = segments.length - 2; i >= 0; i--) {
+      if (roots.contains(segments[i])) {
+        final candidate = segments[i + 1];
+        return candidate.isEmpty ? null : candidate;
+      }
+    }
+    return null;
+  }
+
+  static bool _isPureDartPackage(String? pkg) {
+    if (pkg == null) return false;
+    if (_pureDartPackages.contains(pkg)) return true;
+    return pkg.endsWith('_jaspr_mfe') ||
+        pkg.endsWith('_feature') ||
+        pkg.endsWith('_jaspr');
   }
 
   String? _featurePackage() {
@@ -248,7 +284,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       for (final declaration in node.declarations) {
         if (declaration is ClassDeclaration &&
             declaration.sealedKeyword != null) {
-          _sealedClassNames.add(declaration.name.lexeme);
+          _sealedClassNames.add(declaration.namePart.typeName.lexeme);
         }
       }
       _addressRoots.addAll(_addressRootsIn(node));
@@ -264,7 +300,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       changed = false;
       for (final declaration in classes) {
         if (declaration.sealedKeyword == null) continue;
-        final name = declaration.name.lexeme;
+        final name = declaration.namePart.typeName.lexeme;
         if (roots.contains(name)) continue;
         final implementsAddress =
             declaration.implementsClause?.interfaces.any(
@@ -352,7 +388,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
   void visitClassDeclaration(ClassDeclaration node) {
     // INV-03: Sealed contract hierarchies.
     if (_context.isContractFile) {
-      final className = node.name.lexeme;
+      final className = node.namePart.typeName.lexeme;
       final isSealedOrFinal =
           node.sealedKeyword != null || node.finalKeyword != null;
 
@@ -420,7 +456,7 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
     // INV-05: Route builders must wrap routes in MicroBoundary.
     if (_context.isFeatureFile) {
       final name = node.name.lexeme;
-      if (name == 'handleRoute' || name == 'onGenerateRoute') {
+      if (name == 'buildPage') {
         final finder = _MicroBoundaryFinder();
         node.body.accept(finder);
         if (!finder.found) {
@@ -431,9 +467,85 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
             node,
           );
         }
+      } else if (name == 'builders' && node.isGetter) {
+        _checkBuildersBody(node.body, node);
       }
     }
     super.visitMethodDeclaration(node);
+  }
+
+  @override
+  void visitFieldDeclaration(FieldDeclaration node) {
+    // INV-05: Route builders map must wrap every route entry in MicroBoundary.
+    if (_context.isFeatureFile) {
+      for (final variable in node.fields.variables) {
+        if (variable.name.lexeme == 'builders') {
+          final initializer = variable.initializer;
+          if (initializer != null) {
+            _checkBuildersExpression(initializer, variable);
+          }
+        }
+      }
+    }
+    super.visitFieldDeclaration(node);
+  }
+
+  void _checkBuildersBody(FunctionBody body, AstNode reportTarget) {
+    if (body is ExpressionFunctionBody) {
+      _checkBuildersExpression(body.expression, reportTarget);
+      return;
+    }
+    if (body is BlockFunctionBody) {
+      final returnFinder = _ReturnExpressionFinder();
+      body.accept(returnFinder);
+      if (returnFinder.expressions.isNotEmpty) {
+        for (final expr in returnFinder.expressions) {
+          _checkBuildersExpression(expr, reportTarget);
+        }
+        return;
+      }
+    }
+    final finder = _MicroBoundaryFinder();
+    body.accept(finder);
+    if (!finder.found) {
+      _report(
+        'INV-05',
+        "Route builder 'builders' must wrap every mounted MFE route in "
+            'MicroBoundary.',
+        reportTarget,
+      );
+    }
+  }
+
+  void _checkBuildersExpression(Expression expression, AstNode reportTarget) {
+    if (expression is SetOrMapLiteral) {
+      if (expression.elements.isEmpty) return;
+      for (final element in expression.elements) {
+        if (element is MapLiteralEntry) {
+          final finder = _MicroBoundaryFinder();
+          element.value.accept(finder);
+          if (!finder.found) {
+            _report(
+              'INV-05',
+              "Route builder 'builders' entry must wrap every mounted MFE "
+                  'route in MicroBoundary.',
+              element,
+            );
+          }
+        }
+      }
+      return;
+    }
+    final finder = _MicroBoundaryFinder();
+    expression.accept(finder);
+    if (!finder.found) {
+      _report(
+        'INV-05',
+        "Route builder 'builders' must wrap every mounted MFE route in "
+            'MicroBoundary.',
+        reportTarget,
+      );
+    }
   }
 
   @override
@@ -490,12 +602,12 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       name == 'MicroResult' ||
       name == 'MicroNodeAddress';
 
-  static bool _hasConstConstructor(ClassDeclaration node) => node.members
+  static bool _hasConstConstructor(ClassDeclaration node) => node.body.members
       .whereType<ConstructorDeclaration>()
       .any((constructor) => constructor.constKeyword != null);
 
   static bool _hasNodeId(ClassDeclaration node) {
-    for (final member in node.members.whereType<FieldDeclaration>()) {
+    for (final member in node.body.members.whereType<FieldDeclaration>()) {
       if (!member.isStatic || !member.fields.isConst) continue;
       for (final variable in member.fields.variables) {
         if (variable.name.lexeme == 'nodeId') return true;
@@ -511,13 +623,17 @@ String _packageNameOf(String packageUri) {
   return slash == -1 ? withoutScheme : withoutScheme.substring(0, slash);
 }
 
-/// Visits a route-builder body looking for any `MicroBoundary` construction.
+/// Visits a route-builder body looking for any `MicroBoundary` or
+/// `JasprMicroBoundary` construction.
 class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
   bool found = false;
 
+  static bool _isBoundaryName(String name) =>
+      name == 'MicroBoundary' || name == 'JasprMicroBoundary';
+
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    if (node.constructorName.type.name.lexeme == 'MicroBoundary') {
+    if (_isBoundaryName(node.constructorName.type.name.lexeme)) {
       found = true;
       return;
     }
@@ -528,10 +644,28 @@ class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     // Unresolved AST: `MicroBoundary(...)` without `new`/`const` parses as a
     // method invocation; `MicroBoundary<I, R>(...)` carries type arguments.
-    if (node.methodName.name == 'MicroBoundary') {
+    if (_isBoundaryName(node.methodName.name)) {
       found = true;
       return;
     }
     super.visitMethodInvocation(node);
   }
+}
+
+/// Collects return expressions directly belonging to a getter body without
+/// descending into nested closures or local functions.
+class _ReturnExpressionFinder extends RecursiveAstVisitor<void> {
+  final List<Expression> expressions = <Expression>[];
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    final expr = node.expression;
+    if (expr != null) expressions.add(expr);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {}
 }

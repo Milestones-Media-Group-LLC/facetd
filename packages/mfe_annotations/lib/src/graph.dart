@@ -3,7 +3,7 @@
 /// Specs are const data: matching, locate(), validate(), and prefetch planning
 /// run against them before any deferred chunk is loaded.
 ///
-/// See .air/plans/m17-m18-navigation-graph.plan.md sections 2-4.
+/// See .context/docs/plans/m17-m18-navigation-graph.plan.md sections 2-4.
 
 library;
 
@@ -165,11 +165,20 @@ final class MountNodeSpec extends MicroNodeSpec {
   /// Contract-exported address id, e.g. `'checkout.cart'`.
   final String addressId;
 
+  /// Capabilities masked (stripped from the effective grant set) when crossing
+  /// this mount edge.
+  final Set<String> maskCaps;
+
+  /// Capabilities explicitly denied when crossing this mount edge.
+  final Set<String> deniedCaps;
+
   const MountNodeSpec({
     required super.id,
     super.parent,
     super.requiredCaps,
     required this.addressId,
+    this.maskCaps = const {},
+    this.deniedCaps = const {},
   });
 }
 
@@ -281,6 +290,23 @@ final class NodeKey {
   String toString() => 'NodeKey($mountPath, $nodeId)';
 }
 
+/// One resolved page frame in a [MatchedChain].
+final class MatchedFrame {
+  final NodeKey key;
+  final String concreteLocation;
+  final Map<String, Object?> pathParams;
+  final MicroNodeSpec spec;
+  final String? ownerMfeId;
+
+  const MatchedFrame({
+    required this.key,
+    required this.concreteLocation,
+    this.pathParams = const {},
+    required this.spec,
+    this.ownerMfeId,
+  });
+}
+
 /// Result of a pure synchronous match.
 sealed class MatchResult {
   const MatchResult();
@@ -289,6 +315,9 @@ sealed class MatchResult {
 final class MatchedChain extends MatchResult {
   /// Pages only, root to leaf. Groups and mounts are visited but are not frames.
   final List<NodeKey> frames;
+
+  /// Resolved metadata for each page frame in [frames], root to leaf.
+  final List<MatchedFrame> resolvedFrames;
 
   /// Every node entered, including groups and mounts.
   final List<NodeKey> visited;
@@ -299,6 +328,7 @@ final class MatchedChain extends MatchResult {
   final Set<String> requiredCaps;
   const MatchedChain({
     required this.frames,
+    this.resolvedFrames = const [],
     this.visited = const [],
     this.params = const {},
     this.requiredCaps = const {},
@@ -312,6 +342,12 @@ final class NoMatch extends MatchResult {
 final class RedirectTo extends MatchResult {
   final Uri location;
   const RedirectTo(this.location);
+}
+
+/// Matching aborted because [limit] search states were evaluated.
+final class MatchBudgetExceeded extends MatchResult {
+  final int limit;
+  const MatchBudgetExceeded(this.limit);
 }
 
 // ---------------------------------------------------------------------------
@@ -443,11 +479,15 @@ final class Granted extends AclDecision {
   const Granted();
 }
 
-/// [missing] capabilities were required and not granted.
+/// [missing] capabilities were required and not granted, or [explicitlyDenied]
+/// capabilities were explicitly denied by a mount or scoped grant.
 final class Denied extends AclDecision {
   final Set<String> missing;
-  const Denied(this.missing);
+  final Set<String> explicitlyDenied;
+  const Denied(this.missing, {this.explicitlyDenied = const {}});
 
   @override
-  String toString() => 'Denied($missing)';
+  String toString() => explicitlyDenied.isEmpty
+      ? 'Denied($missing)'
+      : 'Denied($missing, explicitlyDenied: $explicitlyDenied)';
 }

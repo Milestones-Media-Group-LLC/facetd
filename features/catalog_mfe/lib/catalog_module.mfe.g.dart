@@ -36,26 +36,11 @@ class $CatalogModuleFederation implements MicroAppModule {
     '/catalog': MicroTransition.fade,
     '/catalog/product/:productId': MicroTransition.modal,
   };
-
-  static final Map<String, MicroRouteBuilder> builders = {
-    'catalogPage': (context, params) => CatalogModule.catalogPage(context),
-    'productPage': (context, params) =>
-        CatalogModule.productPage(context, params['productId'] as String),
-  };
+  static const Set<String> nodeIds = {'catalogPage', 'productPage'};
 
   @override
-  void registerOnBus(MicroContractBus bus) {
-    CatalogModule.onRegister(bus);
-  }
-
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
-  @override
-  Widget? handleRoute(String path, BuildContext context) {
-    final uri = Uri.parse(path);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(r'^/catalog/?$').firstMatch(normalizedPath);
-    if (match0 != null) {
+  late final Map<String, MicroRouteBuilder> builders = {
+    'catalogPage': (context, params) {
       return MicroBoundary(
         scope: scope.createChildScope(),
         mfeId: mfeId,
@@ -64,12 +49,10 @@ class $CatalogModuleFederation implements MicroAppModule {
           builder: (context) => CatalogModule.catalogPage(context),
         ),
       );
-    }
-    final match1 = RegExp(
-      r'^/catalog/product/(?<productId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match1 != null) {
-      final productId = match1.namedGroup('productId') ?? '';
+    },
+    'productPage': (context, params) {
+      final raw0 = params['productId'];
+      final productId = raw0?.toString() ?? '';
       return MicroBoundary(
         scope: scope.createChildScope(),
         mfeId: mfeId,
@@ -78,71 +61,12 @@ class $CatalogModuleFederation implements MicroAppModule {
           builder: (context) => CatalogModule.productPage(context, productId),
         ),
       );
-    }
-    return null;
-  }
+    },
+  };
 
-  @Deprecated('Legacy pageless route. Prefer buildPage. Removed in M18.')
   @override
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    final name = settings.name;
-    if (name == null) return null;
-    final uri = Uri.parse(name);
-    final normalizedPath = uri.path;
-
-    final match0 = RegExp(r'^/catalog/?$').firstMatch(normalizedPath);
-    if (match0 != null) {
-      return PageRouteBuilder<dynamic>(
-        settings: settings,
-        transitionDuration: const Duration(milliseconds: 250),
-        reverseTransitionDuration: const Duration(milliseconds: 250),
-        pageBuilder: (context, animation, secondaryAnimation) => MicroBoundary(
-          scope: scope.createChildScope(),
-          mfeId: mfeId,
-          routeName: '/catalog',
-          child: Builder(
-            builder: (context) => CatalogModule.catalogPage(context),
-          ),
-        ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation, child: child),
-      );
-    }
-    final match1 = RegExp(
-      r'^/catalog/product/(?<productId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
-    if (match1 != null) {
-      final productId = match1.namedGroup('productId') ?? '';
-      return PageRouteBuilder<dynamic>(
-        settings: settings,
-        fullscreenDialog: true,
-        transitionDuration: const Duration(milliseconds: 300),
-        reverseTransitionDuration: const Duration(milliseconds: 250),
-        pageBuilder: (context, animation, secondaryAnimation) => MicroBoundary(
-          scope: scope.createChildScope(),
-          mfeId: mfeId,
-          routeName: '/catalog/product/:productId',
-          child: Builder(
-            builder: (context) => CatalogModule.productPage(context, productId),
-          ),
-        ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: const Offset(0, 1),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ),
-              child: child,
-            ),
-      );
-    }
-    return null;
+  void registerOnBus(MicroContractBus bus) {
+    CatalogModule.onRegister(bus, scope);
   }
 
   @override

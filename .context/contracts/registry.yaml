@@ -1,0 +1,137 @@
+version: 1
+path_base: repository_root
+
+contracts:
+  - id: checkout
+    contract_version: "1.1.0"
+    authority:
+      - contracts/checkout_contract/lib/checkout_contract.dart
+      - contracts/checkout_contract/contract.lock.json
+    implementation:
+      - features/checkout_mfe/lib/checkout_module.dart
+    consumers:
+      - checkout_mfe
+      - catalog_mfe
+      - receipt_mfe
+      - host_shell
+    verification:
+      - contracts/checkout_contract/test/checkout_contract_test.dart
+      - features/checkout_mfe/test/checkout_module_test.dart
+      - packages/mfe_lints/test/contract_surface_test.dart
+
+  - id: catalog
+    contract_version: "1.1.0"
+    authority:
+      - contracts/catalog_contract/lib/catalog_contract.dart
+      - contracts/catalog_contract/contract.lock.json
+    implementation:
+      - features/catalog_mfe/lib/catalog_module.dart
+      - features/receipt_mfe/lib/receipt_module.dart
+    consumers:
+      - catalog_mfe
+      - receipt_mfe
+      - host_shell
+    verification:
+      - contracts/catalog_contract/test/catalog_contract_test.dart
+      - features/catalog_mfe/test/catalog_module_test.dart
+      - features/receipt_mfe/test/receipt_module_test.dart
+
+  - id: design_tokens
+    authority:
+      - packages/design_tokens_core/lib/tokens/default.tokens.json
+      - packages/design_tokens/lib/tokens/default.tokens.json
+    implementation:
+      - packages/design_tokens_core/lib/src/dtcg_ir.dart
+      - packages/design_tokens_core/lib/src/css_token_emitter.dart
+      - packages/design_tokens_core/lib/src/flutter_token_emitter.dart
+      - packages/design_tokens_core/lib/tokens/default.css_tokens.g.dart
+      - packages/design_tokens/lib/src/builder.dart
+      - packages/design_tokens/lib/tokens/default.tokens.g.dart
+    consumers:
+      - design_tokens_core
+      - design_tokens
+      - mfe_ui
+      - mfe_ui_flutter
+      - mfe_ui_jaspr
+      - checkout_mfe
+      - catalog_mfe
+      - host_shell
+      - launchpad_tasks_feature
+      - launchpad_jaspr
+    verification:
+      - packages/design_tokens_core/test/design_tokens_core_test.dart
+      - packages/design_tokens/test/design_tokens_test.dart
+      - packages/design_tokens/test/goldens/tokens_golden_test.dart
+      - packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart
+
+  - id: navigation_graph
+    authority:
+      - packages/mfe_annotations/lib/src/graph.dart
+      - packages/mfe_annotations/lib/src/graph_engine.dart
+      - packages/mfe_annotations/lib/src/host.dart
+      - packages/mfe_annotations/lib/src/mermaid.dart
+    implementation:
+      - packages/mfe_codegen/lib/src/mfe_descriptor_emitter.dart
+      - packages/mfe_codegen/lib/src/mfe_host_emitter.dart
+      - packages/mfe_jaspr_codegen/lib/src/jaspr_host_emitter.dart
+      - packages/mfe_core/lib/src/micro_app.dart
+      - packages/mfe_core/lib/src/micro_router.dart
+      - packages/mfe_core/lib/src/shell_navigator.dart
+      - packages/mfe_core/lib/src/mfe_bundles_panel.dart
+      - packages/mfe_jaspr/lib/src/jaspr_micro_app.dart
+      - packages/mfe_jaspr/lib/src/jaspr_micro_router.dart
+      - features/checkout_mfe/lib/checkout_module.descriptor.g.dart
+      - features/catalog_mfe/lib/catalog_module.descriptor.g.dart
+      - features/launchpad_tasks_flutter_mfe/lib/tasks_module.descriptor.g.dart
+      - features/launchpad_tasks_jaspr_mfe/lib/tasks_module.descriptor.g.dart
+      - apps/host_shell/lib/app.host.g.dart
+      - apps/launchpad_flutter/lib/app.host.g.dart
+      - apps/launchpad_jaspr/lib/app.jaspr_host.g.dart
+    consumers:
+      - mfe_annotations
+      - mfe_codegen
+      - mfe_jaspr_codegen
+      - mfe_core
+      - mfe_jaspr
+      - mfe_lints
+      - checkout_mfe
+      - catalog_mfe
+      - host_shell
+      - launchpad_tasks_feature
+      - launchpad_tasks_flutter_mfe
+      - launchpad_tasks_jaspr_mfe
+      - launchpad_flutter
+      - launchpad_jaspr
+    verification:
+      - packages/mfe_annotations/test/graph_test.dart
+      - packages/mfe_annotations/test/mermaid_test.dart
+      - packages/mfe_codegen/test/mfe_descriptor_test.dart
+      - packages/mfe_codegen/test/mfe_host_test.dart
+      - packages/mfe_jaspr_codegen/test/jaspr_emitters_test.dart
+      - packages/mfe_lints/test/graph_descriptor_surface_test.dart
+      - packages/mfe_core/test/micro_app_test.dart
+      - packages/mfe_jaspr/test/jaspr_micro_router_test.dart
+
+  - id: launchpad_tasks
+    contract_version: "0.1.0"
+    authority:
+      - contracts/launchpad_tasks_contract/lib/launchpad_tasks_contract.dart
+      - contracts/launchpad_tasks_contract/lib/tasks_graph.dart
+      - contracts/launchpad_tasks_contract/contract.lock.json
+    implementation:
+      - packages/launchpad_tasks_feature/lib/launchpad_tasks_feature.dart
+      - features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart
+      - features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart
+      - apps/launchpad_flutter/lib/main.dart
+      - apps/launchpad_jaspr/lib/launchpad_jaspr_app.dart
+    consumers:
+      - launchpad_tasks_feature
+      - launchpad_tasks_flutter_mfe
+      - launchpad_tasks_jaspr_mfe
+      - launchpad_flutter
+      - launchpad_jaspr
+    verification:
+      - contracts/launchpad_tasks_contract/test/contract_test.dart
+      - packages/launchpad_tasks_feature/test/launchpad_tasks_feature_test.dart
+      - apps/launchpad_flutter/test/launchpad_test.dart
+      - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart

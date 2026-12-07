@@ -1,4 +1,5 @@
 name: mfe_lints
+version: 0.1.0
 publish_to: "none"
 resolution: "workspace"
 
@@ -9,7 +10,7 @@ executables:
   mfe_lint: mfe_lint
 
 dependencies:
-  analyzer: ^8.4.1
+  analyzer: ^13.3.0
   pub_semver: ^2.1.4
 
 dev_dependencies:

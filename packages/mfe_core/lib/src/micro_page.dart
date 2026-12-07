@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
-/// Page-API counterpart of the transition-aware routes emitted for
-/// `@MicroRoute(transition:)`: generated `buildPage` returns a [MicroPage]
-/// whose route animates exactly like the generated `onGenerateRoute` route.
+/// Transition-aware [Page] emitted for `@MicroRoute(transition:)`: generated
+/// `buildPage` returns a [MicroPage] whose route matches the declared
+/// [MicroTransition].
 class MicroPage<T> extends Page<T> {
   /// The (already `MicroBoundary`-wrapped) route content.
   final Widget child;

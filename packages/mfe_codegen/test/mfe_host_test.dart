@@ -16,6 +16,8 @@ void main() {
     String under = 'home',
     bool canonical = false,
     Set<String> grants = const {},
+    Set<String> maskCaps = const {},
+    Set<String> deniedCaps = const {},
   }) {
     return HostMount(
       descriptorName: 'catalogDescriptor',
@@ -25,6 +27,8 @@ void main() {
       addressId: 'catalog.page',
       canonical: canonical,
       grants: grants,
+      maskCaps: maskCaps,
+      deniedCaps: deniedCaps,
       deferredPrefix: 'catalog_mfe',
       federationClass: 'CatalogModule',
       moduleUri: catalog.moduleUri,
@@ -73,6 +77,56 @@ void main() {
       expect(source, contains(r'catalog_mfe.$CatalogModuleFederation(scope)'));
       expect(source, contains("NodeKey('', 'mount_0_catalog_page')"));
       expect(source, contains("{'vip'}"));
+      expect(source, isNot(contains('mountMaskCaps:')));
+      expect(source, isNot(contains('mountDeniedCaps:')));
+      expect(
+        source,
+        contains('Map<NodeKey, MicroScopeConfigurator> mountScopes = const {},'),
+      );
+      expect(
+        source,
+        contains('Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},'),
+      );
+      expect(source, contains('MicroScope? rootScope,'));
+      expect(source, contains('mountScopes: mountScopes,'));
+      expect(source, contains('shellScopes: shellScopes,'));
+      expect(source, contains('rootScope: rootScope,'));
+      expect(source, contains('MfeChunkInstaller? chunkInstaller,'));
+      expect(source, contains('chunkInstaller: chunkInstaller,'));
+    });
+
+    test('emits mountMaskCaps and mountDeniedCaps when declared on mounts', () {
+      final source = emitHostLibrary(
+        program(
+          mounts: [
+            catalogMount(
+              grants: {'read', 'write'},
+              maskCaps: {'write'},
+              deniedCaps: {'delete', 'admin'},
+            ),
+          ],
+        ),
+        onWarning: (_) {},
+      );
+
+      expect(source, contains('mountMaskCaps: <NodeKey, Set<String>>{'));
+      expect(
+        source,
+        contains("NodeKey('', 'mount_0_catalog_page'): {'write'},"),
+      );
+      expect(source, contains('mountDeniedCaps: <NodeKey, Set<String>>{'));
+      expect(
+        source,
+        contains("NodeKey('', 'mount_0_catalog_page'): {'admin', 'delete'},"),
+      );
+      expect(
+        source,
+        contains(
+          "MountNodeSpec(id: 'mount_0_catalog_page', parent: 'home', "
+          "addressId: 'catalog.page', maskCaps: {'write'}, "
+          "deniedCaps: {'admin', 'delete'})",
+        ),
+      );
     });
 
     test('a dangling address fails the build and lists every error', () {
@@ -194,6 +248,46 @@ void main() {
             'message',
             contains('ParamMismatch'),
           ),
+        ),
+      );
+    });
+
+    test('forwards initialLocation, grantController, and revocationStrategy', () {
+      final source = emitHostLibrary(program(), onWarning: (_) {});
+      expect(source, contains("String initialLocation = '/',"));
+      expect(source, contains('CapabilityGrantController? grantController,'));
+      expect(
+        source,
+        contains(
+          'CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
+        ),
+      );
+      expect(source, contains('initialLocation: initialLocation,'));
+      expect(source, contains('grantController: grantController,'));
+      expect(source, contains('revocationStrategy: revocationStrategy,'));
+      expect(source, isNot(contains('shellBuilders:')));
+    });
+
+    test('emits shellBuilders only when hostNodes include valid ShellNodeSpec', () {
+      final source = emitHostLibrary(
+        program(
+          hostNodes: const [
+            PageNodeSpec(id: 'home', segments: []),
+            ShellNodeSpec(
+              id: 'adminShell',
+              segments: [LiteralSegment('admin')],
+            ),
+          ],
+          mounts: [catalogMount(under: 'adminShell', canonical: true)],
+        ),
+        onWarning: (_) {},
+      );
+      expect(source, contains('MicroShellBuilder? adminShellShellBuilder,'));
+      expect(source, contains('shellBuilders: {'));
+      expect(
+        source,
+        contains(
+          "if (adminShellShellBuilder != null) 'adminShell': adminShellShellBuilder,",
         ),
       );
     });

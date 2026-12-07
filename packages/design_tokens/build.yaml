@@ -9,5 +9,11 @@ builders:
     import: "package:design_tokens/src/builder.dart"
     builder_factories: ["w3cDesignTokenBuilder"]
     build_extensions: {".tokens.json": [".tokens.g.dart"]}
-    auto_apply: root_package
+    auto_apply: none
+    build_to: source
+  w3cThemeTokenBuilder:
+    import: "package:design_tokens/src/builder.dart"
+    builder_factories: ["w3cThemeTokenBuilder"]
+    build_extensions: {".theme.tokens.json": [".theme.tokens.g.dart"]}
+    auto_apply: dependents
     build_to: source

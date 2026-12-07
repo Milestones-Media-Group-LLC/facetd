@@ -1,6 +1,8 @@
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_annotations/mfe_annotations.dart' as graph;
 
+import 'capability_grant_controller.dart';
+import 'mfe_chunk_installer.dart';
 import 'micro_contract_bus.dart';
 import 'micro_federation_registry.dart';
 import 'mfe_loader.dart';
@@ -25,9 +27,16 @@ class MicroApp implements MicroComposition {
     required List<MfeGraphDescriptor> modules,
     required this.addressBindings,
     required this.hostBuilders,
+    this.shellBuilders = const {},
     this.mountGrants = const {},
+    this.mountMaskCaps = const {},
+    this.mountDeniedCaps = const {},
+    this.mountScopes = const {},
+    this.shellScopes = const {},
     this.canonicalMounts = const {},
     this.rootGrants = const {},
+    this.grantController,
+    this.revocationStrategy = const PreserveInPlace(),
     Map<String, List<MicroRouteGuard>> guards = const {},
     required Map<String, MfeLibraryLoader> loaders,
     required Map<String, MfeModuleBuilder> moduleBuilders,
@@ -36,6 +45,7 @@ class MicroApp implements MicroComposition {
     this.addressParams = const {},
     this.initialLocation = '/',
     MicroScope? rootScope,
+    MfeChunkInstaller? chunkInstaller,
   }) : modules = List<MfeGraphDescriptor>.unmodifiable(modules) {
     final validation = graph.validate(
       descriptors,
@@ -60,11 +70,17 @@ class MicroApp implements MicroComposition {
           'MicroApp is missing a loader or builder for "${module.mfeId}".',
         );
       }
-      registry.registerManifest(
-        MfeManifest(
+      final effectiveLoader = chunkInstaller == null
+          ? libraryLoader
+          : wrapWithChunkInstaller(
+              mfeId: module.mfeId,
+              installer: chunkInstaller,
+              loadLibrary: libraryLoader,
+            );
+      registry.registerBundle(
+        MfeBundleRegistration(
           id: module.mfeId,
-          routePrefixes: _prefixesFor(module),
-          loadLibrary: libraryLoader,
+          loadLibrary: effectiveLoader,
           builder: builder,
           guards: guards[module.mfeId] ?? const <MicroRouteGuard>[],
           intents: module.intents,
@@ -88,9 +104,21 @@ class MicroApp implements MicroComposition {
   final Map<String, String> addressBindings;
   @override
   final Map<String, MicroRouteBuilder> hostBuilders;
+  @override
+  final Map<String, MicroShellBuilder> shellBuilders;
   final Map<NodeKey, Set<String>> mountGrants;
+  final Map<NodeKey, Set<String>> mountMaskCaps;
+  final Map<NodeKey, Set<String>> mountDeniedCaps;
+  @override
+  final Map<NodeKey, MicroScopeConfigurator> mountScopes;
+  @override
+  final Map<NodeKey, MicroScopeConfigurator> shellScopes;
   final Set<NodeKey> canonicalMounts;
   final Set<String> rootGrants;
+  @override
+  final CapabilityGrantController? grantController;
+  @override
+  final CapabilityRevocationStrategy revocationStrategy;
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
   late final MicroFederationRegistry registry;
@@ -108,7 +136,12 @@ class MicroApp implements MicroComposition {
     var uri = location;
     graph.MatchResult result = const graph.NoMatch();
     for (var hop = 0; hop < 8; hop++) {
-      result = graph.match(descriptors, uri, addressBindings: addressBindings);
+      result = graph.match(
+        descriptors,
+        uri,
+        addressBindings: addressBindings,
+        rootDescriptors: <MfeGraphDescriptor>[host],
+      );
       if (result is! graph.RedirectTo) break;
       uri = result.location;
     }
@@ -123,12 +156,14 @@ class MicroApp implements MicroComposition {
       final isLeaf = i == chain.frames.length - 1;
       final rendered = isLeaf
           ? _locationString(uri)
-          : graph.pathFor(
-              descriptors,
-              chain.frames[i],
-              params: chain.params,
-              addressBindings: addressBindings,
-            );
+          : (i < chain.resolvedFrames.length
+              ? chain.resolvedFrames[i].concreteLocation
+              : graph.pathFor(
+                  descriptors,
+                  chain.frames[i],
+                  params: chain.params,
+                  addressBindings: addressBindings,
+                ));
       if (rendered == null) continue;
       if (locations.isNotEmpty && locations.last == rendered) continue;
       locations.add(rendered);
@@ -139,22 +174,65 @@ class MicroApp implements MicroComposition {
 
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
-    final granted = <String>{...rootGrants};
-    final denied = <String>{};
-    final scoped = registry.rootScope.maybeGet<graph.CapabilityGrants>();
-    if (scoped != null) {
-      granted.addAll(scoped.caps);
-      denied.addAll(scoped.denied);
+    final scopedFromScope = registry.rootScope
+        .maybeGet<graph.CapabilityGrants>();
+    final scopedFromController = grantController?.value;
+    final graph.CapabilityGrants? scopedGrants;
+    if (scopedFromController != null && scopedFromScope != null) {
+      scopedGrants = graph.CapabilityGrants(
+        <String>{...scopedFromController.caps, ...scopedFromScope.caps},
+        denied: <String>{
+          ...scopedFromController.denied,
+          ...scopedFromScope.denied,
+        },
+      );
+    } else {
+      scopedGrants = scopedFromController ?? scopedFromScope;
     }
+
+    var effectiveMasks = mountMaskCaps;
+    var effectiveDenies = mountDeniedCaps;
     for (final key in chain.visited) {
-      final edge = mountGrants[key];
-      if (edge != null) granted.addAll(edge);
+      final spec = _findNodeSpec(key.nodeId);
+      if (spec is MountNodeSpec) {
+        if (spec.maskCaps.isNotEmpty) {
+          if (identical(effectiveMasks, mountMaskCaps)) {
+            effectiveMasks = <NodeKey, Set<String>>{...mountMaskCaps};
+          }
+          effectiveMasks[key] = <String>{
+            ...?effectiveMasks[key],
+            ...spec.maskCaps,
+          };
+        }
+        if (spec.deniedCaps.isNotEmpty) {
+          if (identical(effectiveDenies, mountDeniedCaps)) {
+            effectiveDenies = <NodeKey, Set<String>>{...mountDeniedCaps};
+          }
+          effectiveDenies[key] = <String>{
+            ...?effectiveDenies[key],
+            ...spec.deniedCaps,
+          };
+        }
+      }
     }
-    // Deny-override: explicit denies remove the capability even if granted.
-    granted.removeAll(denied);
-    final missing = chain.requiredCaps.difference(granted);
-    if (missing.isEmpty) return const graph.Granted();
-    return graph.Denied(missing);
+
+    return graph.evaluateAcl(
+      chain: chain,
+      rootGrants: rootGrants,
+      scopedGrants: scopedGrants,
+      mountGrants: mountGrants,
+      mountMaskCaps: effectiveMasks,
+      mountDeniedCaps: effectiveDenies,
+    );
+  }
+
+  MicroNodeSpec? _findNodeSpec(String nodeId) {
+    for (final descriptor in descriptors) {
+      for (final node in descriptor.nodes) {
+        if (node.id == nodeId) return node;
+      }
+    }
+    return null;
   }
 
   @override
@@ -179,66 +257,6 @@ class MicroApp implements MicroComposition {
       addressBindings: addressBindings,
       canonicalMounts: canonicalMounts,
     );
-  }
-
-  List<String> _prefixesFor(MfeGraphDescriptor module) {
-    final prefixes = <String>[];
-    for (final node in host.nodes) {
-      if (node is! MountNodeSpec) continue;
-      if (addressBindings[node.addressId] != module.mfeId) continue;
-      final base = _ancestorLiterals(node);
-      for (final root in module.nodes) {
-        if (root.parent != null) continue;
-        final segments = switch (root) {
-          PageNodeSpec(:final segments) => segments,
-          GroupNodeSpec(:final segments) => segments,
-          _ => const <PathSegment>[],
-        };
-        final parts = <String>[...base];
-        for (final segment in segments) {
-          if (segment is! LiteralSegment) break;
-          parts.add(segment.value);
-        }
-        if (parts.isEmpty) continue;
-        final prefix = '/${parts.join('/')}';
-        if (!prefixes.contains(prefix)) prefixes.add(prefix);
-      }
-    }
-    return prefixes;
-  }
-
-  List<String> _ancestorLiterals(MountNodeSpec mount) {
-    final chain = <MicroNodeSpec>[];
-    var parentId = mount.parent;
-    final guard = <String>{mount.id};
-    while (parentId != null && guard.add(parentId)) {
-      final parent = _find(host, parentId);
-      if (parent == null) break;
-      chain.add(parent);
-      parentId = parent.parent;
-    }
-    final parts = <String>[];
-    for (final node in chain.reversed) {
-      final segments = switch (node) {
-        PageNodeSpec(:final segments) => segments,
-        GroupNodeSpec(:final segments) => segments,
-        RedirectNodeSpec(:final segments) => segments,
-        ShellNodeSpec(:final segments) => segments,
-        MountNodeSpec() => const <PathSegment>[],
-      };
-      for (final segment in segments) {
-        if (segment is! LiteralSegment) return parts;
-        parts.add(segment.value);
-      }
-    }
-    return parts;
-  }
-
-  static MicroNodeSpec? _find(MfeGraphDescriptor descriptor, String id) {
-    for (final node in descriptor.nodes) {
-      if (node.id == id) return node;
-    }
-    return null;
   }
 
   static String _locationString(Uri uri) {

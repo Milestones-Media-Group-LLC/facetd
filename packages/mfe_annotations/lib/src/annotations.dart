@@ -18,9 +18,11 @@ enum MicroTransition {
 /// Annotation indicating a class is a MicroFrontend module definition.
 ///
 /// The annotated class may optionally declare a static hook
-/// `static void onRegister(MicroContractBus bus)`; the generated
-/// `$<ClassName>Federation.registerOnBus` will invoke it so the MFE can
-/// register its own intent handlers and event listeners on initialization.
+/// `static void onRegister(MicroContractBus bus)` or
+/// `static void onRegister(MicroContractBus bus, MicroScope scope)`; the
+/// generated `$<ClassName>Federation.registerOnBus` invokes it so the MFE can
+/// register its own intent handlers and event listeners (optionally reading
+/// scoped dependencies from its `MicroScope`) on initialization.
 @Target({TargetKind.classType})
 class MicroFrontend {
   /// The unique string identifier for this MFE.
@@ -41,6 +43,24 @@ class MicroFrontend {
     this.id, {
     this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
     this.requires = const {},
+  });
+}
+
+/// Annotation marking a renderer-specific MFE shell class that compiles a
+/// pure-Dart `@MicroFrontend` [source] feature definition into a Flutter or
+/// Jaspr module, graph descriptor, and sandbox harness.
+@Target({TargetKind.classType})
+class MicroFrontendTarget {
+  /// The pure-Dart `@MicroFrontend`-annotated feature class to compile.
+  final Type source;
+
+  /// Dart import URI of the generated design token library consumed by the
+  /// sandbox harness.
+  final String tokensImport;
+
+  const MicroFrontendTarget(
+    this.source, {
+    this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
   });
 }
 
@@ -83,12 +103,16 @@ class MicroRoute {
   /// A shell hosts a nested navigator and emits no outer frame.
   final bool shell;
 
+  /// Static ACL capabilities required by this route node.
+  final Set<String> requiredCaps;
+
   const MicroRoute(
     this.path, {
     this.transition = MicroTransition.native,
     this.id,
     this.parent,
     this.shell = false,
+    this.requiredCaps = const {},
   });
 }
 

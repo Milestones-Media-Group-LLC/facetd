@@ -1,34 +1,58 @@
 name: flutter_mfe_workspace
 description: Dart/Flutter Microfrontend Framework (0.1.0 — M0–M18)
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 environment:
   sdk: "^3.9.0"
 
 workspace:
   - apps/host_shell
+  - apps/launchpad_flutter
+  - apps/launchpad_jaspr
   - packages/mfe_annotations
   - packages/mfe_core
+  - packages/mfe_runtime
   - packages/mfe_codegen
+  - packages/mfe_jaspr
+  - packages/mfe_jaspr_codegen
+  - packages/design_tokens_core
   - packages/design_tokens
+  - packages/mfe_ui
+  - packages/mfe_ui_flutter
+  - packages/mfe_ui_jaspr
   - packages/mfe_concurrency
   - packages/mfe_lints
   - contracts/checkout_contract
   - contracts/catalog_contract
+  - contracts/launchpad_tasks_contract
+  - packages/launchpad_tasks_feature
   - features/checkout_mfe
   - features/catalog_mfe
   - features/receipt_mfe
+  - features/launchpad_tasks_flutter_mfe
+  - features/launchpad_tasks_jaspr_mfe
 
 dev_dependencies:
   melos: ^8.0.0
+  yaml: ^3.1.2
   flutter_test:
     sdk: flutter
 
 melos:
+  command:
+    version:
+      # Conventional commits drive per-package bumps.
+      # Each package gets its own CHANGELOG.md entry.
+      # workspaceChangelog also records the set of compatible package
+      # versions that ship together as a repo release.
+      changelog: true
+      linkToCommits: true
+      workspaceChangelog: true
   scripts:
     codegen:
-      run: dart run melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
+      run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
       description: "Run code generation across packages that depend on build_runner"
     codegen:watch:
-      run: dart run melos exec -c 1 --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
+      run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
       description: "Run code generation watcher across packages that depend on build_runner"
     codegen:check:
       run: >-
@@ -50,6 +74,12 @@ melos:
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
       description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
+    context:check:
+      run: dart run tool/check_context.dart
+      description: "Validate .context/ YAML, knowledge_graph DAG acyclicity, contract registry paths, and active Markdown links"
+    budget:check:
+      run: dart run tool/check_byte_budgets.dart
+      description: "Verify compiled web JS bundle and deferred chunk sizes stay within tool/byte_budgets.yaml"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

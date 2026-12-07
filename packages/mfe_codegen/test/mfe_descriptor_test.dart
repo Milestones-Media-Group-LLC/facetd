@@ -243,5 +243,20 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('emits requiredCaps cleanly on PageNodeSpec and round-trips through GraphDescriptorSurface', () {
+      const guarded = MfeRouteSpec(
+        methodName: 'adminPage',
+        isStatic: true,
+        path: '/admin',
+        requiredCaps: {'z_audit', 'admin'},
+      );
+      final source = emitter.emit(model(routes: const [guarded]));
+      expect(source, contains("requiredCaps: {'admin', 'z_audit'}"));
+
+      final surface = GraphDescriptorSurface.fromSources([source]);
+      expect(surface.problems, isEmpty);
+      expect(surface.nodes.single.requiredCaps, ['admin', 'z_audit']);
+    });
   });
 }

@@ -1,64 +1,103 @@
 import 'dart:async';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'mfe_federation_emitter.dart';
+import 'mfe_module_reader.dart';
+
+const _sandboxFrontendChecker = TypeChecker.any([
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontend',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontend',
+  ),
+]);
+
+const _sandboxTargetChecker = TypeChecker.any([
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/src/annotations.dart#MicroFrontendTarget',
+  ),
+  TypeChecker.fromUrl(
+    'package:mfe_annotations/mfe_annotations.dart#MicroFrontendTarget',
+  ),
+]);
 
 /// Generates a standalone `main()` workbench (`.sandbox.g.dart`) for every
-/// `@MicroFrontend` class: mounts routes through the generated federation,
-/// toggles between `MfeDesignTokens.baseline()` and `MfeDesignTokens.dark()`,
-/// offers quick-launch chips for every `@MicroRoute`, and logs bus events.
-class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
+/// `@MicroFrontend` or `@MicroFrontendTarget` class: mounts routes through the
+/// generated federation, toggles between `MfeDesignTokens.baseline()` and
+/// `MfeDesignTokens.dark()`, offers quick-launch chips for every `@MicroRoute`,
+/// and logs bus events.
+class MicroSandboxGenerator extends Generator {
   const MicroSandboxGenerator();
 
   @override
+  Future<String?> generate(LibraryReader library, BuildStep buildStep) async {
+    final outputs = <String>[];
+    final seen = <Element>{};
+
+    for (final annotated in library.annotatedWith(_sandboxFrontendChecker)) {
+      seen.add(annotated.element);
+      final model = await readMfeModule(
+        annotated.element,
+        annotated.annotation,
+        buildStep,
+      );
+      outputs.add(_emitSandbox(model, buildStep));
+    }
+    for (final annotated in library.annotatedWith(_sandboxTargetChecker)) {
+      if (seen.contains(annotated.element)) {
+        throw InvalidGenerationSourceError(
+          'Class cannot be annotated with both @MicroFrontend and @MicroFrontendTarget.',
+          element: annotated.element,
+        );
+      }
+      final model = await readMfeTargetModule(
+        annotated.element,
+        annotated.annotation,
+        buildStep,
+      );
+      outputs.add(_emitSandbox(model, buildStep));
+    }
+
+    if (outputs.isEmpty) return null;
+    return outputs.join('\n\n');
+  }
+
   FutureOr<String> generateForAnnotatedElement(
     Element element,
     ConstantReader annotation,
     BuildStep buildStep,
-  ) {
-    if (element is! ClassElement) {
-      throw InvalidGenerationSourceError(
-        '@MicroFrontend can only be applied to classes.',
-        element: element,
-      );
-    }
+  ) async {
+    final model = await readMfeModule(element, annotation, buildStep);
+    return _emitSandbox(model, buildStep);
+  }
 
-    final className = element.name ?? '';
-    final mfeId = annotation.read('id').stringValue;
-    final tokensImport = annotation.peek('tokensImport')?.stringValue ?? _defaultTokensImport;
+  String _emitSandbox(MfeModuleModel model, BuildStep buildStep) {
+    final className = model.className;
+    final mfeId = model.mfeId;
+    final tokensImport = model.tokensImport ?? _defaultTokensImport;
     if (tokensImport.isEmpty || tokensImport.contains("'")) {
       throw InvalidGenerationSourceError(
-        '@MicroFrontend.tokensImport must be a non-empty import URI without quotes.',
-        element: element,
+        'tokensImport must be a non-empty import URI without quotes.',
       );
     }
     final sourceFileName = buildStep.inputId.pathSegments.last;
-
-    final routeChecker = const TypeChecker.any([
-      TypeChecker.fromUrl('package:mfe_annotations/src/annotations.dart#MicroRoute'),
-      TypeChecker.fromUrl('package:mfe_annotations/mfe_annotations.dart#MicroRoute'),
-    ]);
 
     // Turn every @MicroRoute pattern (e.g. /checkout/:cartId) into a demo path
     // (/checkout/demo-cartId) for the quick-launch chips; the first one seeds
     // the route text field.
     final quickRoutes = <String>[];
-    for (final method in element.methods) {
-      if (routeChecker.hasAnnotationOf(method)) {
-        final routeAnnotation = routeChecker.firstAnnotationOf(method)!;
-        final path = ConstantReader(routeAnnotation).read('path').stringValue;
-        final demo = MfeFederationEmitter.demoPath(path);
-        if (demo.contains("'")) {
-          throw InvalidGenerationSourceError(
-            "@MicroRoute path '$path' must not contain single quotes.",
-            element: method,
-          );
-        }
-        quickRoutes.add(demo);
+    for (final route in model.routes) {
+      final path = route.path;
+      final demo = MfeFederationEmitter.demoPath(path);
+      if (demo.contains("'")) {
+        throw InvalidGenerationSourceError(
+          "@MicroRoute path '$path' must not contain single quotes.",
+        );
       }
+      quickRoutes.add(demo);
     }
     final defaultRoute = quickRoutes.isEmpty ? '/' : quickRoutes.first;
     final quickRouteList = quickRoutes.map((r) => "'$r'").join(', ');
@@ -122,133 +161,138 @@ class MicroSandboxGenerator extends GeneratorForAnnotation<MicroFrontend> {
     buffer.writeln('  Widget build(BuildContext context) {');
     buffer.writeln('    final tokens = _isDarkMode ? MfeDesignTokens.dark() : MfeDesignTokens.baseline();');
     buffer.writeln();
-    buffer.writeln('    return MaterialApp(');
-    buffer.writeln("      title: '$className Sandbox',");
-    buffer.writeln('      theme: ThemeData(');
-    buffer.writeln('        brightness: _isDarkMode ? Brightness.dark : Brightness.light,');
-    buffer.writeln('        extensions: [tokens],');
-    buffer.writeln('      ),');
-    buffer.writeln('      home: Scaffold(');
-    buffer.writeln('        appBar: AppBar(');
-    buffer.writeln("          title: const Text('$className ($mfeId) Sandbox Harness'),");
-    buffer.writeln('          actions: [');
-    buffer.writeln('            IconButton(');
-    buffer.writeln('              icon: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode),');
-    buffer.writeln("              tooltip: 'Toggle Theme',");
-    buffer.writeln('              onPressed: () => setState(() => _isDarkMode = !_isDarkMode),');
-    buffer.writeln('            ),');
-    buffer.writeln('          ],');
+    buffer.writeln('    return Builder(');
+    buffer.writeln('      builder: (outerContext) => MaterialApp(');
+    buffer.writeln("        title: '$className Sandbox',");
+    buffer.writeln('        theme: ThemeData(');
+    buffer.writeln('          brightness: _isDarkMode ? Brightness.dark : Brightness.light,');
+    buffer.writeln('          extensions: [tokens],');
     buffer.writeln('        ),');
-    buffer.writeln('        body: Column(');
-    buffer.writeln('          children: [');
-    buffer.writeln('            Container(');
-    buffer.writeln('              padding: const EdgeInsets.all(12),');
-    buffer.writeln('              color: tokens.surfaceSurface.color,');
-    buffer.writeln('              child: Column(');
-    buffer.writeln('                crossAxisAlignment: CrossAxisAlignment.stretch,');
-    buffer.writeln('                children: [');
-    buffer.writeln('                  Row(');
-    buffer.writeln('                    children: [');
-    buffer.writeln('                      Expanded(');
-    buffer.writeln('                        child: TextField(');
-    buffer.writeln('                          controller: _routeController,');
-    buffer.writeln('                          decoration: const InputDecoration(');
-    buffer.writeln("                            labelText: 'Route URI',");
-    buffer.writeln('                            border: OutlineInputBorder(),');
-    buffer.writeln('                            isDense: true,');
+    buffer.writeln('        home: Scaffold(');
+    buffer.writeln('          appBar: AppBar(');
+    buffer.writeln("            title: const Text('$className ($mfeId) Sandbox Harness'),");
+    buffer.writeln('            actions: [');
+    buffer.writeln('              IconButton(');
+    buffer.writeln('                icon: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode),');
+    buffer.writeln("                tooltip: 'Toggle Theme',");
+    buffer.writeln('                onPressed: () => setState(() => _isDarkMode = !_isDarkMode),');
+    buffer.writeln('              ),');
+    buffer.writeln('            ],');
+    buffer.writeln('          ),');
+    buffer.writeln('          body: Column(');
+    buffer.writeln('            children: [');
+    buffer.writeln('              Container(');
+    buffer.writeln('                padding: const EdgeInsets.all(12),');
+    buffer.writeln('                color: tokens.surfaceSurface.color,');
+    buffer.writeln('                child: Column(');
+    buffer.writeln('                  crossAxisAlignment: CrossAxisAlignment.stretch,');
+    buffer.writeln('                  children: [');
+    buffer.writeln('                    Row(');
+    buffer.writeln('                      children: [');
+    buffer.writeln('                        Expanded(');
+    buffer.writeln('                          child: TextField(');
+    buffer.writeln('                            controller: _routeController,');
+    buffer.writeln('                            decoration: const InputDecoration(');
+    buffer.writeln("                              labelText: 'Route URI',");
+    buffer.writeln('                              border: OutlineInputBorder(),');
+    buffer.writeln('                              isDense: true,');
+    buffer.writeln('                            ),');
     buffer.writeln('                          ),');
     buffer.writeln('                        ),');
-    buffer.writeln('                      ),');
-    buffer.writeln('                      const SizedBox(width: 8),');
-    buffer.writeln('                      ElevatedButton.icon(');
-    buffer.writeln('                        icon: const Icon(Icons.refresh),');
-    buffer.writeln("                        label: const Text('Mount Route'),");
-    buffer.writeln('                        onPressed: () => setState(() {}),');
-    buffer.writeln('                      ),');
-    buffer.writeln('                    ],');
-    buffer.writeln('                  ),');
-    buffer.writeln('                  const SizedBox(height: 8),');
-    buffer.writeln('                  Wrap(');
-    buffer.writeln('                    spacing: 8,');
-    buffer.writeln('                    runSpacing: 4,');
-    buffer.writeln('                    children: [');
-    buffer.writeln('                      for (final route in _quickRoutes)');
-    buffer.writeln('                        ActionChip(');
-    buffer.writeln('                          avatar: const Icon(Icons.route, size: 16),');
-    buffer.writeln('                          label: Text(route),');
-    buffer.writeln('                          onPressed: () => setState(() => _routeController.text = route),');
-    buffer.writeln('                        ),');
-    buffer.writeln('                    ],');
-    buffer.writeln('                  ),');
-    buffer.writeln('                ],');
-    buffer.writeln('              ),');
-    buffer.writeln('            ),');
-    buffer.writeln('            Expanded(');
-    buffer.writeln('              child: Builder(');
-    buffer.writeln('                builder: (routeContext) {');
-    buffer.writeln('                  final path = _routeController.text.trim();');
-    buffer.writeln('                  // ignore: deprecated_member_use_from_same_package');
-    buffer.writeln('                  final widget = _federation.handleRoute(path, routeContext);');
-    buffer.writeln('                  if (widget == null) {');
-    buffer.writeln('                    return Center(');
-    buffer.writeln("                      child: Text('No route matches: \$path', style: TextStyle(color: tokens.surfaceTextSecondary.color)),");
-    buffer.writeln('                    );');
-    buffer.writeln('                  }');
-    buffer.writeln('                  return widget;');
-    buffer.writeln('                },');
-    buffer.writeln('              ),');
-    buffer.writeln('            ),');
-    buffer.writeln('            const Divider(height: 1),');
-    buffer.writeln('            Container(');
-    buffer.writeln('              height: 160,');
-    buffer.writeln('              color: tokens.surfaceSurface.color,');
-    buffer.writeln('              child: Column(');
-    buffer.writeln('                crossAxisAlignment: CrossAxisAlignment.stretch,');
-    buffer.writeln('                children: [');
-    buffer.writeln('                  Container(');
-    buffer.writeln('                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),');
-    buffer.writeln('                    color: tokens.surfacePrimary.color.withValues(alpha: 0.12),');
-    buffer.writeln('                    child: Row(');
-    buffer.writeln('                      mainAxisAlignment: MainAxisAlignment.spaceBetween,');
-    buffer.writeln('                      children: [');
-    buffer.writeln('                        Text(');
-    buffer.writeln("                          'MicroContractBus Telemetry',");
-    buffer.writeln('                          style: TextStyle(fontWeight: FontWeight.bold, color: tokens.surfaceTextPrimary.color),');
-    buffer.writeln('                        ),');
-    buffer.writeln('                        Text(');
-    buffer.writeln("                          '\${_eventsLog.length} events',");
-    buffer.writeln('                          style: TextStyle(color: tokens.surfaceTextSecondary.color),');
+    buffer.writeln('                        const SizedBox(width: 8),');
+    buffer.writeln('                        ElevatedButton.icon(');
+    buffer.writeln('                          icon: const Icon(Icons.refresh),');
+    buffer.writeln("                          label: const Text('Mount Route'),");
+    buffer.writeln('                          onPressed: () => setState(() {}),');
     buffer.writeln('                        ),');
     buffer.writeln('                      ],');
     buffer.writeln('                    ),');
-    buffer.writeln('                  ),');
-    buffer.writeln('                  Expanded(');
-    buffer.writeln('                    child: _eventsLog.isEmpty');
-    buffer.writeln('                        ? Center(');
-    buffer.writeln('                            child: Text(');
-    buffer.writeln("                              'No contract events captured yet.',");
-    buffer.writeln('                              style: TextStyle(color: tokens.surfaceTextSecondary.color),');
-    buffer.writeln('                            ),');
-    buffer.writeln('                          )');
-    buffer.writeln('                        : ListView.builder(');
-    buffer.writeln('                            itemCount: _eventsLog.length,');
-    buffer.writeln('                            itemBuilder: (context, index) {');
-    buffer.writeln('                              final ev = _eventsLog[index];');
-    buffer.writeln('                              return ListTile(');
-    buffer.writeln('                                dense: true,');
-    buffer.writeln('                                title: Text(ev.runtimeType.toString()),');
-    buffer.writeln('                              );');
-    buffer.writeln('                            },');
+    buffer.writeln('                    const SizedBox(height: 8),');
+    buffer.writeln('                    Wrap(');
+    buffer.writeln('                      spacing: 8,');
+    buffer.writeln('                      runSpacing: 4,');
+    buffer.writeln('                      children: [');
+    buffer.writeln('                        for (final route in _quickRoutes)');
+    buffer.writeln('                          ActionChip(');
+    buffer.writeln('                            avatar: const Icon(Icons.route, size: 16),');
+    buffer.writeln('                            label: Text(route),');
+    buffer.writeln('                            onPressed: () => setState(() => _routeController.text = route),');
     buffer.writeln('                          ),');
-    buffer.writeln('                  ),');
-    buffer.writeln('                ],');
+    buffer.writeln('                      ],');
+    buffer.writeln('                    ),');
+    buffer.writeln('                  ],');
+    buffer.writeln('                ),');
     buffer.writeln('              ),');
-    buffer.writeln('            ),');
-    buffer.writeln('          ],');
+    buffer.writeln('              Expanded(');
+    buffer.writeln('                child: Builder(');
+    buffer.writeln('                  builder: (routeContext) {');
+    buffer.writeln('                    final path = _routeController.text.trim();');
+    buffer.writeln('                    final page = _federation.buildPage(RouteSettings(name: path));');
+    buffer.writeln('                    final widget = switch (page) {');
+    buffer.writeln('                      MicroPage<Object?>(:final child) => child,');
+    buffer.writeln('                      MaterialPage<Object?>(:final child) => child,');
+    buffer.writeln('                      _ => null,');
+    buffer.writeln('                    };');
+    buffer.writeln('                    if (widget == null) {');
+    buffer.writeln('                      return Center(');
+    buffer.writeln("                        child: Text('No route matches: \$path', style: TextStyle(color: tokens.surfaceTextSecondary.color)),");
+    buffer.writeln('                      );');
+    buffer.writeln('                    }');
+    buffer.writeln('                    return widget;');
+    buffer.writeln('                  },');
+    buffer.writeln('                ),');
+    buffer.writeln('              ),');
+    buffer.writeln('              const Divider(height: 1),');
+    buffer.writeln('              Container(');
+    buffer.writeln('                height: 160,');
+    buffer.writeln('                color: tokens.surfaceSurface.color,');
+    buffer.writeln('                child: Column(');
+    buffer.writeln('                  crossAxisAlignment: CrossAxisAlignment.stretch,');
+    buffer.writeln('                  children: [');
+    buffer.writeln('                    Container(');
+    buffer.writeln('                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),');
+    buffer.writeln('                      color: tokens.surfacePrimary.color.withValues(alpha: 0.12),');
+    buffer.writeln('                      child: Row(');
+    buffer.writeln('                        mainAxisAlignment: MainAxisAlignment.spaceBetween,');
+    buffer.writeln('                        children: [');
+    buffer.writeln('                          Text(');
+    buffer.writeln("                            'MicroContractBus Telemetry',");
+    buffer.writeln('                            style: TextStyle(fontWeight: FontWeight.bold, color: tokens.surfaceTextPrimary.color),');
+    buffer.writeln('                          ),');
+    buffer.writeln('                          Text(');
+    buffer.writeln("                            '\${_eventsLog.length} events',");
+    buffer.writeln('                            style: TextStyle(color: tokens.surfaceTextSecondary.color),');
+    buffer.writeln('                          ),');
+    buffer.writeln('                        ],');
+    buffer.writeln('                      ),');
+    buffer.writeln('                    ),');
+    buffer.writeln('                    Expanded(');
+    buffer.writeln('                      child: _eventsLog.isEmpty');
+    buffer.writeln('                          ? Center(');
+    buffer.writeln('                              child: Text(');
+    buffer.writeln("                                'No contract events captured yet.',");
+    buffer.writeln('                                style: TextStyle(color: tokens.surfaceTextSecondary.color),');
+    buffer.writeln('                              ),');
+    buffer.writeln('                            )');
+    buffer.writeln('                          : ListView.builder(');
+    buffer.writeln('                              itemCount: _eventsLog.length,');
+    buffer.writeln('                              itemBuilder: (context, index) {');
+    buffer.writeln('                                final ev = _eventsLog[index];');
+    buffer.writeln('                                return ListTile(');
+    buffer.writeln('                                  dense: true,');
+    buffer.writeln('                                  title: Text(ev.runtimeType.toString()),');
+    buffer.writeln('                                );');
+    buffer.writeln('                              },');
+    buffer.writeln('                            ),');
+    buffer.writeln('                    ),');
+    buffer.writeln('                  ],');
+    buffer.writeln('                ),');
+    buffer.writeln('              ),');
+    buffer.writeln('            ],');
+    buffer.writeln('          ),');
     buffer.writeln('        ),');
+    buffer.writeln('        onGenerateRoute: (settings) => _federation.buildPage(settings)?.createRoute(outerContext),');
     buffer.writeln('      ),');
-    buffer.writeln('      // ignore: deprecated_member_use_from_same_package');
-    buffer.writeln('      onGenerateRoute: _federation.onGenerateRoute,');
     buffer.writeln('    );');
     buffer.writeln('  }');
     buffer.writeln('}');

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:design_tokens/cupertino.dart';
 import 'package:design_tokens/tokens/default.tokens.g.dart';
 
 void main() {
@@ -333,6 +334,187 @@ void main() {
       expect(tokens.elevationHigh.value, 12);
       expect(tokens.typographyBodyMd.style.fontSize, 16);
       expect(tokens.typographyCaption.style.fontWeight, FontWeight.w400);
+    });
+  });
+
+  group('M22.4: error/border tokens and remote dark themes', () {
+    test('baseline and dark expose error, onError, and border tokens', () {
+      final light = MfeDesignTokens.baseline();
+      final dark = MfeDesignTokens.dark();
+
+      expect(light.surfaceError.color, const Color(0xFFC62828));
+      expect(light.surfaceOnError.color, const Color(0xFFFFFFFF));
+      expect(light.surfaceBorder.color, const Color(0xFFE0E0E0));
+
+      expect(dark.surfaceError.color, const Color(0xFFEF9A9A));
+      expect(dark.surfaceOnError.color, const Color(0xFF212121));
+      expect(dark.surfaceBorder.color, const Color(0xFF616161));
+
+      expect(light.resolveSurface(const SurfaceError(Color(0))), light.surfaceError.color);
+      expect(light.resolveSurface(const SurfaceOnError(Color(0))), light.surfaceOnError.color);
+      expect(light.resolveSurface(const SurfaceBorder(Color(0))), light.surfaceBorder.color);
+    });
+
+    test('fromRemoteJson honors parseDark, custom base, and resolved contrastingOn', () {
+      final dark = MfeDesignTokens.fromRemoteJson(
+        <String, dynamic>{
+          'semantic.dark.surface.primary': '#FFEB3B',
+        },
+        parseDark: true,
+      );
+      expect(dark.surfaceBackground.color, const Color(0xFF121212));
+      expect(dark.surfacePrimary.color, const Color(0xFFFFEB3B));
+      expect(dark.surfaceOnPrimary.color, const Color(0xFF121212));
+
+      final emptyDark = MfeDesignTokens.fromRemoteJson(
+        const <String, dynamic>{},
+        parseDark: true,
+      );
+      expect(emptyDark.surfaceOnPrimary.color, const Color(0xFF212121));
+
+      final withCustomBase = MfeDesignTokens.fromRemoteJson(
+        const <String, dynamic>{'semantic.spacing.md': 22},
+        base: MfeDesignTokens.dark(),
+      );
+      expect(withCustomBase.surfaceBackground.color, const Color(0xFF121212));
+      expect(withCustomBase.spacingMd.value, 22);
+    });
+  });
+
+  group('Token typography, fontPackage, ThemeData and Cupertino inheritance', () {
+    test('fromRemoteJson binds doc/token fontPackage and fontFamilyFallback stacks', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        r'$extensions': <String, dynamic>{
+          'mfe': <String, dynamic>{'fontPackage': 'jf_design'},
+        },
+        'semantic.typography.headingLg': <String, dynamic>{
+          'fontFamily': <String>['Source Serif 4', 'Georgia', 'serif'],
+          'fontSize': '36px',
+          'fontWeight': 'semibold',
+          'lineHeight': 1.12,
+        },
+        'semantic.typography.caption': <String, dynamic>{
+          'fontFamily': 'Roboto',
+          'fontPackage': null,
+        },
+      });
+
+      expect(
+        tokens.typographyHeadingLg.style.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
+      expect(
+        tokens.typographyHeadingLg.style.fontFamilyFallback,
+        const <String>['Georgia', 'serif'],
+      );
+      expect(tokens.typographyCaption.style.fontFamily, 'Roboto');
+    });
+
+    test('toThemeData derives ColorScheme, TextTheme, buttons, AppBar and NavigationBar from tokens', () {
+      final tokens = MfeDesignTokens.fromRemoteJson(<String, dynamic>{
+        r'$extensions': <String, dynamic>{
+          'mfe': <String, dynamic>{'fontPackage': 'jf_design'},
+        },
+        'semantic.surface.background': '#F3EFE6',
+        'semantic.surface.surface': '#E7E0D2',
+        'semantic.surface.primary': '#1F4D32',
+        'semantic.surface.onPrimary': '#FFFFFF',
+        'semantic.surface.text.primary': '#14181F',
+        'semantic.surface.text.secondary': '#4B5563',
+        'semantic.typography.headingLg': <String, dynamic>{
+          'fontFamily': <String>['Source Serif 4', 'Georgia', 'serif'],
+          'fontSize': '36px',
+          'fontWeight': 'semibold',
+          'lineHeight': 1.12,
+        },
+        'semantic.typography.headingMd': <String, dynamic>{
+          'fontFamily': <String>['Source Serif 4', 'Georgia', 'serif'],
+          'fontSize': '26px',
+          'fontWeight': 'semibold',
+          'lineHeight': 1.2,
+        },
+        'semantic.typography.bodyMd': <String, dynamic>{
+          'fontFamily': <String>['Inter', 'sans-serif'],
+          'fontSize': '16px',
+          'fontWeight': 'regular',
+          'lineHeight': 1.6,
+        },
+        'semantic.typography.caption': <String, dynamic>{
+          'fontFamily': <String>['Inter', 'sans-serif'],
+          'fontSize': '13px',
+          'fontWeight': 'medium',
+          'lineHeight': 1.4,
+        },
+      });
+
+      final theme = tokens.toThemeData();
+      expect(theme.useMaterial3, isTrue);
+      expect(theme.colorScheme.primary, const Color(0xFF1F4D32));
+      expect(theme.colorScheme.onPrimary, const Color(0xFFFFFFFF));
+      expect(theme.scaffoldBackgroundColor, const Color(0xFFF3EFE6));
+      expect(
+        theme.textTheme.displayLarge?.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
+      expect(
+        theme.textTheme.headlineLarge?.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
+      expect(
+        theme.textTheme.headlineMedium?.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
+      expect(
+        theme.textTheme.bodyLarge?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(
+        theme.textTheme.labelLarge?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(
+        theme.appBarTheme.titleTextStyle?.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
+      expect(
+        theme.filledButtonTheme.style?.textStyle
+            ?.resolve(const <WidgetState>{})
+            ?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(
+        theme.outlinedButtonTheme.style?.textStyle
+            ?.resolve(const <WidgetState>{})
+            ?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(
+        theme.textButtonTheme.style?.textStyle
+            ?.resolve(const <WidgetState>{})
+            ?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(theme.navigationBarTheme.backgroundColor, const Color(0xFFE7E0D2));
+      expect(
+        theme.navigationBarTheme.labelTextStyle
+            ?.resolve(const <WidgetState>{})
+            ?.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(theme.extension<MfeDesignTokens>(), same(tokens));
+
+      final cupertino = tokens.toCupertinoThemeData();
+      expect(cupertino.primaryColor, const Color(0xFF1F4D32));
+      expect(cupertino.scaffoldBackgroundColor, const Color(0xFFF3EFE6));
+      expect(cupertino.barBackgroundColor, const Color(0xFFE7E0D2));
+      expect(
+        cupertino.textTheme.textStyle.fontFamily,
+        'packages/jf_design/Inter',
+      );
+      expect(
+        cupertino.textTheme.navTitleTextStyle.fontFamily,
+        'packages/jf_design/Source Serif 4',
+      );
     });
   });
 }

@@ -3,22 +3,55 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:pub_semver/pub_semver.dart';
+import 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
 
+import 'capability_grant_controller.dart';
 import 'micro_contract_bus.dart';
+import 'micro_page.dart';
 import 'micro_scope.dart';
 import 'mfe_loader.dart';
+
+export 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
+
+/// Wraps a [ShellNodeSpec]'s nested [ShellNavigator] in persistent host chrome.
+///
+/// [shellKey] identifies the active shell node, [activeLocation] is the concrete
+/// location (`path?query`) of the top route inside the shell, and [child] is the
+/// nested [ShellNavigator].
+typedef MicroShellBuilder =
+    Widget Function(
+      BuildContext context,
+      NodeKey shellKey,
+      String activeLocation,
+      Widget child,
+    );
 
 /// Navigation graph installed on [MicroFederationRegistry.composition].
 ///
 /// When non-null, the router builds deep-link stacks with [stackFor] and
 /// ignores `stackBuilder`. [evaluate] reads capability grants at resolution
-/// time only.
+/// time (and reactively when [grantController] is attached).
 abstract interface class MicroComposition {
   List<MfeGraphDescriptor> get descriptors;
 
   Map<String, String> get addressBindings;
 
   Map<String, MicroRouteBuilder> get hostBuilders;
+
+  /// Optional wrappers keyed by [ShellNodeSpec.id] rendered around nested [ShellNavigator]s.
+  Map<String, MicroShellBuilder> get shellBuilders;
+
+  /// Configurators invoked when acquiring a mount-edge [MicroScope].
+  Map<NodeKey, MicroScopeConfigurator> get mountScopes;
+
+  /// Configurators invoked when acquiring a shell-node [MicroScope].
+  Map<NodeKey, MicroScopeConfigurator> get shellScopes;
+
+  /// Optional reactive capability grant controller.
+  CapabilityGrantController? get grantController;
+
+  /// Strategy used by the router when capabilities change on an active stack.
+  CapabilityRevocationStrategy get revocationStrategy;
 
   /// Locations bottom-first. The leaf keeps the resolved URI's query.
   List<String> stackFor(Uri location);
@@ -40,7 +73,7 @@ typedef MfeModuleBuilder = MicroAppModule Function(MicroScope scope);
 
 /// Decides whether navigation into a federated MFE route may proceed.
 ///
-/// Guards are evaluated by [MicroFederationRegistry.onGenerateRoute] before
+/// Guards are evaluated by [MicroFederationRegistry.buildPage] before
 /// the deferred bundle is loaded, so a rejected route never pays the download
 /// cost. Return `false` (synchronously or asynchronously) to block navigation;
 /// the registry then renders [buildRejected] instead of the MFE route.
@@ -85,21 +118,13 @@ class CallbackRouteGuard extends MicroRouteGuard {
   }
 }
 
-/// Static description of a federated MFE known to the host shell.
+/// Static description of a federated MFE bundle known to the host shell.
 ///
-/// The manifest is pure metadata: the MFE's code is only pulled in when
+/// The registration is pure metadata: the MFE's code is only pulled in when
 /// [MicroFederationRegistry.ensureLoaded] runs [loadLibrary].
-/// Manifest describing one federated MFE.
-///
-/// Note: scheduled for removal in M18.7. Prefer generated graph descriptors
-/// and host composition for new code.
-class MfeManifest {
+class MfeBundleRegistration {
   /// Unique MFE identifier, matching `@MicroFrontend(id)`.
   final String id;
-
-  /// Route prefixes owned by this MFE (`/checkout` matches `/checkout` and
-  /// `/checkout/...`). A prefix of `/` matches every route.
-  final List<String> routePrefixes;
 
   /// Loads the deferred library that contains the generated federation.
   final MfeLibraryLoader loadLibrary;
@@ -124,9 +149,8 @@ class MfeManifest {
   /// [loadLibrary] and before [builder].
   final Map<String, String> Function()? loadedRequires;
 
-  const MfeManifest({
+  const MfeBundleRegistration({
     required this.id,
-    required this.routePrefixes,
     required this.loadLibrary,
     required this.builder,
     this.guards = const [],
@@ -135,61 +159,13 @@ class MfeManifest {
     this.loadedRequires,
   });
 
-  /// Whether [routeName] (path only, query ignored) belongs to this MFE.
-  bool matchesRoute(String routeName) {
-    final path = Uri.parse(routeName).path;
-    for (final prefix in routePrefixes) {
-      if (prefix == '/' || path == prefix) return true;
-      final normalized = prefix.endsWith('/') ? prefix : '$prefix/';
-      if (path.startsWith(normalized)) return true;
-    }
-    return false;
-  }
-
   /// Whether this MFE declares a handler for intent type [intentType].
   bool handlesIntent(Type intentType) => intents.contains(intentType);
 }
 
-/// Thrown by [MicroFederationRegistry] when an unknown MFE id is requested.
-class UnknownMfeException implements Exception {
-  final String mfeId;
-  const UnknownMfeException(this.mfeId);
-
-  @override
-  String toString() =>
-      'UnknownMfeException: no MfeManifest registered for "$mfeId".';
-}
-
-/// Thrown when an MFE's contract requirements are not satisfied by the
-/// registry's [MicroFederationRegistry.providedContracts].
-class MfeIncompatibleContractException implements Exception {
-  final String mfeId;
-
-  /// Contract name, e.g. `checkout`.
-  final String contract;
-
-  /// The unsatisfied semver constraint, e.g. `^2.0.0`.
-  final String requiredVersion;
-
-  /// The version the host provides, or `null` when it provides none.
-  final String? providedVersion;
-
-  const MfeIncompatibleContractException(
-    this.mfeId,
-    this.contract,
-    this.requiredVersion,
-    this.providedVersion,
-  );
-
-  @override
-  String toString() =>
-      'MfeIncompatibleContractException: "$mfeId" requires "$contract" $requiredVersion, but ${providedVersion ?? "none"} is provided.';
-}
-
 /// Host-side registry that lazily loads deferred MFE bundles, initializes each
 /// federation on the shared [MicroContractBus] exactly once, evaluates
-/// [MicroRouteGuard]s and exposes a single [onGenerateRoute] for the host
-/// `MaterialApp`.
+/// [MicroRouteGuard]s and exposes [buildPage] for [MicroRouterDelegate].
 class MicroFederationRegistry {
   /// The bus every loaded federation registers its handlers on.
   final MicroContractBus bus;
@@ -207,22 +183,22 @@ class MicroFederationRegistry {
   notFoundBuilder;
 
   /// Contract name → version linked into the host (e.g. `checkoutContractVersion`).
-  /// Every manifest's `requires` must be satisfied by these before its MFE
+  /// Every bundle's `requires` must be satisfied by these before its MFE
   /// is loaded.
   final Map<String, String> providedContracts;
 
   /// Composed graph, when the host was built with `MicroApp`.
   ///
-  /// Null keeps the manifest prefix adapter (`matchManifests`) so existing
-  /// registry tests stay on that path. The router ignores `stackBuilder`
-  /// while this is set.
+  /// When non-null, the router builds stacks with [MicroComposition.stackFor]
+  /// and ignores `stackBuilder`.
   MicroComposition? composition;
 
   /// When set, deferred routes and intent resolution load through it.
   /// [ensureLoaded] stays the choke point; retry and prefetch live here.
   MfeLoader? loader;
 
-  final Map<String, MfeManifest> _manifests = <String, MfeManifest>{};
+  final Map<String, MfeBundleRegistration> _bundles =
+      <String, MfeBundleRegistration>{};
   final Map<String, MicroAppModule> _modules = <String, MicroAppModule>{};
   final Map<String, MicroScope> _moduleScopes = <String, MicroScope>{};
   final Map<String, Future<MicroAppModule>> _pendingLoads =
@@ -233,7 +209,7 @@ class MicroFederationRegistry {
   /// Creates a registry for [bus]. Unless [installLazyHandlerResolver] is
   /// `false`, the registry becomes the bus's [MicroContractBus.lazyHandlerResolver]
   /// so that dispatching an intent owned by a not-yet-loaded MFE (declared via
-  /// [MfeManifest.intents]) loads that MFE first instead of failing.
+  /// [MfeBundleRegistration.intents]) loads that MFE first instead of failing.
   MicroFederationRegistry({
     required this.bus,
     MicroScope? rootScope,
@@ -247,11 +223,11 @@ class MicroFederationRegistry {
     }
   }
 
-  /// Loads the MFE whose manifest declares [intentType], if any and not yet
-  /// loaded. Safe to use directly as a [LazyHandlerResolver].
+  /// Loads the MFE whose bundle registration declares [intentType], if any and
+  /// not yet loaded. Safe to use directly as a [LazyHandlerResolver].
   Future<void> resolveIntentOwner(Type intentType) async {
     if (_isDisposed) return;
-    final owner = manifestForIntent(intentType);
+    final owner = bundleForIntent(intentType);
     if (owner != null && !isLoaded(owner.id)) {
       final active = loader;
       if (active != null) {
@@ -262,39 +238,31 @@ class MicroFederationRegistry {
     }
   }
 
-  /// All registered manifests in registration order.
-  Iterable<MfeManifest> get manifests => _manifests.values;
+  /// All registered bundles in registration order.
+  Iterable<MfeBundleRegistration> get bundles => _bundles.values;
 
-  /// Registers [manifest]. Throws a [StateError] for duplicate ids.
-  void registerManifest(MfeManifest manifest) {
+  /// Registers [bundle]. Throws a [StateError] for duplicate ids.
+  void registerBundle(MfeBundleRegistration bundle) {
     _ensureNotDisposed();
-    if (_manifests.containsKey(manifest.id)) {
+    if (_bundles.containsKey(bundle.id)) {
       throw StateError(
-        'An MfeManifest with id "${manifest.id}" already exists.',
+        'An MfeBundleRegistration with id "${bundle.id}" already exists.',
       );
     }
-    _manifests[manifest.id] = manifest;
+    _bundles[bundle.id] = bundle;
   }
 
-  /// Returns the manifest for [mfeId], or `null`.
-  MfeManifest? manifestById(String mfeId) => _manifests[mfeId];
+  /// Returns the bundle registration for [mfeId], or `null`.
+  MfeBundleRegistration? bundleById(String mfeId) => _bundles[mfeId];
 
-  /// Returns the first manifest whose route prefixes match [routeName].
-  MfeManifest? manifestForRoute(String routeName) {
-    for (final manifest in _manifests.values) {
-      if (manifest.matchesRoute(routeName)) return manifest;
-    }
-    return null;
-  }
-
-  /// Id of the MFE whose manifest declares a handler for [intentType], or
+  /// Id of the MFE whose bundle declares a handler for [intentType], or
   /// `null`. Suitable as `MicroTraceInterceptor.ownerOf`.
-  String? ownerOfIntent(Type intentType) => manifestForIntent(intentType)?.id;
+  String? ownerOfIntent(Type intentType) => bundleForIntent(intentType)?.id;
 
-  /// Returns the first manifest declaring a handler for [intentType].
-  MfeManifest? manifestForIntent(Type intentType) {
-    for (final manifest in _manifests.values) {
-      if (manifest.handlesIntent(intentType)) return manifest;
+  /// Returns the first bundle declaring a handler for [intentType].
+  MfeBundleRegistration? bundleForIntent(Type intentType) {
+    for (final bundle in _bundles.values) {
+      if (bundle.handlesIntent(intentType)) return bundle;
     }
     return null;
   }
@@ -335,48 +303,48 @@ class MicroFederationRegistry {
     final pending = _pendingLoads[mfeId];
     if (pending != null) return pending;
 
-    final manifest = _manifests[mfeId];
-    if (manifest == null) {
+    final bundle = _bundles[mfeId];
+    if (bundle == null) {
       return Future<MicroAppModule>.error(UnknownMfeException(mfeId));
     }
 
     try {
-      _validateContracts(manifest.id, manifest.requires);
+      _validateContracts(bundle.id, bundle.requires);
     } on MfeIncompatibleContractException catch (e) {
       return Future<MicroAppModule>.error(e);
     }
 
-    final future = _load(manifest);
+    final future = _load(bundle);
     _pendingLoads[mfeId] = future;
     return future.whenComplete(() => _pendingLoads.remove(mfeId));
   }
 
-  Future<MicroAppModule> _load(MfeManifest manifest) async {
-    await manifest.loadLibrary();
+  Future<MicroAppModule> _load(MfeBundleRegistration bundle) async {
+    await bundle.loadLibrary();
     _ensureNotDisposed();
-    final loadedRequires = manifest.loadedRequires;
+    final loadedRequires = bundle.loadedRequires;
     if (loadedRequires != null) {
-      _validateContracts(manifest.id, loadedRequires());
+      _validateContracts(bundle.id, loadedRequires());
     }
     final scope = rootScope.createChildScope();
-    final module = manifest.builder(scope);
+    final module = bundle.builder(scope);
     module.registerOnBus(bus);
-    _registerOnBusCalls[manifest.id] =
-        (_registerOnBusCalls[manifest.id] ?? 0) + 1;
-    _moduleScopes[manifest.id] = scope;
-    _modules[manifest.id] = module;
+    _registerOnBusCalls[bundle.id] =
+        (_registerOnBusCalls[bundle.id] ?? 0) + 1;
+    _moduleScopes[bundle.id] = scope;
+    _modules[bundle.id] = module;
     return module;
   }
 
   /// Eagerly loads every registered MFE.
   Future<void> ensureAllLoaded() async {
-    for (final id in _manifests.keys.toList()) {
+    for (final id in _bundles.keys.toList()) {
       await ensureLoaded(id);
     }
   }
 
   /// Dispatches [intent] over the bus, first lazily loading the MFE whose
-  /// manifest declares a handler for [I] (if any and not yet loaded). Works
+  /// bundle declares a handler for [I] (if any and not yet loaded). Works
   /// even when the registry was created with `installLazyHandlerResolver: false`.
   Future<MicroResolution<R>> dispatch<
     I extends MicroIntent,
@@ -388,88 +356,53 @@ class MicroFederationRegistry {
     return bus.dispatch<I, R>(intent, timeout: timeout);
   }
 
-  /// Unified route generator for the host `MaterialApp.onGenerateRoute`.
-  ///
-  /// * Returns `null` when no manifest claims the route.
-  /// * When every guard answers synchronously `true` and the MFE is already
-  ///   loaded, delegates straight to the federation's transition-aware
-  ///   `onGenerateRoute` (falling back to `handleRoute`).
-  /// * Otherwise returns a route that awaits guards and the deferred bundle,
-  ///   showing [loadingBuilder] meanwhile, then mounts the MFE route (or the
-  ///   guard's rejection widget).
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    final name = settings.name;
-    if (name == null) return null;
-    final manifest = manifestForRoute(name);
-    if (manifest == null) return null;
-
+  /// Returns `true` when [owner]'s contract requirements are satisfied and all
+  /// of its guards synchronously allow [settings].
+  bool canEagerlyLoad(MfeBundleRegistration owner, RouteSettings settings) {
     try {
-      _validateContracts(manifest.id, manifest.requires);
-    } on MfeIncompatibleContractException catch (e) {
-      return MaterialPageRoute<dynamic>(
-        settings: settings,
-        builder: (context) => _IncompatibleMfePage(error: e),
-      );
+      _validateContracts(owner.id, owner.requires);
+    } on MfeIncompatibleContractException {
+      return false;
     }
-
-    final syncDecision = _evaluateGuardsSync(manifest, settings);
-    if (syncDecision is _GuardRejected) {
-      final guard = syncDecision.guard;
-      return MaterialPageRoute<dynamic>(
-        settings: settings,
-        builder: (context) => guard.buildRejected(context, settings),
-      );
-    }
-
-    if (syncDecision is _GuardAllowed) {
-      final module = _modules[manifest.id];
-      if (module != null) {
-        // ignore: deprecated_member_use_from_same_package
-        final route = module.onGenerateRoute(settings);
-        if (route != null) return route;
-        return MaterialPageRoute<dynamic>(
-          settings: settings,
-          builder: (context) =>
-              // ignore: deprecated_member_use_from_same_package
-              module.handleRoute(name, context) ??
-              buildNotFound(context, settings),
-        );
-      }
-    }
-
-    return MaterialPageRoute<dynamic>(
-      settings: settings,
-      builder: (context) => _DeferredMfeRoute(
-        registry: this,
-        manifest: manifest,
-        settings: settings,
-      ),
-    );
+    return _evaluateGuardsSync(owner, settings) is _GuardAllowed;
   }
 
-  /// Page-API counterpart of [onGenerateRoute] used by `MicroRouterDelegate`:
-  /// returns `null` when no manifest claims [settings], otherwise a [Page]
-  /// that renders the incompatibility page, a synchronous guard rejection,
-  /// the already-loaded MFE route, or a deferred route that awaits guards and
-  /// the bundle (showing [loadingBuilder] meanwhile).
+  /// Page-API route builder used by `MicroRouterDelegate`: returns `null` when
+  /// [settings.name] or [owner] is `null`, otherwise a [Page] that renders the
+  /// incompatibility page, a synchronous guard rejection, the already-loaded
+  /// MFE route, or a deferred route that awaits guards and the bundle (showing
+  /// [loadingBuilder] meanwhile).
   ///
-  /// [owner], when passed, is the manifest the graph adapter already resolved.
-  /// Guards still run here; they are not encoded on the spec.
-  ///
-  /// Loaded MFEs supply their generated, transition-aware `buildPage`; a
-  /// deferred page uses the default material transition for its first load.
-  /// The page type for a given [key] must stay stable while the page is on
-  /// the stack, so callers should build each page once and reuse it.
+  /// When [nodeId] is provided and the loaded module exposes a matching entry
+  /// in [MicroAppModule.builders], that builder is invoked directly with
+  /// [params] inside a [MicroPage] using [transition] (defaulting to
+  /// [MicroTransition.native]). Otherwise it falls back to
+  /// [MicroAppModule.buildPage] so existing modules and test stubs keep working.
   Page<Object?>? buildPage(
     RouteSettings settings, {
     LocalKey? key,
     String? restorationId,
-    MfeManifest? owner,
+    MfeBundleRegistration? owner,
+    String? nodeId,
+    Map<String, Object?>? params,
+    MicroTransition? transition,
+    Widget Function(Widget child)? wrapChild,
   }) {
     final name = settings.name;
-    if (name == null) return null;
-    final manifest = owner ?? manifestForRoute(name);
-    if (manifest == null) return null;
+    if (name == null || owner == null) return null;
+
+    final effectiveTransition = transition ?? MicroTransition.native;
+    Widget maybeWrap(Widget child) =>
+        wrapChild != null ? wrapChild(child) : child;
+
+    MicroPage<Object?> microPage(Widget child) => MicroPage<Object?>(
+      key: key,
+      name: name,
+      arguments: settings.arguments,
+      restorationId: restorationId,
+      transition: effectiveTransition,
+      child: maybeWrap(child),
+    );
 
     MaterialPage<Object?> page(WidgetBuilder builder) => MaterialPage<Object?>(
       key: key,
@@ -480,39 +413,73 @@ class MicroFederationRegistry {
     );
 
     try {
-      _validateContracts(manifest.id, manifest.requires);
+      _validateContracts(owner.id, owner.requires);
     } on MfeIncompatibleContractException catch (e) {
       return page((context) => _IncompatibleMfePage(error: e));
     }
 
-    final syncDecision = _evaluateGuardsSync(manifest, settings);
+    final syncDecision = _evaluateGuardsSync(owner, settings);
     if (syncDecision is _GuardRejected) {
       return page(
         (context) => syncDecision.guard.buildRejected(context, settings),
       );
     }
 
-    final module = _modules[manifest.id];
+    final module = _modules[owner.id];
     if (syncDecision is _GuardAllowed && module != null) {
-      final modulePage = module.buildPage(
+      if (nodeId != null) {
+        final routeBuilder = module.builders[nodeId];
+        if (routeBuilder != null) {
+          return microPage(
+            _CachedRouteBuilderWidget(
+              builder: routeBuilder,
+              params: params ?? const <String, Object?>{},
+            ),
+          );
+        }
+      }
+      final fallback = module.buildPage(
         settings,
         key: key,
         restorationId: restorationId,
       );
-      if (modulePage != null) return modulePage;
-      return page(
-        (context) =>
-            // ignore: deprecated_member_use_from_same_package
-            module.handleRoute(name, context) ??
-            buildNotFound(context, settings),
-      );
+      if (fallback == null) {
+        return page((context) => buildNotFound(context, settings));
+      }
+      if (wrapChild != null) {
+        if (fallback is MicroPage<Object?>) {
+          return MicroPage<Object?>(
+            key: fallback.key,
+            name: fallback.name,
+            arguments: fallback.arguments,
+            restorationId: fallback.restorationId,
+            transition: fallback.transition,
+            child: wrapChild(fallback.child),
+          );
+        }
+        if (fallback is MaterialPage<Object?>) {
+          return MaterialPage<Object?>(
+            key: fallback.key,
+            name: fallback.name,
+            arguments: fallback.arguments,
+            restorationId: fallback.restorationId,
+            maintainState: fallback.maintainState,
+            fullscreenDialog: fallback.fullscreenDialog,
+            allowSnapshotting: fallback.allowSnapshotting,
+            child: wrapChild(fallback.child),
+          );
+        }
+      }
+      return fallback;
     }
 
-    return page(
-      (context) => _DeferredMfeRoute(
+    return microPage(
+      _DeferredMfeRoute(
         registry: this,
-        manifest: manifest,
+        bundle: owner,
         settings: settings,
+        nodeId: nodeId,
+        params: params,
       ),
     );
   }
@@ -542,10 +509,10 @@ class MicroFederationRegistry {
   }
 
   _GuardDecision _evaluateGuardsSync(
-    MfeManifest manifest,
+    MfeBundleRegistration bundle,
     RouteSettings settings,
   ) {
-    for (final guard in manifest.guards) {
+    for (final guard in bundle.guards) {
       final result = guard.canActivate(settings);
       if (result is! bool) return const _GuardPending();
       if (!result) return _GuardRejected(guard);
@@ -554,10 +521,10 @@ class MicroFederationRegistry {
   }
 
   Future<MicroRouteGuard?> _firstRejectingGuard(
-    MfeManifest manifest,
+    MfeBundleRegistration bundle,
     RouteSettings settings,
   ) async {
-    for (final guard in manifest.guards) {
+    for (final guard in bundle.guards) {
       final allowed = await Future<bool>.value(guard.canActivate(settings));
       if (!allowed) return guard;
     }
@@ -599,16 +566,53 @@ final class _GuardRejected extends _GuardDecision {
   const _GuardRejected(this.guard);
 }
 
+/// Caches the widget produced by a [MicroRouteBuilder] so rebuilds do not
+/// re-invoke the builder or allocate duplicate child [MicroScope]s.
+class _CachedRouteBuilderWidget extends StatefulWidget {
+  final MicroRouteBuilder builder;
+  final Map<String, Object?> params;
+
+  const _CachedRouteBuilderWidget({
+    required this.builder,
+    required this.params,
+  });
+
+  @override
+  State<_CachedRouteBuilderWidget> createState() =>
+      _CachedRouteBuilderWidgetState();
+}
+
+class _CachedRouteBuilderWidgetState extends State<_CachedRouteBuilderWidget> {
+  Widget? _cached;
+
+  @override
+  void didUpdateWidget(_CachedRouteBuilderWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.builder, widget.builder) ||
+        !identical(oldWidget.params, widget.params)) {
+      _cached = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _cached ??= widget.builder(context, widget.params);
+}
+
 /// Awaits guards and the deferred bundle, then mounts the MFE route widget.
 class _DeferredMfeRoute extends StatefulWidget {
   final MicroFederationRegistry registry;
-  final MfeManifest manifest;
+  final MfeBundleRegistration bundle;
   final RouteSettings settings;
+  final String? nodeId;
+  final Map<String, Object?>? params;
 
   const _DeferredMfeRoute({
     required this.registry,
-    required this.manifest,
+    required this.bundle,
     required this.settings,
+    this.nodeId,
+    this.params,
   });
 
   @override
@@ -617,6 +621,7 @@ class _DeferredMfeRoute extends StatefulWidget {
 
 class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
   late Future<_DeferredOutcome> _outcome;
+  Widget? _cachedChild;
 
   @override
   void initState() {
@@ -624,27 +629,57 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
     _outcome = _resolve();
   }
 
-  Future<_DeferredOutcome> _resolve() async {
+  Widget? _extractPageWidget(Page<Object?>? page) => switch (page) {
+    MicroPage<Object?>(:final child) => child,
+    MaterialPage<Object?>(:final child) => child,
+    _ => null,
+  };
+
+  Future<_DeferredOutcome> _resolve({bool forceRetry = false}) async {
     final rejectingGuard = await widget.registry._firstRejectingGuard(
-      widget.manifest,
+      widget.bundle,
       widget.settings,
     );
     if (rejectingGuard != null) return _DeferredRejected(rejectingGuard);
     final active = widget.registry.loader;
+    final MicroAppModule module;
     if (active != null) {
-      await active.load(widget.manifest.id);
-      final state = active.stateOf(widget.manifest.id).value;
-      if (state is! MfeLoaded) {
-        throw StateError('"${widget.manifest.id}" did not load.');
+      final currentState = active.stateOf(widget.bundle.id).value;
+      if (!forceRetry &&
+          currentState is MfeLoadFailed &&
+          !active.autoRetryPending(widget.bundle.id)) {
+        throw currentState.error;
       }
-      return _DeferredReady(state.module);
+      if (forceRetry) {
+        await active.retryNow(widget.bundle.id);
+      } else {
+        await active.load(widget.bundle.id);
+      }
+      final state = active.stateOf(widget.bundle.id).value;
+      if (state is! MfeLoaded) {
+        throw StateError('"${widget.bundle.id}" did not load.');
+      }
+      module = state.module;
+    } else {
+      module = await widget.registry.ensureLoaded(widget.bundle.id);
     }
-    final module = await widget.registry.ensureLoaded(widget.manifest.id);
-    return _DeferredReady(module);
+    final nodeId = widget.nodeId;
+    if (nodeId != null) {
+      final routeBuilder = module.builders[nodeId];
+      if (routeBuilder != null) {
+        return _DeferredReadyBuilder(
+          routeBuilder,
+          widget.params ?? const <String, Object?>{},
+        );
+      }
+    }
+    final resolvedPage = module.buildPage(widget.settings);
+    return _DeferredReady(_extractPageWidget(resolvedPage));
   }
 
   void _retry() {
-    final next = _resolve();
+    _cachedChild = null;
+    final next = _resolve(forceRetry: true);
     setState(() {
       _outcome = next;
     });
@@ -663,7 +698,7 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           final active = widget.registry.loader;
           if (active != null && error != null) {
             return MfeRetryPage(
-              mfeId: widget.manifest.id,
+              mfeId: widget.bundle.id,
               error: error,
               exhausted: true,
               onRetry: active.isRetryable(error) ? _retry : null,
@@ -682,9 +717,10 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
             context,
             widget.settings,
           ),
-          _DeferredReady(:final module) =>
-            // ignore: deprecated_member_use_from_same_package
-            module.handleRoute(widget.settings.name!, context) ??
+          _DeferredReadyBuilder(:final builder, :final params) =>
+            _cachedChild ??= builder(context, params),
+          _DeferredReady(:final childWidget) =>
+            childWidget ??
                 widget.registry.buildNotFound(context, widget.settings),
         };
       },
@@ -697,14 +733,14 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
       return widget.registry._buildLoading(context, widget.settings);
     }
     return ValueListenableBuilder<MfeLoadState>(
-      valueListenable: active.stateOf(widget.manifest.id),
+      valueListenable: active.stateOf(widget.bundle.id),
       builder: (context, state, _) {
         return switch (state) {
           MfeLoadFailed(:final error, :final nextRetryAt) => MfeRetryPage(
-            mfeId: widget.manifest.id,
+            mfeId: widget.bundle.id,
             error: error,
             nextRetryAt: nextRetryAt,
-            exhausted: !active.autoRetryPending(widget.manifest.id),
+            exhausted: !active.autoRetryPending(widget.bundle.id),
             onRetry: active.isRetryable(error) ? _retry : null,
           ),
           MfeIdle() || MfeLoading() || MfeLoaded() =>
@@ -720,8 +756,14 @@ sealed class _DeferredOutcome {
 }
 
 final class _DeferredReady extends _DeferredOutcome {
-  final MicroAppModule module;
-  const _DeferredReady(this.module);
+  final Widget? childWidget;
+  const _DeferredReady(this.childWidget);
+}
+
+final class _DeferredReadyBuilder extends _DeferredOutcome {
+  final MicroRouteBuilder builder;
+  final Map<String, Object?> params;
+  const _DeferredReadyBuilder(this.builder, this.params);
 }
 
 final class _DeferredRejected extends _DeferredOutcome {

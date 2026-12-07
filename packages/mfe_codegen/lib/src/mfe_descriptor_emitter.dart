@@ -107,6 +107,16 @@ class MfeDescriptorEmitter {
       _rejectLiteral(parent, 'parent id');
       buffer.write("parent: '$parent', ");
     }
+    if (route.requiredCaps.isNotEmpty) {
+      final sortedCaps = route.requiredCaps.toList()..sort();
+      final quotedCaps = sortedCaps
+          .map((cap) {
+            _rejectLiteral(cap, 'requiredCap');
+            return "'$cap'";
+          })
+          .join(', ');
+      buffer.write('requiredCaps: {$quotedCaps}, ');
+    }
     buffer.write('segments: [');
     for (final segment in segments) {
       if (!segment.isParam) {
