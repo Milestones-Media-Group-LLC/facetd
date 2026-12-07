@@ -27,6 +27,6 @@ jobs:
     uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-auto-promote.yml@integration
     with:
       target_sha: ${{ github.event.workflow_run.head_sha || '' }}
-      merge_method: "SQUASH"
+      merge_method: "MERGE"
       auto_merge: true
     secrets: inherit
