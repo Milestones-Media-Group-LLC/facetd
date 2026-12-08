@@ -5,10 +5,11 @@ name: Goldens
 # Regenerate with `dart run melos run test:goldens:update` on macOS.
 
 on:
+  # main is covered by the `goldens` job in hardening.yml; running both doubled macOS minutes.
   pull_request:
-    branches: [integration, main]
+    branches: [integration]
   push:
-    branches: [integration, main]
+    branches: [integration]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
