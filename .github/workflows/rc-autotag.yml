@@ -5,11 +5,8 @@ name: RC auto-tag
 # Does not re-tag commits that already carry a release or RC tag, or versions
 # whose release tag vX.Y.Z already exists.
 
+# Automatic trigger paused until the layered-pipeline flow is proven; manual dispatch only.
 on:
-  workflow_run:
-    workflows: ["Hardening"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
