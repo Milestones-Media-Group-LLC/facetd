@@ -44,7 +44,7 @@ class MicroSandboxGenerator extends Generator {
         annotated.annotation,
         buildStep,
       );
-      outputs.add(_emitSandbox(model, buildStep));
+      outputs.add(await _emitSandbox(model, buildStep));
     }
     for (final annotated in library.annotatedWith(_sandboxTargetChecker)) {
       if (seen.contains(annotated.element)) {
@@ -58,7 +58,7 @@ class MicroSandboxGenerator extends Generator {
         annotated.annotation,
         buildStep,
       );
-      outputs.add(_emitSandbox(model, buildStep));
+      outputs.add(await _emitSandbox(model, buildStep));
     }
 
     if (outputs.isEmpty) return null;
@@ -71,10 +71,10 @@ class MicroSandboxGenerator extends Generator {
     BuildStep buildStep,
   ) async {
     final model = await readMfeModule(element, annotation, buildStep);
-    return _emitSandbox(model, buildStep);
+    return await _emitSandbox(model, buildStep);
   }
 
-  String _emitSandbox(MfeModuleModel model, BuildStep buildStep) {
+  Future<String> _emitSandbox(MfeModuleModel model, BuildStep buildStep) async {
     final className = model.className;
     final mfeId = model.mfeId;
     final tokensImport = model.tokensImport ?? _defaultTokensImport;
@@ -83,6 +83,9 @@ class MicroSandboxGenerator extends Generator {
         'tokensImport must be a non-empty import URI without quotes.',
       );
     }
+    // The token library is optional: a package without it gets a sandbox
+    // themed by plain Material color schemes instead of failing to compile.
+    final hasTokens = await _canRead(buildStep, tokensImport);
     final sourceFileName = buildStep.inputId.pathSegments.last;
 
     // Turn every @MicroRoute pattern (e.g. /checkout/:cartId) into a demo path
@@ -104,11 +107,12 @@ class MicroSandboxGenerator extends Generator {
 
     final buffer = StringBuffer();
     buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
+    buffer.writeln('// ignore_for_file: deprecated_member_use');
     buffer.writeln();
     buffer.writeln("import 'package:flutter/material.dart';");
     buffer.writeln("import 'package:mfe_core/mfe_core.dart';");
     buffer.writeln("import 'package:mfe_annotations/mfe_annotations.dart';");
-    buffer.writeln("import '$tokensImport';");
+    if (hasTokens) buffer.writeln("import '$tokensImport';");
     buffer.writeln("import '$sourceFileName';");
     buffer.writeln();
     buffer.writeln('void main() {');
@@ -159,14 +163,32 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln();
     buffer.writeln('  @override');
     buffer.writeln('  Widget build(BuildContext context) {');
-    buffer.writeln('    final tokens = _isDarkMode ? MfeDesignTokens.dark() : MfeDesignTokens.baseline();');
+    if (hasTokens) {
+      buffer.writeln('    final tokens = _isDarkMode ? MfeDesignTokens.dark() : MfeDesignTokens.baseline();');
+      buffer.writeln('    final colors = (');
+      buffer.writeln('      surface: tokens.surfaceSurface.color,');
+      buffer.writeln('      primary: tokens.surfacePrimary.color,');
+      buffer.writeln('      textPrimary: tokens.surfaceTextPrimary.color,');
+      buffer.writeln('      textSecondary: tokens.surfaceTextSecondary.color,');
+      buffer.writeln('    );');
+    } else {
+      buffer.writeln('    final scheme = _isDarkMode ? const ColorScheme.dark() : const ColorScheme.light();');
+      buffer.writeln('    final colors = (');
+      buffer.writeln('      surface: scheme.surface,');
+      buffer.writeln('      primary: scheme.primary,');
+      buffer.writeln('      textPrimary: scheme.onSurface,');
+      buffer.writeln('      textSecondary: scheme.onSurfaceVariant,');
+      buffer.writeln('    );');
+    }
     buffer.writeln();
     buffer.writeln('    return Builder(');
     buffer.writeln('      builder: (outerContext) => MaterialApp(');
     buffer.writeln("        title: '$className Sandbox',");
     buffer.writeln('        theme: ThemeData(');
     buffer.writeln('          brightness: _isDarkMode ? Brightness.dark : Brightness.light,');
-    buffer.writeln('          extensions: [tokens],');
+    buffer.writeln(
+      hasTokens ? '          extensions: [tokens],' : '          colorScheme: scheme,',
+    );
     buffer.writeln('        ),');
     buffer.writeln('        home: Scaffold(');
     buffer.writeln('          appBar: AppBar(');
@@ -183,7 +205,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('            children: [');
     buffer.writeln('              Container(');
     buffer.writeln('                padding: const EdgeInsets.all(12),');
-    buffer.writeln('                color: tokens.surfaceSurface.color,');
+    buffer.writeln('                color: colors.surface,');
     buffer.writeln('                child: Column(');
     buffer.writeln('                  crossAxisAlignment: CrossAxisAlignment.stretch,');
     buffer.writeln('                  children: [');
@@ -235,7 +257,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('                    };');
     buffer.writeln('                    if (widget == null) {');
     buffer.writeln('                      return Center(');
-    buffer.writeln("                        child: Text('No route matches: \$path', style: TextStyle(color: tokens.surfaceTextSecondary.color)),");
+    buffer.writeln("                        child: Text('No route matches: \$path', style: TextStyle(color: colors.textSecondary)),");
     buffer.writeln('                      );');
     buffer.writeln('                    }');
     buffer.writeln('                    return widget;');
@@ -245,23 +267,23 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('              const Divider(height: 1),');
     buffer.writeln('              Container(');
     buffer.writeln('                height: 160,');
-    buffer.writeln('                color: tokens.surfaceSurface.color,');
+    buffer.writeln('                color: colors.surface,');
     buffer.writeln('                child: Column(');
     buffer.writeln('                  crossAxisAlignment: CrossAxisAlignment.stretch,');
     buffer.writeln('                  children: [');
     buffer.writeln('                    Container(');
     buffer.writeln('                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),');
-    buffer.writeln('                      color: tokens.surfacePrimary.color.withValues(alpha: 0.12),');
+    buffer.writeln('                      color: colors.primary.withValues(alpha: 0.12),');
     buffer.writeln('                      child: Row(');
     buffer.writeln('                        mainAxisAlignment: MainAxisAlignment.spaceBetween,');
     buffer.writeln('                        children: [');
     buffer.writeln('                          Text(');
     buffer.writeln("                            'MicroContractBus Telemetry',");
-    buffer.writeln('                            style: TextStyle(fontWeight: FontWeight.bold, color: tokens.surfaceTextPrimary.color),');
+    buffer.writeln('                            style: TextStyle(fontWeight: FontWeight.bold, color: colors.textPrimary),');
     buffer.writeln('                          ),');
     buffer.writeln('                          Text(');
     buffer.writeln("                            '\${_eventsLog.length} events',");
-    buffer.writeln('                            style: TextStyle(color: tokens.surfaceTextSecondary.color),');
+    buffer.writeln('                            style: TextStyle(color: colors.textSecondary),');
     buffer.writeln('                          ),');
     buffer.writeln('                        ],');
     buffer.writeln('                      ),');
@@ -271,7 +293,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('                          ? Center(');
     buffer.writeln('                              child: Text(');
     buffer.writeln("                                'No contract events captured yet.',");
-    buffer.writeln('                                style: TextStyle(color: tokens.surfaceTextSecondary.color),');
+    buffer.writeln('                                style: TextStyle(color: colors.textSecondary),');
     buffer.writeln('                              ),');
     buffer.writeln('                            )');
     buffer.writeln('                          : ListView.builder(');
@@ -301,4 +323,12 @@ class MicroSandboxGenerator extends Generator {
   }
 
   static const _defaultTokensImport = 'package:design_tokens/tokens/default.tokens.g.dart';
+}
+
+Future<bool> _canRead(BuildStep buildStep, String importUri) async {
+  try {
+    return await buildStep.canRead(AssetId.resolve(Uri.parse(importUri)));
+  } on Object {
+    return false;
+  }
 }
