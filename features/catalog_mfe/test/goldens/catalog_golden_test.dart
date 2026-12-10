@@ -2,7 +2,7 @@
 library;
 
 import 'package:catalog_mfe/catalog_module.dart';
-import 'package:design_tokens/testing.dart';
+import 'package:design_tokens_flutter/testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
