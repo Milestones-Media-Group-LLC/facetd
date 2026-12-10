@@ -30,7 +30,7 @@ void main() {
       ),
     );
 
-    expect(find.text('MicroFrontend Error'), findsOneComponent);
+    expect(find.text('This section stopped working'), findsOneComponent);
     expect(find.text('recovered'), findsNothing);
     await Future<void>.delayed(Duration.zero);
     expect(reports, hasLength(1));

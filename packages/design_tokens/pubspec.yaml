@@ -1,19 +1,28 @@
 name: design_tokens
+description: Flutter ThemeExtension design tokens generated from W3C DTCG JSON, with a build_runner builder and golden-test helpers.
 version: 0.1.0
-publish_to: "none"
+# The design_tokens name is taken on pub.dev; publish after the rename.
+publish_to: none
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - design-tokens
+  - flutter
+  - theme
+  - codegen
 resolution: "workspace"
 
 environment:
   sdk: "^3.9.0"
 
 dependencies:
-  design_tokens_core: any
+  build: ^4.0.7
+  design_tokens_core: ^0.1.0
   flutter:
     sdk: flutter
 
 dev_dependencies:
-  build: any
-  build_runner: any
-  source_gen: any
+  build_runner: ^2.4.0
+  source_gen: ^4.2.4
   flutter_test:
     sdk: flutter

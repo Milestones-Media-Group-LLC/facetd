@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-- Initial versioned release under Melos auto-versioning.
+- Initial release: MFE, route, host, and contract annotations; sealed intent, result, and resolution types; and the typed navigation graph engine with `match`, `locate`, `pathFor`, `validate`, and `evaluateAcl`.
