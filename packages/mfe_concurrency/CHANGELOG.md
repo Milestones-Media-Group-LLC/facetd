@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-- Initial versioned release under Melos auto-versioning.
+- Initial release: `IsolateManager`, `TransferableDataEnvelope`, and `HeadlessMicroModule`.

@@ -11,9 +11,6 @@ for package in mfe_annotations mfe_runtime; do
   sed '/^resolution:/d' "$scratch/$package/pubspec.yaml" > "$scratch/$package/pubspec.tmp"
   mv "$scratch/$package/pubspec.tmp" "$scratch/$package/pubspec.yaml"
 done
-# Allow dry-run to succeed for the internal preview (publish_to: none is intentional for now).
-sed '/^publish_to:/d' "$scratch/mfe_runtime/pubspec.yaml" > "$scratch/mfe_runtime/pubspec.tmp"
-mv "$scratch/mfe_runtime/pubspec.tmp" "$scratch/mfe_runtime/pubspec.yaml"
 cat > "$scratch/mfe_runtime/pubspec_overrides.yaml" <<'YAML'
 dependency_overrides:
   mfe_annotations:
