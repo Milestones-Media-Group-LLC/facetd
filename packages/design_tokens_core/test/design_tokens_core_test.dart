@@ -123,9 +123,9 @@ void main() {
       expect(emptyDark.surfaceOnPrimary.color, '#212121');
     });
 
-    test('default.tokens.json matches packages/design_tokens when in workspace', () {
+    test('default.tokens.json matches packages/design_tokens_flutter when in workspace', () {
       final local = File('lib/tokens/default.tokens.json');
-      final sibling = File('../design_tokens/lib/tokens/default.tokens.json');
+      final sibling = File('../design_tokens_flutter/lib/tokens/default.tokens.json');
       if (local.existsSync() && sibling.existsSync()) {
         expect(local.readAsStringSync(), sibling.readAsStringSync());
       }

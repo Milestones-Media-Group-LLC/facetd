@@ -322,7 +322,7 @@ milestones:
     github_milestone: 8
     spec_ref: "docs/designs/product-roadmap-m22-m27.md#milestone-1-m22--v020--epic-95-publishable-foundation-correctnesssecurity-fixes--machine-readable-core"
     checklist:
-      - "[x] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96); design_tokens stays publish_to: none until it gets a free pub.dev name"
+      - "[x] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96); design_tokens renamed design_tokens_flutter for pub.dev"
       - "[x] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
       - "[ ] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
       - "[x] M22.4: Decouple design_tokens barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
