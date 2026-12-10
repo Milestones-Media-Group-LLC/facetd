@@ -25,6 +25,7 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -40,6 +41,7 @@ jobs:
   context:
     name: Context
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -55,6 +57,7 @@ jobs:
   lint:
     name: Invariants
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -70,6 +73,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -89,6 +93,7 @@ jobs:
   codegen:
     name: Codegen drift
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -104,6 +109,7 @@ jobs:
   web:
     name: Web build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
@@ -123,6 +129,7 @@ jobs:
   goldens:
     name: Goldens
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2

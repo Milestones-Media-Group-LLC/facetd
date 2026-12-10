@@ -22,6 +22,7 @@ jobs:
   enforce-branch-policy:
     name: "Validate PR Promotion Source"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container:
       image: ghcr.io/milestones-media-group-llc/gitops/ci-gitops:integration
       credentials:

@@ -20,6 +20,7 @@ jobs:
       github.event.action != 'closed' &&
       (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: triage-pr-area-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -84,6 +85,7 @@ jobs:
     name: Enforce exactly one state:* label
     if: github.event_name == 'issues'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: triage-issue-state-${{ github.event.issue.number }}
       cancel-in-progress: true
@@ -152,6 +154,7 @@ jobs:
     name: PR open/merge state transitions
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: triage-pr-state-${{ github.event.pull_request.number }}
       cancel-in-progress: false
