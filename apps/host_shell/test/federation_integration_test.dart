@@ -111,7 +111,7 @@ void main() {
       await settle(tester);
 
       // MicroBoundary caught the exception and rendered the fallback card.
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
       expect(find.text('Checkout MFE'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -120,7 +120,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await settle(tester);
 
-      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('This section stopped working'), findsNothing);
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
     });
@@ -182,8 +182,8 @@ void main() {
       await tester.ensureVisible(faultBtn);
       await tester.tap(faultBtn);
       await settle(tester);
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
-      Navigator.of(tester.element(find.text('MicroFrontend Error'))).pop();
+      expect(find.text('This section stopped working'), findsOneWidget);
+      Navigator.of(tester.element(find.text('This section stopped working'))).pop();
       await settle(tester);
 
       final feed = find.text('Fault Reports (1)');
@@ -297,7 +297,7 @@ void main() {
       await settle(tester);
 
       expect(registry.isLoaded('fake_incompatible'), isFalse);
-      expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+      expect(find.text('This page needs an update'), findsWidgets);
       expect(
         find.textContaining(
           'requires "checkout" ^2.0.0, but $checkoutContractVersion is provided.',

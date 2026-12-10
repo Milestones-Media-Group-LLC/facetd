@@ -1,6 +1,12 @@
 name: mfe_concurrency
+description: Isolate offloading, zero-copy transferable payloads, and headless background modules for flutter_mfe microfrontends.
 version: 0.1.0
-publish_to: "none"
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - isolate
+  - concurrency
 resolution: "workspace"
 
 environment:
@@ -10,10 +16,10 @@ dependencies:
   crypto: ^3.0.0
   flutter:
     sdk: flutter
-  mfe_annotations: any
-  mfe_core: any
+  mfe_annotations: ^0.1.0
+  mfe_core: ^0.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  test: any
+  test: ^1.25.0
