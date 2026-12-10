@@ -41,7 +41,7 @@ class MicroFrontend {
 
   const MicroFrontend(
     this.id, {
-    this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+    this.tokensImport = 'package:design_tokens_flutter/tokens/default.tokens.g.dart',
     this.requires = const {},
   });
 }
@@ -60,7 +60,7 @@ class MicroFrontendTarget {
 
   const MicroFrontendTarget(
     this.source, {
-    this.tokensImport = 'package:design_tokens/tokens/default.tokens.g.dart',
+    this.tokensImport = 'package:design_tokens_flutter/tokens/default.tokens.g.dart',
   });
 }
 

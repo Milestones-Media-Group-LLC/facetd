@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
 
 void main() {
   group('MfeDesignTokens', () {

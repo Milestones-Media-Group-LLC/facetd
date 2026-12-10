@@ -1,4 +1,4 @@
-library design_tokens;
+library design_tokens_flutter;
 
 export 'package:design_tokens_core/design_tokens_core.dart'
     show

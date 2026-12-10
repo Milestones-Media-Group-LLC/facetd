@@ -13,7 +13,7 @@ environment:
   sdk: "^3.9.0"
 
 dependencies:
-  design_tokens: ^0.1.0
+  design_tokens_flutter: ^0.1.0
   design_tokens_core: ^0.1.0
   flutter:
     sdk: flutter
