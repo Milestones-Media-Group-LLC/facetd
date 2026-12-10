@@ -46,6 +46,9 @@ dart run melos run sandbox:catalog
 # Web production build & bundle byte budget check
 cd apps/host_shell && flutter build web
 dart run melos run budget:check
+
+# pub.dev dry-run for every package under packages/ without publish_to: none
+dart run melos run publish:check
 ```
 
 ## Single-Package & Single-Test Recipes

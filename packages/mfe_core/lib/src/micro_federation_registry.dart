@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:pub_semver/pub_semver.dart';
@@ -690,8 +691,10 @@ class _DeferredMfeRouteState extends State<_DeferredMfeRoute> {
           }
           return _DefaultMessagePage(
             icon: Icons.error_outline,
-            title: 'MicroFrontend failed to load',
-            message: snapshot.error.toString(),
+            title: "Couldn't load this page",
+            message: kDebugMode
+                ? snapshot.error.toString()
+                : 'Check your connection, then try again.',
           );
         }
         final outcome = snapshot.data;
@@ -763,8 +766,10 @@ class _IncompatibleMfePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _DefaultMessagePage(
     icon: Icons.warning_amber_rounded,
-    title: 'Incompatible MicroFrontend',
-    message: error.toString(),
+    title: 'This page needs an update',
+    message: kDebugMode
+        ? error.toString()
+        : "This version of the app can't open it yet.",
   );
 }
 
