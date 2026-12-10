@@ -1,5 +1,5 @@
 /// Test-only helpers for golden tests. Import from tests
-/// (`package:design_tokens/testing.dart`). Uses `dart:io`.
+/// (`package:design_tokens_flutter/testing.dart`). Uses `dart:io`.
 library;
 
 import 'dart:convert';
@@ -38,7 +38,7 @@ Future<void> loadGoldenFonts() async {
 
 /// Finds the fonts bundled with this package through the nearest
 /// `.dart_tool/package_config.json`, so golden tests work whether
-/// `design_tokens` comes from a workspace path or the pub cache.
+/// `design_tokens_flutter` comes from a workspace path or the pub cache.
 /// (`flutter test` does not support `Isolate.resolvePackageUri`.)
 Future<Directory> _testFontsDir() async {
   var dir = Directory.current.absolute;
@@ -49,11 +49,11 @@ Future<Directory> _testFontsDir() async {
           jsonDecode(await config.readAsString()) as Map<String, Object?>;
       final packages = (json['packages']! as List<Object?>)
           .cast<Map<String, Object?>>();
-      final entry = packages.firstWhere((p) => p['name'] == 'design_tokens');
+      final entry = packages.firstWhere((p) => p['name'] == 'design_tokens_flutter');
       final root = config.uri.resolve('${entry['rootUri']}/');
       final fonts = Directory.fromUri(root.resolve('test_fonts/'));
       if (File('${fonts.path}Roboto-Regular.ttf').existsSync()) return fonts;
-      throw StateError('design_tokens test_fonts not found in ${fonts.path}');
+      throw StateError('design_tokens_flutter test_fonts not found in ${fonts.path}');
     }
     final parent = dir.parent;
     if (parent.path == dir.path) {

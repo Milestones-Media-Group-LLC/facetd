@@ -1,12 +1,12 @@
 /// Opt-in Cupertino theme helpers derived from [MfeDesignTokens].
 ///
-/// Kept in a separate entrypoint (`package:design_tokens/cupertino.dart`) so
+/// Kept in a separate entrypoint (`package:design_tokens_flutter/cupertino.dart`) so
 /// Material-only web shells do not pay Cupertino widget tree-shaking overhead.
 library;
 
 import 'package:flutter/cupertino.dart';
 
-import 'design_tokens.dart';
+import 'design_tokens_flutter.dart';
 
 /// Builds a [CupertinoThemeData] derived strictly from [MfeDesignTokens].
 extension MfeDesignTokensCupertino on MfeDesignTokens {

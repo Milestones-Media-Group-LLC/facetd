@@ -32,7 +32,7 @@ You are **MFE Invariant Auditor**, a stateless, strictly read-only Goldfish comp
    - `*.descriptor.g.dart` is scanner-literal, imports only `package:mfe_annotations/*` and `package:*_contract/*`, has unique node IDs (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
    - UI MFEs (those shipping a descriptor) are imported `deferred as` outside their own package (except `*.descriptor.g.dart`, tests, and sandboxes); headless MFEs stay eager.
    - Host composition uses `@MicroHost` (`app.host.g.dart`) + `MicroApp` rather than adding hand-written `MfeManifest` wiring.
-8. **Codegen & Workspace Topology:** Verify no hand-edits to `*.g.dart`, correct codegen order (`design_tokens` -> `mfe_codegen` consumers), and root `pubspec.yaml` `workspace:` registration for any new package.
+8. **Codegen & Workspace Topology:** Verify no hand-edits to `*.g.dart`, correct codegen order (`design_tokens_flutter` -> `mfe_codegen` consumers), and root `pubspec.yaml` `workspace:` registration for any new package.
 
 ## Mode Behavior
 
