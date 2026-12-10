@@ -27,7 +27,7 @@ Then run:
 dart run build_runner build
 ```
 
-The sandbox uses `MfeDesignTokens` when your package can resolve the `tokensImport` library from `@MicroFrontend` (by default the one in `design_tokens`). Otherwise it falls back to plain Material color schemes.
+The sandbox uses `MfeDesignTokens` when your package can resolve the `tokensImport` library from `@MicroFrontend` (by default the one in `design_tokens_flutter`). Otherwise it falls back to plain Material color schemes.
 
 ## License
 

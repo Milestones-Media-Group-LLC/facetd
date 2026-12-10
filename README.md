@@ -16,7 +16,7 @@ flutter_mfe lets separate teams build features as independent packages ("MFEs") 
 | [`mfe_lints`](packages/mfe_lints) | `mfe_lint` CLI that enforces the architecture rules below. |
 | [`mfe_ui`](packages/mfe_ui), [`mfe_ui_flutter`](packages/mfe_ui_flutter), [`mfe_ui_jaspr`](packages/mfe_ui_jaspr) | Write a feature's UI once in pure Dart and render it with Material 3 or as Jaspr HTML/CSS. |
 | [`mfe_jaspr`](packages/mfe_jaspr), [`mfe_jaspr_codegen`](packages/mfe_jaspr_codegen) | Jaspr SSR/hydration host runtime and its generators. |
-| [`design_tokens_core`](packages/design_tokens_core), [`design_tokens`](packages/design_tokens) | W3C DTCG design tokens compiled to a Flutter `ThemeExtension` and CSS custom properties. |
+| [`design_tokens_core`](packages/design_tokens_core), [`design_tokens_flutter`](packages/design_tokens_flutter) | W3C DTCG design tokens compiled to a Flutter `ThemeExtension` and CSS custom properties. |
 
 ## Quick start
 
