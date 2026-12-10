@@ -1,10 +1,7 @@
 name: "Auto-Promote Integration to Main"
 
+# Automatic trigger paused until the layered-pipeline flow is proven; manual dispatch only.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [integration]
   workflow_dispatch:
 
 concurrency:
