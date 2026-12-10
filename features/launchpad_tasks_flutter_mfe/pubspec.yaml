@@ -11,7 +11,7 @@ dependencies:
   mfe_core: any
   mfe_ui: any
   mfe_ui_flutter: any
-  design_tokens: any
+  design_tokens_flutter: any
   launchpad_tasks_contract: any
   launchpad_tasks_feature: any
 dev_dependencies:

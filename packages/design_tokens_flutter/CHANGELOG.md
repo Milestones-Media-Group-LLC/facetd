@@ -1,4 +1,4 @@
-# design_tokens
+# design_tokens_flutter
 
 ## 0.1.0
 
