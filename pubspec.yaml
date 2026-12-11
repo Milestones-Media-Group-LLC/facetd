@@ -15,7 +15,7 @@ workspace:
   - packages/mfe_jaspr
   - packages/mfe_jaspr_codegen
   - packages/design_tokens_core
-  - packages/design_tokens
+  - packages/design_tokens_flutter
   - packages/mfe_ui
   - packages/mfe_ui_flutter
   - packages/mfe_ui_jaspr

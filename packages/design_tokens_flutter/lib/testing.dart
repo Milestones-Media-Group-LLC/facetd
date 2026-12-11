@@ -1,5 +1,5 @@
 /// Test-only helpers for golden tests. Import from tests
-/// (`package:design_tokens/testing.dart`). Uses `dart:io`.
+/// (`package:design_tokens_flutter/testing.dart`). Uses `dart:io`.
 library;
 
 import 'dart:io';
@@ -36,13 +36,13 @@ Future<void> loadGoldenFonts() async {
 }
 
 /// `flutter test` runs from the package under test, so walk up to the
-/// workspace and find `packages/design_tokens/test_fonts`.
+/// workspace and find `packages/design_tokens_flutter/test_fonts`.
 Directory _testFontsDir() {
   var dir = Directory.current.absolute;
   while (true) {
     for (final candidate in [
       Directory('${dir.path}/test_fonts'),
-      Directory('${dir.path}/packages/design_tokens/test_fonts'),
+      Directory('${dir.path}/packages/design_tokens_flutter/test_fonts'),
     ]) {
       if (File('${candidate.path}/Roboto-Regular.ttf').existsSync()) {
         return candidate;
@@ -51,7 +51,7 @@ Directory _testFontsDir() {
     final parent = dir.parent;
     if (parent.path == dir.path) {
       throw StateError(
-        'packages/design_tokens/test_fonts not found above ${Directory.current.path}',
+        'packages/design_tokens_flutter/test_fonts not found above ${Directory.current.path}',
       );
     }
     dir = parent;

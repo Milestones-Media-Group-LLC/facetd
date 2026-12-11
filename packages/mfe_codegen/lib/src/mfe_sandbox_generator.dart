@@ -300,5 +300,5 @@ class MicroSandboxGenerator extends Generator {
     return buffer.toString();
   }
 
-  static const _defaultTokensImport = 'package:design_tokens/tokens/default.tokens.g.dart';
+  static const _defaultTokensImport = 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
 }

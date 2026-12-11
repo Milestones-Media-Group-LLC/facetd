@@ -10,7 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
 import 'catalog_module.dart';
 
 void main() {

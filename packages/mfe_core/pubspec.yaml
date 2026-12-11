@@ -1,6 +1,8 @@
 name: mfe_core
+description: Flutter microfrontend host runtime with a typed contract bus, scoped DI, crash-isolating boundaries, a graph router, and deferred loading.
 version: 0.1.0
-publish_to: "none"
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
 resolution: "workspace"
 
 environment:
@@ -9,8 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  mfe_annotations:
-    path: ../mfe_annotations
+  mfe_annotations: ^0.1.0
   mfe_runtime: ^0.1.0
   pub_semver: ^2.1.4
 

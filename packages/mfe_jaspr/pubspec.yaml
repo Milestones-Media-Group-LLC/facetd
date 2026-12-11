@@ -1,7 +1,6 @@
 name: mfe_jaspr
 description: Jaspr SSR and hydration adapters over the pure-Dart MFE runtime.
 version: 0.1.0
-publish_to: "none"
 resolution: workspace
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 environment:
@@ -9,7 +8,7 @@ environment:
 dependencies:
   jaspr: ^0.23.0
   meta: ^1.16.0
-  mfe_annotations: ^1.0.0
+  mfe_annotations: ^0.1.0
   mfe_runtime: ^0.1.0
   pub_semver: ^2.1.4
 dev_dependencies:
