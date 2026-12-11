@@ -164,6 +164,7 @@ final class MfeButton extends MfeNode {
   final bool enabled;
   final bool loading;
   final String? testId;
+  final String? href;
   final void Function()? onPressed;
 
   const MfeButton({
@@ -173,6 +174,7 @@ final class MfeButton extends MfeNode {
     this.enabled = true,
     this.loading = false,
     this.testId,
+    this.href,
     this.onPressed,
   });
 }
@@ -184,6 +186,7 @@ final class MfeListTile extends MfeNode {
   final MfeIcon? leadingIcon;
   final MfeNode? trailing;
   final String? testId;
+  final String? href;
   final void Function()? onTap;
 
   const MfeListTile({
@@ -192,6 +195,7 @@ final class MfeListTile extends MfeNode {
     this.leadingIcon,
     this.trailing,
     this.testId,
+    this.href,
     this.onTap,
   });
 }

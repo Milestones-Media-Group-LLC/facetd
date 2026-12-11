@@ -237,22 +237,48 @@ Component renderMfeNodeToJaspr(
       :final enabled,
       :final loading,
       :final testId,
+      :final href,
       :final onPressed,
     ) =>
-      button(
-        <Component>[
+      () {
+        final children = <Component>[
           if (icon != null) renderJasprIcon(icon, size: 18),
           Component.text(label),
-        ],
-        key: testId != null ? ValueKey<String>(testId) : null,
-        type: ButtonType.button,
-        classes: 'mfe-btn ${_buttonVariantClass(variant)}',
-        disabled: !enabled || loading,
-        onClick: (enabled && !loading) ? onPressed : null,
-        attributes: testId != null
+        ];
+        final classes = 'mfe-btn ${_buttonVariantClass(variant)}';
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        final attributes = testId != null
             ? <String, String>{'data-testid': testId}
-            : null,
-      ),
+            : null;
+        if (href != null && enabled && !loading) {
+          return a(
+            children,
+            key: key,
+            href: href,
+            classes: classes,
+            attributes: attributes,
+            events: onPressed != null
+                ? <String, EventCallback>{
+                    'click': (event) {
+                      if (kIsWeb) {
+                        event.preventDefault();
+                      }
+                      onPressed();
+                    },
+                  }
+                : null,
+          );
+        }
+        return button(
+          children,
+          key: key,
+          type: ButtonType.button,
+          classes: classes,
+          disabled: !enabled || loading,
+          onClick: (enabled && !loading) ? onPressed : null,
+          attributes: attributes,
+        );
+      }(),
 
     MfeListTile(
       :final title,
@@ -260,10 +286,11 @@ Component renderMfeNodeToJaspr(
       :final leadingIcon,
       :final trailing,
       :final testId,
+      :final href,
       :final onTap,
     ) =>
-      div(
-        <Component>[
+      () {
+        final children = <Component>[
           if (leadingIcon != null)
             span(
               <Component>[renderJasprIcon(leadingIcon, size: 22)],
@@ -288,20 +315,45 @@ Component renderMfeNodeToJaspr(
               <Component>[render(trailing)],
               classes: 'mfe-list-tile-trailing',
             ),
-        ],
-        key: testId != null ? ValueKey<String>(testId) : null,
-        classes: onTap != null
-            ? 'mfe-list-tile mfe-list-tile-clickable'
-            : 'mfe-list-tile',
-        attributes: <String, String>{
-          if (testId != null) 'data-testid': testId,
-          if (onTap != null) 'role': 'button',
-          if (onTap != null) 'tabindex': '0',
-        },
-        events: onTap != null
-            ? <String, EventCallback>{'click': (_) => onTap()}
-            : null,
-      ),
+        ];
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        if (href != null) {
+          return a(
+            children,
+            key: key,
+            href: href,
+            classes: 'mfe-list-tile mfe-list-tile-clickable',
+            attributes: testId != null
+                ? <String, String>{'data-testid': testId}
+                : null,
+            events: onTap != null
+                ? <String, EventCallback>{
+                    'click': (event) {
+                      if (kIsWeb) {
+                        event.preventDefault();
+                      }
+                      onTap();
+                    },
+                  }
+                : null,
+          );
+        }
+        return div(
+          children,
+          key: key,
+          classes: onTap != null
+              ? 'mfe-list-tile mfe-list-tile-clickable'
+              : 'mfe-list-tile',
+          attributes: <String, String>{
+            if (testId != null) 'data-testid': testId,
+            if (onTap != null) 'role': 'button',
+            if (onTap != null) 'tabindex': '0',
+          },
+          events: onTap != null
+              ? <String, EventCallback>{'click': (_) => onTap()}
+              : null,
+        );
+      }(),
 
     MfeBadge(:final label, :final surface, :final foreground, :final testId) =>
       span(
