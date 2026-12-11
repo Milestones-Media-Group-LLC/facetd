@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: ghcr.io/milestones-media-group-llc/gitops/ci-gitops:integration
+      image: ghcr.io/milestones-media-group-llc/gitops/ci-gitops:v0.1.0-rc.7
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}

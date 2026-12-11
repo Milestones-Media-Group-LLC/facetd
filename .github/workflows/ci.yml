@@ -16,11 +16,21 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   FLUTTER_VERSION: "3.50.0"
 
 jobs:
+  flutter-check:
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-flutter-check.yml@v0.1.0-rc.7
+    with:
+      use_melos: true
+      run_analyze: true
+      fatal_infos: true
+      run_tests: true
+    secrets: inherit
+
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
