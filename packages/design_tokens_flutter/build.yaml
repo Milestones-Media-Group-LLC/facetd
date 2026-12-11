@@ -12,7 +12,7 @@ builders:
     auto_apply: none
     build_to: source
   w3cThemeTokenBuilder:
-    import: "package:design_tokens/src/builder.dart"
+    import: "package:design_tokens_flutter/src/builder.dart"
     builder_factories: ["w3cThemeTokenBuilder"]
     build_extensions: {".theme.tokens.json": [".theme.tokens.g.dart"]}
     auto_apply: dependents
