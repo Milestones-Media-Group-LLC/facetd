@@ -573,7 +573,7 @@ String emitFlutterThemeTokensDart(
   final buffer = StringBuffer();
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln();
-  buffer.writeln("import 'package:design_tokens/design_tokens.dart';");
+  buffer.writeln("import 'package:design_tokens_flutter/design_tokens_flutter.dart';");
   buffer.writeln("import 'package:flutter/material.dart';");
   buffer.writeln();
 
