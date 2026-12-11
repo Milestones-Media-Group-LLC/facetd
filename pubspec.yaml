@@ -62,6 +62,9 @@ melos:
         git status --porcelain -- '*.g.dart'; git --no-pager diff --stat -- '*.g.dart'; exit 1;
         fi
       description: "Regenerate code and fail if any committed *.g.dart is stale, hand-edited or missing"
+    test:
+      run: dart run melos exec --dir-exists="test" -- "flutter test --exclude-tags golden"
+      description: "Run all non-golden Flutter and Dart tests across packages (goldens excluded; see test:goldens)"
     test:changed:
       run: dart run melos exec --dir-exists="test" -- "flutter test --exclude-tags golden"
       description: "Run flutter tests across packages (goldens excluded; see test:goldens)"
