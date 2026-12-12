@@ -18,12 +18,11 @@ class TransferableDataEnvelope {
   Uint8List? _materialized;
 
   TransferableDataEnvelope._({
-    TransferableTypedData? transferable,
-    Uint8List? webBytes,
+    this._transferable,
+    this._webBytes,
     required this.contentType,
     required this.metadata,
-  })  : _transferable = transferable,
-        _webBytes = webBytes;
+  });
 
   /// Creates a [TransferableDataEnvelope] from raw byte data.
   factory TransferableDataEnvelope.fromBytes(

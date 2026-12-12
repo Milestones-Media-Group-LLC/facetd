@@ -1,4 +1,4 @@
-library mfe_runtime;
+library;
 
 export 'src/dag_scope_pool.dart';
 export 'src/micro_contract_bus.dart';

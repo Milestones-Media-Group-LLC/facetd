@@ -129,8 +129,9 @@ class ContractSurface {
           if (!member.isStatic || !member.fields.isConst) continue;
           for (final variable in member.fields.variables) {
             final value = _stringValue(variable.initializer);
-            if (value != null)
+            if (value != null) {
               routes['$className.${variable.name.lexeme}'] = value;
+            }
           }
         }
       }

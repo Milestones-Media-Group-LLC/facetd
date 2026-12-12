@@ -1,4 +1,4 @@
-library mfe_core;
+library;
 
 export 'src/capability_grant_controller.dart';
 export 'src/dag_scope_pool.dart';

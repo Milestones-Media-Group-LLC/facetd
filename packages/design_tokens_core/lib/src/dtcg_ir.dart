@@ -541,7 +541,7 @@ final class DtcgTokenDocument {
     final rootExtensions = decoded[r'$extensions'];
     if (rootExtensions != null) {
       if (rootExtensions is! Map<String, dynamic>) {
-        throw DtcgParseException(
+        throw const DtcgParseException(
           r'$.$extensions',
           r'$extensions must be a JSON object.',
         );
@@ -549,7 +549,7 @@ final class DtcgTokenDocument {
       final mfe = rootExtensions['mfe'];
       if (mfe != null) {
         if (mfe is! Map<String, dynamic>) {
-          throw DtcgParseException(
+          throw const DtcgParseException(
             r'$.$extensions.mfe',
             r'$extensions.mfe must be a JSON object.',
           );
@@ -563,7 +563,7 @@ final class DtcgTokenDocument {
         final facesRaw = mfe['fontFaces'];
         if (facesRaw != null) {
           if (facesRaw is! List<dynamic>) {
-            throw DtcgParseException(
+            throw const DtcgParseException(
               r'$.$extensions.mfe.fontFaces',
               r'$extensions.mfe.fontFaces must be a JSON list.',
             );

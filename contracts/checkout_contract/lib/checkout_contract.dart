@@ -1,5 +1,5 @@
 @MicroContract('checkout', version: '1.1.0')
-library checkout_contract;
+library;
 
 import 'package:mfe_annotations/mfe_annotations.dart';
 

@@ -9,7 +9,7 @@ topics:
   - event-bus
 resolution: workspace
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 dependencies:
   mfe_annotations: ^0.1.0
   meta: ^1.16.0

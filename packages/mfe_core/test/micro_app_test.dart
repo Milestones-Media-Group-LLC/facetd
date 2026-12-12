@@ -147,7 +147,7 @@ void main() {
         ),
       ],
     );
-    final host = const MfeGraphDescriptor(
+    const host = MfeGraphDescriptor(
       mfeId: 'host',
       moduleUri: 'package:host/app.dart',
       nodes: [

@@ -98,9 +98,8 @@ class $CatalogModuleFederation implements MicroAppModule {
         ),
       );
     }
-    final match1 = RegExp(
-      r'^/catalog/product/(?<productId>[^/?#]+)/?$',
-    ).firstMatch(normalizedPath);
+    final match1 = RegExp(r'^/catalog/product/(?<productId>[^/?#]+)/?$')
+        .firstMatch(normalizedPath);
     if (match1 != null) {
       final productId = match1.namedGroup('productId') ?? '';
       return MicroPage<Object?>(

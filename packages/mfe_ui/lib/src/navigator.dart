@@ -25,16 +25,12 @@ final class CallbackMfeNavigator implements MfeNavigator {
   final String Function() _currentLocation;
 
   const CallbackMfeNavigator({
-    required Future<void> Function(String location) onPush,
-    required void Function(String location) onGo,
-    required void Function() onPop,
-    required bool Function() canPop,
-    required String Function() currentLocation,
-  }) : _onPush = onPush,
-       _onGo = onGo,
-       _onPop = onPop,
-       _canPop = canPop,
-       _currentLocation = currentLocation;
+    required this._onPush,
+    required this._onGo,
+    required this._onPop,
+    required this._canPop,
+    required this._currentLocation,
+  });
 
   @override
   Future<void> push(String location) => _onPush(location);

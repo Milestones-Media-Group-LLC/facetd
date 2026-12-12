@@ -165,7 +165,7 @@ void main() {
       );
       first.cancel();
       bus.registerIntentHandler<TestIntent, TestResult>(
-        (intent) async => MicroCancelled(),
+        (intent) async => const MicroCancelled(),
       );
       first.cancel();
       expect(bus.hasHandler<TestIntent>(), isTrue);

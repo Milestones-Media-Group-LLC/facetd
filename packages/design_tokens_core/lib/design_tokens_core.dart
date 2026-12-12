@@ -1,4 +1,4 @@
-library design_tokens_core;
+library;
 
 export 'ir.dart';
 export 'src/css_token_emitter.dart';

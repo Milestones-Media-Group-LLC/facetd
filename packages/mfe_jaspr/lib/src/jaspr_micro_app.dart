@@ -88,6 +88,7 @@ class JasprMicroApp implements JasprMicroComposition {
     }
   }
 
+  @override
   final graph.MfeGraphDescriptor host;
   final List<graph.MfeGraphDescriptor> modules;
   @override

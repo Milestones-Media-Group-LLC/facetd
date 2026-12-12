@@ -214,7 +214,7 @@ Future<_ExtractedModuleData> _extractModuleData(
     }
   }
 
-  final routeChecker = const TypeChecker.any([
+  const routeChecker = TypeChecker.any([
     TypeChecker.fromUrl(
       'package:mfe_annotations/src/annotations.dart#MicroRoute',
     ),
@@ -222,7 +222,7 @@ Future<_ExtractedModuleData> _extractModuleData(
       'package:mfe_annotations/mfe_annotations.dart#MicroRoute',
     ),
   ]);
-  final pathParamChecker = const TypeChecker.any([
+  const pathParamChecker = TypeChecker.any([
     TypeChecker.fromUrl(
       'package:mfe_annotations/src/annotations.dart#PathParam',
     ),
@@ -230,7 +230,7 @@ Future<_ExtractedModuleData> _extractModuleData(
       'package:mfe_annotations/mfe_annotations.dart#PathParam',
     ),
   ]);
-  final queryParamChecker = const TypeChecker.any([
+  const queryParamChecker = TypeChecker.any([
     TypeChecker.fromUrl(
       'package:mfe_annotations/src/annotations.dart#QueryParam',
     ),

@@ -166,8 +166,8 @@ Component renderMfeNodeToJaspr(
         classes: typography.cssClass,
         styles: Styles(raw: <String, String>{'color': color.cssVar}),
         attributes: <String, String>{
-          if (testId != null) 'data-testid': testId,
-          if (semanticsLabel != null) 'aria-label': semanticsLabel,
+          'data-testid': ?testId,
+          'aria-label': ?semanticsLabel,
         },
       ),
 
@@ -192,7 +192,7 @@ Component renderMfeNodeToJaspr(
           onInput: onChanged,
           attributes: <String, String>{
             'data-testid': fieldKey,
-            if (placeholder != null) 'placeholder': placeholder,
+            'placeholder': ?placeholder,
             if (errorText != null) 'aria-invalid': 'true',
           },
         );
@@ -345,7 +345,7 @@ Component renderMfeNodeToJaspr(
               ? 'mfe-list-tile mfe-list-tile-clickable'
               : 'mfe-list-tile',
           attributes: <String, String>{
-            if (testId != null) 'data-testid': testId,
+            'data-testid': ?testId,
             if (onTap != null) 'role': 'button',
             if (onTap != null) 'tabindex': '0',
           },
@@ -372,8 +372,8 @@ Component renderMfeNodeToJaspr(
       ),
 
     MfeDivider(:final spacing) => div(
-      <Component>[
-        const Component.element(tag: 'hr', classes: 'mfe-divider'),
+      const <Component>[
+        Component.element(tag: 'hr', classes: 'mfe-divider'),
       ],
       styles: Styles(
         raw: <String, String>{'padding': '${spacing.cssVar} 0'},

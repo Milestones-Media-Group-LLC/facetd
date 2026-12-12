@@ -40,10 +40,10 @@ abstract class JasprRouteGuard {
 
   /// Rendered in place of the MFE when [canActivate] returned `false`.
   Component buildRejected(BuildContext context, String location) {
-    return div(
-      const [Component.text('Route blocked')],
+    return const div(
+      [Component.text('Route blocked')],
       classes: 'mfe-route-blocked',
-      attributes: const {'role': 'alert'},
+      attributes: {'role': 'alert'},
     );
   }
 }
@@ -56,9 +56,8 @@ class CallbackJasprRouteGuard extends JasprRouteGuard {
 
   const CallbackJasprRouteGuard(
     FutureOr<bool> Function(String location) predicate, {
-    Component Function(BuildContext context, String location)? rejectedBuilder,
-  }) : _predicate = predicate,
-       _rejectedBuilder = rejectedBuilder;
+    this._rejectedBuilder,
+  }) : _predicate = predicate;
 
   @override
   FutureOr<bool> canActivate(String location) => _predicate(location);

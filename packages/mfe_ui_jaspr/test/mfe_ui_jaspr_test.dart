@@ -136,7 +136,7 @@ void main() {
                 },
                 customSlots: <String, MfeJasprCustomSlotBuilder>{
                   'custom-slot': (ctx, props) =>
-                      span(const <Component>[Component.text('Injected Slot')]),
+                      const span(<Component>[Component.text('Injected Slot')]),
                 },
               ),
             ]),

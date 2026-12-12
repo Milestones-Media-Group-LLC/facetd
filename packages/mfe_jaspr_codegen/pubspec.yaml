@@ -9,7 +9,7 @@ topics:
   - codegen
 resolution: "workspace"
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 dependencies:
   analyzer: ^13.3.0
   build: ^4.0.7
