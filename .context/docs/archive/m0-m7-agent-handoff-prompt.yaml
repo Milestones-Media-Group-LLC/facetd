@@ -22,7 +22,7 @@ definitions:
 
   invariants: &core_invariants
     - id: "INV-01"
-      rule: "Zero cross-MFE imports. features/*_mfe packages may ONLY import contracts/*_contract, mfe_core, and design_tokens."
+      rule: "Zero cross-MFE imports. features/*_mfe packages may ONLY import contracts/*_contract, mfe_core, and design_tokens_flutter."
     - id: "INV-02"
       rule: "Pure Dart contracts. mfe_annotations and contracts/*_contract MUST NOT import package:flutter or dart:ui."
     - id: "INV-03"
@@ -128,19 +128,19 @@ milestones:
     on_complete: *savepoint_protocol
 
   - id: "M3"
-    title: "W3C DTCG Design Token Compiler (`packages/design_tokens`)"
-    anchor_ref: "AGENTS.md#m3-w3c-dtcg-design-token-compiler-design_tokens"
+    title: "W3C DTCG Design Token Compiler (`packages/design_tokens_flutter`)"
+    anchor_ref: "AGENTS.md#m3-w3c-dtcg-design-token-compiler-design_tokens_flutter"
     package_config: *workspace_resolution
     deliverables:
-      - path: "packages/design_tokens/pubspec.yaml"
+      - path: "packages/design_tokens_flutter/pubspec.yaml"
         description: "Flutter + `build` package configuration."
-      - path: "packages/design_tokens/build.yaml"
+      - path: "packages/design_tokens_flutter/build.yaml"
         description: "Registers `w3c_token_builder` mapping `.tokens.json` -> `.tokens.g.dart`."
-      - path: "packages/design_tokens/lib/tokens/default.tokens.json"
+      - path: "packages/design_tokens_flutter/lib/tokens/default.tokens.json"
         description: "W3C DTCG JSON defining `primitive`, `surface`, `spacing`, and `radius` token groups with `{primitive.*}` aliases."
-      - path: "packages/design_tokens/lib/src/builder.dart"
+      - path: "packages/design_tokens_flutter/lib/src/builder.dart"
         description: "`W3cDesignTokenBuilder` that resolves recursive aliases, detects circular references, and emits `SurfaceToken`, `SpacingToken`, `RadiusToken` sealed classes + `MfeDesignTokens extends ThemeExtension<MfeDesignTokens>`."
-      - path: "packages/design_tokens/test/design_tokens_test.dart"
+      - path: "packages/design_tokens_flutter/test/design_tokens_test.dart"
         description: "Tests verifying `resolveSurface`, `lerp`, and `fromRemoteJson` overrides."
     verification_gate: *verify_codegen
     on_complete: *savepoint_protocol
