@@ -6,11 +6,12 @@
 // **************************************************************************
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
 import 'tasks_module.dart';
 
 void main() {
@@ -64,6 +65,12 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
     final tokens = _isDarkMode
         ? MfeDesignTokens.dark()
         : MfeDesignTokens.baseline();
+    final colors = (
+      surface: tokens.surfaceSurface.color,
+      primary: tokens.surfacePrimary.color,
+      textPrimary: tokens.surfaceTextPrimary.color,
+      textSecondary: tokens.surfaceTextSecondary.color,
+    );
 
     return Builder(
       builder: (outerContext) => MaterialApp(
@@ -89,7 +96,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                color: tokens.surfaceSurface.color,
+                color: colors.surface,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -146,9 +153,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                       return Center(
                         child: Text(
                           'No route matches: $path',
-                          style: TextStyle(
-                            color: tokens.surfaceTextSecondary.color,
-                          ),
+                          style: TextStyle(color: colors.textSecondary),
                         ),
                       );
                     }
@@ -159,7 +164,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
               const Divider(height: 1),
               Container(
                 height: 160,
-                color: tokens.surfaceSurface.color,
+                color: colors.surface,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -168,9 +173,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                         horizontal: 12,
                         vertical: 8,
                       ),
-                      color: tokens.surfacePrimary.color.withValues(
-                        alpha: 0.12,
-                      ),
+                      color: colors.primary.withValues(alpha: 0.12),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -178,14 +181,12 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                             'MicroContractBus Telemetry',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: tokens.surfaceTextPrimary.color,
+                              color: colors.textPrimary,
                             ),
                           ),
                           Text(
                             '${_eventsLog.length} events',
-                            style: TextStyle(
-                              color: tokens.surfaceTextSecondary.color,
-                            ),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                         ],
                       ),
@@ -195,9 +196,7 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
                           ? Center(
                               child: Text(
                                 'No contract events captured yet.',
-                                style: TextStyle(
-                                  color: tokens.surfaceTextSecondary.color,
-                                ),
+                                style: TextStyle(color: colors.textSecondary),
                               ),
                             )
                           : ListView.builder(

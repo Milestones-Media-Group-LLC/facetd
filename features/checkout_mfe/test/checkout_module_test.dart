@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
-import 'package:design_tokens/tokens/default.tokens.g.dart';
+import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart';
 import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
@@ -127,14 +127,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
       expect(find.text('Checkout MFE'), findsNothing);
 
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('This section stopped working'), findsNothing);
       expect(find.text('Cart Identifier: cart_flaky'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -295,12 +295,14 @@ html, body {
   font-size: var(--mfe-typography-body-md-font-size);
   font-weight: 500;
   line-height: var(--mfe-typography-body-md-line-height);
+  text-decoration: none;
   cursor: pointer;
   transition: opacity var(--mfe-motion-fast) ease;
 }
 
 .mfe-btn:hover:not(:disabled) {
   opacity: 0.92;
+  text-decoration: none;
 }
 
 .mfe-btn:disabled {
@@ -332,6 +334,12 @@ html, body {
   gap: var(--mfe-spacing-md);
   min-height: 48px;
   padding: var(--mfe-spacing-sm) var(--mfe-spacing-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mfe-list-tile:hover {
+  text-decoration: none;
 }
 
 .mfe-list-tile-clickable {

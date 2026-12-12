@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  default:
+    desc: List available flutter_mfe tasks
+    cmds:
+      - task --list
+    silent: true
+
+  bootstrap:
+    desc: Resolve Dart/Flutter workspace dependencies
+    cmds:
+      - dart pub get
+
+  fmt:
+    desc: Verify authored Dart formatting without modifying files
+    cmds:
+      - |
+        set -eu
+        find apps packages contracts features tool -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 -r dart format --output=none --set-exit-if-changed
+
+  fmt:fix:
+    desc: Format authored Dart files in place (excluding generated *.g.dart)
+    cmds:
+      - |
+        set -eu
+        find apps packages contracts features tool -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 -r dart format
+
+  analyze:
+    desc: Run static analysis with --fatal-infos across the workspace
+    cmds:
+      - dart analyze --fatal-infos
+
+  lint:invariants:
+    desc: Scan workspace packages for architectural invariant violations
+    cmds:
+      - dart run melos run lint:invariants
+
+  verify:context:
+    desc: Validate .context/ YAML, knowledge graph DAG, contract registry paths, and Markdown links
+    cmds:
+      - dart run tool/check_context.dart
+
+  test:flutter:
+    desc: Run Flutter tests across packages (goldens excluded)
+    cmds:
+      - dart run melos run test:changed
+
+  test:pure:
+    desc: Verify pure-Dart runtime isolation outside the Flutter workspace
+    cmds:
+      - bash tool/test_pure_runtime.sh
+
+  test:jaspr:
+    desc: Analyze and test pure-Dart and Jaspr packages outside the Flutter workspace
+    cmds:
+      - bash tool/test_jaspr.sh
+
+  test:
+    desc: Run Flutter, pure-Dart, and Jaspr test suites
+    cmds:
+      - task: test:flutter
+      - task: test:pure
+      - task: test:jaspr
+
+  codegen:
+    desc: Run build_runner code generation across workspace packages
+    cmds:
+      - dart run melos run codegen
+
+  codegen:check:
+    desc: Verify committed *.g.dart files are up to date
+    cmds:
+      - dart run melos run codegen:check
+
+  budget:check:
+    desc: Verify compiled web JS bundle and deferred chunk sizes stay within byte budgets
+    cmds:
+      - dart run melos run budget:check
+
+  check:
+    desc: Run read-only quality gate (fmt, analyze, verify:context, lint:invariants, test)
+    cmds:
+      - task: fmt
+      - task: analyze
+      - task: verify:context
+      - task: lint:invariants
+      - task: test

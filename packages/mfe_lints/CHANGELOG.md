@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-- Initial versioned release under Melos auto-versioning.
+- Initial release: `mfe_lint` CLI and library checks for INV-01 through INV-07.

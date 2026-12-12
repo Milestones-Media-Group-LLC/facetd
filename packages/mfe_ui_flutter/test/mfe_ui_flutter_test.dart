@@ -1,4 +1,4 @@
-import 'package:design_tokens/design_tokens.dart';
+import 'package:design_tokens_flutter/design_tokens_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_core/mfe_core.dart';
@@ -203,4 +203,51 @@ void main() {
       'packages/jf_design/Inter',
     );
   });
+
+  testWidgets(
+    'MfeButton and MfeListTile preserve onPressed and onTap in Flutter when href is set',
+    (tester) async {
+      var buttonPressed = 0;
+      var tileTapped = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            useMaterial3: true,
+            extensions: <ThemeExtension<dynamic>>[MfeDesignTokens.baseline()],
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: renderMfeNodeToFlutter(
+                context,
+                MfeColumn(
+                  children: <MfeNode>[
+                    MfeButton(
+                      label: 'All devotionals',
+                      href: '/devotionals',
+                      onPressed: () => buttonPressed++,
+                    ),
+                    MfeListTile(
+                      title: 'Steadfast Under Pressure',
+                      subtitle: 'Romans 8:28',
+                      href: '/devotionals/steadfast-under-pressure',
+                      onTap: () => tileTapped++,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('All devotionals'));
+      await tester.pump();
+      expect(buttonPressed, 1);
+
+      await tester.tap(find.text('Steadfast Under Pressure'));
+      await tester.pump();
+      expect(tileTapped, 1);
+    },
+  );
 }
