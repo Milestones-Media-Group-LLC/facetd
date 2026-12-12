@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- pub.dev and GitHub release readiness: MIT `LICENSE` files, public READMEs, `repository`/`issue_tracker`/`topics` metadata, and hosted `^0.1.0` constraints for the 13 framework packages, plus a root `README.md` with a quick start. Every framework package passes `dart pub publish --dry-run`.
 - M21 DAG-scoped dependency injection (`docs/designs/m21-dag-scoped-di.md`): added `MicroScope.isDisposed` / `maybeGetLocal`, `CompositeMicroScope` (`route > innerMount > outerMount > shell > module > root`), ref-counted `DagScopePool` + `DagScopeLease`, `MicroDagScopeProvider` + `MicroBoundary` syncing, `mountScopes` / `shellScopes` / `rootScope` forwarding on `MicroApp` and `$HostMicroApp`, and optional 2-arg `static void onRegister(MicroContractBus bus, MicroScope scope)` codegen (adopted by `CatalogModule.onRegister`).
 - M20 graph engine optimizations & helpers: cycle-safe `_staticSites()`, parent-linked `_MatchSearch` with polynomial diamond-DAG memoization (cutting `depth=500` cycle p95 from `27.981 ms` to `1.015 ms` and 12-layer diamond DAG `mostSpecific: true` p95 from `31.823 ms` to `0.152 ms`), `MatchedFrame`/`MatchedChain.resolvedFrames`, segment-kind `mostSpecific` ranking, `rootDescriptors`, `nearbyMfeIds()`, and `Mount`/`MountNodeSpec` `maskCaps`/`deniedCaps` + pure-Dart `evaluateAcl()` (`Denied.explicitlyDenied`).
 - Direct `NodeKey` dispatch via instance `MicroAppModule.builders` (wrapped in `MicroBoundary` with safe `@QueryParam` coercion, fixing non-root mount 404s), `RedirectTo` + host transitions/ACLs, `CapabilityGrantController` + `CapabilityRevocationStrategy` (`TruncateToAllowed`, `TruncateWithDenialPage`, `PreserveInPlace`) + `CapabilityBusInterceptor`, persistent `ShellNavigator` grouping with inner-first back unwinding, and cancellable `MfeLoader.retryNow()` + automatic deep-link parallel loading and 1-hop `prefetchNear`.
@@ -12,6 +13,11 @@
 - Graph matcher profiling benchmark (`packages/mfe_annotations/tool/benchmark_graph_matcher.dart`) and profiling-backed `maxStates` guard returning sealed `MatchBudgetExceeded` (handled as fallback in `MicroApp` and `MicroRouterDelegate`) (M19.4).
 
 ### Changed
+- Renamed `design_tokens` to `design_tokens_flutter` (directory, package, and `package:design_tokens_flutter/design_tokens_flutter.dart` barrel) because `design_tokens` is taken on pub.dev. `@MicroFrontend.tokensImport` now defaults to `package:design_tokens_flutter/tokens/default.tokens.g.dart`.
+- `mfe_annotations` is versioned `0.1.0` (was `1.0.0`) to match its changelog and the workspace release; `mfe_core` depends on it through a hosted constraint instead of a path.
+- Default fault screens (`MicroBoundary`, `JasprMicroBoundary`, deferred load failure, `MfeRetryPage`, incompatible contract) use theme colors and plain copy, and show exception text only in debug builds.
+- `mfe_codegen` sandboxes no longer import `package:design_tokens_flutter` when the package cannot resolve it, and generated sandboxes ignore `deprecated_member_use`.
+- `design_tokens_flutter/testing.dart` finds its bundled golden fonts through `package_config.json`, so it works outside this workspace.
 - Melos auto-versioning enabled.
   - Each package has its own `version` and `CHANGELOG.md`.
   - `dart run melos version` bumps only the packages that changed (from conventional commits).

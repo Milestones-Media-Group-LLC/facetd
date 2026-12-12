@@ -1,6 +1,12 @@
 name: mfe_lints
+description: Static checks and a CLI that enforce flutter_mfe architecture rules such as MFE isolation, pure contracts, contract versioning, and deferred imports.
 version: 0.1.0
-publish_to: "none"
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - lints
+  - architecture
 resolution: "workspace"
 
 environment:
@@ -14,4 +20,4 @@ dependencies:
   pub_semver: ^2.1.4
 
 dev_dependencies:
-  test: any
+  test: ^1.25.0

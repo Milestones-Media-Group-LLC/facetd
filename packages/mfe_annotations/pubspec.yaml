@@ -1,7 +1,12 @@
 name: mfe_annotations
-description: "Pure Dart Annotations & Sealed Contracts for MFE Workspace"
-version: 1.0.0
-publish_to: "none"
+description: Pure-Dart annotations, sealed intent/result contracts, and the typed navigation graph engine for Dart microfrontends.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - navigation
+  - annotations
 resolution: "workspace"
 
 environment:

@@ -98,6 +98,8 @@ jobs:
         run: bash tool/test_pure_runtime.sh
       - name: Pure Dart & Jaspr workspace isolation
         run: bash tool/test_jaspr.sh
+      - name: pub.dev publish dry-run
+        run: dart run melos run publish:check
 
   codegen:
     name: Codegen drift

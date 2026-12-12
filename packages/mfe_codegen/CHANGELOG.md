@@ -2,4 +2,5 @@
 
 ## 0.1.0
 
-- Initial versioned release under Melos auto-versioning.
+- Initial release: federation, graph descriptor, host composition, and sandbox generators.
+- The sandbox falls back to plain Material color schemes when the package cannot resolve its `tokensImport` library.

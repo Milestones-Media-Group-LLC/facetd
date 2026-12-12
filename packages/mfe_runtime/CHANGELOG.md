@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-- Initial pure-Dart runtime extraction (M27.1): bus, scopes, DAG pool, telemetry, fault contracts, capability rules and generic loader.
+- Initial release: contract bus, scopes, DAG scope pool, telemetry and fault contracts, capability rules, and the generic loader.

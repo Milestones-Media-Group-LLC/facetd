@@ -92,7 +92,12 @@ class MfeRetryPage extends StatelessWidget {
             children: [
               Text("Couldn't load $mfeId", style: theme.textTheme.titleLarge),
               const SizedBox(height: 12),
-              Text('$error', textAlign: TextAlign.center),
+              Text(
+                kDebugMode
+                    ? '$error'
+                    : 'Check your connection, then try again.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               if (!exhausted) const Text('Retrying…'),
               if (exhausted && onRetry != null)
