@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';

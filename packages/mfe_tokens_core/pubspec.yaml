@@ -1,0 +1,19 @@
+name: mfe_tokens_core
+description: Pure-Dart W3C DTCG design token intermediate representation and semantic role enums.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - design-tokens
+  - dtcg
+  - codegen
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  meta: ^1.16.0
+
+dev_dependencies:
+  test: ^1.25.0

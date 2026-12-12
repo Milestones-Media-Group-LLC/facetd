@@ -177,7 +177,8 @@ class _FileContext {
   static const Set<String> _pureDartPackages = <String>{
     'mfe_annotations',
     'mfe_runtime',
-    'design_tokens_core',
+    'mfe_tokens_core',
+    'mfe_tokens_jaspr',
     'mfe_ui',
     'mfe_ui_jaspr',
     'mfe_jaspr',

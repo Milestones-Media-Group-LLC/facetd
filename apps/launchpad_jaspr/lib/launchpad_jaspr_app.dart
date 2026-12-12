@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:design_tokens_core/design_tokens_core.dart';
+import 'package:mfe_tokens_jaspr/mfe_tokens_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';

@@ -12,7 +12,7 @@ dependencies:
     sdk: flutter
   mfe_annotations: any
   mfe_core: any
-  design_tokens_flutter: any
+  mfe_tokens_flutter: any
   catalog_contract: any
   checkout_contract: any
 

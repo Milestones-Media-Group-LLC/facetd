@@ -5,7 +5,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_concurrency/mfe_concurrency.dart';
-import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:receipt_mfe/receipt_module.dart';

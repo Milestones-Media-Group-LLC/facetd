@@ -133,7 +133,8 @@ class Marker {}
       test('detects flutter imports in pure-Dart UI, feature, and Jaspr packages', () {
         const code = "import 'package:flutter/material.dart';\n";
         for (final path in const [
-          'packages/design_tokens_core/lib/ir.dart',
+          'packages/mfe_tokens_core/lib/ir.dart',
+          'packages/mfe_tokens_jaspr/lib/mfe_tokens_jaspr.dart',
           'packages/mfe_ui/lib/mfe_ui.dart',
           'packages/mfe_ui_jaspr/lib/mfe_ui_jaspr.dart',
           'packages/mfe_jaspr_codegen/lib/src/gen.dart',

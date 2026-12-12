@@ -1,6 +1,6 @@
 library;
 
-export 'package:design_tokens_core/ir.dart'
+export 'package:mfe_tokens_core/ir.dart'
     show
         MfeElevationRole,
         MfeMotionRole,

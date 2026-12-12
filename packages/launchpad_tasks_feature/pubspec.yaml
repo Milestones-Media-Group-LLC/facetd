@@ -9,7 +9,7 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  design_tokens_core: any
+  mfe_tokens_core: any
   launchpad_tasks_contract: any
   mfe_annotations: any
   mfe_runtime: any

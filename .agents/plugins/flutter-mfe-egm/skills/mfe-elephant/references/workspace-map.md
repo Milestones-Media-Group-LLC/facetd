@@ -13,7 +13,9 @@ Use this reference to load only the layer, packages, contracts, invariants, and 
 | `contracts/catalog_contract` | `domain-contract` | `lib/catalog_contract.dart`, `contract.lock.json` (`catalog@1.1.0`) | `test/catalog_contract_test.dart` |
 | `packages/mfe_core` | `flutter-runtime` | `lib/mfe_core.dart`, `lib/src/{micro_contract_bus,micro_scope,micro_app,micro_boundary,micro_fault_reporter,micro_federation_registry,mfe_loader,micro_graph_adapter,micro_page,micro_restoration,micro_router,micro_telemetry,shell_navigator,mfe_bundles_panel}.dart` | `test/{mfe_core_test,mfe_loader_test,micro_app_test,micro_graph_adapter_test,micro_router_test,micro_telemetry_test}.dart` |
 | `packages/mfe_concurrency` | `flutter-concurrency` | `lib/mfe_concurrency.dart`, `lib/src/{data_envelope,isolate_manager,headless_micro_module}.dart` | `test/mfe_concurrency_test.dart` |
-| `packages/design_tokens_flutter` | `design-system` | `build.yaml`, `lib/src/builder.dart`, `lib/testing.dart`, `lib/tokens/default.tokens.{json,g.dart}` | `test/design_tokens_flutter_test.dart`, `test/goldens/tokens_golden_test.dart` |
+| `packages/mfe_tokens_core` | `pure-dart-foundation` | `lib/mfe_tokens_core.dart`, `lib/src/{dtcg_ir,semantic_roles}.dart` | `test/mfe_tokens_core_test.dart` |
+| `packages/mfe_tokens_flutter` | `design-system` | `build.yaml`, `lib/src/{builder,flutter_token_emitter}.dart`, `lib/testing.dart`, `lib/tokens/default.tokens.{json,g.dart}` | `test/mfe_tokens_flutter_test.dart`, `test/goldens/tokens_golden_test.dart` |
+| `packages/mfe_tokens_jaspr` | `pure-dart-foundation` | `build.yaml`, `lib/src/{builder,css_token_emitter,jaspr_theme}.dart`, `lib/tokens/default.{tokens.json,css_tokens.g.dart}` | `test/mfe_tokens_jaspr_test.dart` |
 | `packages/mfe_codegen` | `build-codegen` | `build.yaml`, `lib/mfe_codegen.dart`, `lib/src/{mfe_descriptor_emitter,mfe_descriptor_generator,mfe_federation_emitter,mfe_host_emitter,mfe_host_generator,mfe_module_generator,mfe_module_reader,mfe_sandbox_generator}.dart` | `test/{mfe_codegen_test,mfe_descriptor_test,mfe_host_test}.dart` |
 | `packages/mfe_lints` | `static-analysis-cli` | `bin/mfe_lint.dart`, `lib/mfe_lints.dart`, `lib/src/{contract_surface,graph_descriptor_surface,lint_rules,workspace_scanner}.dart` | `test/{contract_surface_test,graph_descriptor_surface_test,mfe_lints_test}.dart` |
 | `features/checkout_mfe` | `ui-feature-mfe` | `lib/checkout_module.dart`, `lib/checkout_module.{descriptor,mfe,sandbox}.g.dart` | `test/{checkout_module_test,accessibility_test}.dart`, `test/goldens/checkout_golden_test.dart` |
@@ -29,7 +31,7 @@ Adding any new package requires appending it to root `pubspec.yaml` `workspace:`
 
 - **`checkout_contract` (`1.1.0`):** `CheckoutRoutes`, `CheckoutIntent` (`StartCheckoutIntent`, `OneClickBuyIntent`), `CheckoutResult` (`CartModifiedResult`), `PaymentAuthorized`, `CheckoutAddress` (`CheckoutCartAddress` with `nodeId = 'checkout.cart'`).
 - **`catalog_contract` (`1.1.0`):** `CatalogRoutes`, `CatalogIntent` (`BrowseCatalogIntent`, `InspectProductIntent`), `CatalogResult` (`CatalogBrowsedResult`, `ProductSelectedResult`), `CartUpdatedEvent`, `ReceiptGeneratedEvent` (`receiptEnvelope` typed `Object` to preserve `INV-02`), `CatalogAddress` (`CatalogPageAddress` `'catalog.page'`, `CatalogProductAddress` `'catalog.product'`).
-- **`design_tokens_flutter`:** Six sealed families (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`), `MfeDesignTokens` (`ThemeExtension`), and `context.tokens`.
+- **`mfe_tokens_core` / `mfe_tokens_flutter` / `mfe_tokens_jaspr`:** Six sealed families (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`), `MfeDesignTokens` (`ThemeExtension`), CSS tokens (`MfeCssDesignTokens`), and `context.tokens`.
 
 ---
 
@@ -50,7 +52,7 @@ Adding any new package requires appending it to root `pubspec.yaml` `workspace:`
 ## 4. Codegen Dependency Order & Suffixes
 
 Generated artifacts are `build_to: source` and committed (never hand-edited):
-1. `packages/design_tokens_flutter` (`lib/tokens/default.tokens.g.dart`) — regenerate **first** if token JSON/builder changes.
+1. `packages/mfe_tokens_flutter` (`lib/tokens/default.tokens.g.dart`) and `packages/mfe_tokens_jaspr` (`lib/tokens/default.css_tokens.g.dart`) — regenerate **first** if token JSON/builder changes.
 2. `features/*_mfe` (`*.mfe.g.dart`, `*.sandbox.g.dart`, `*.descriptor.g.dart`) — regenerate via `dart run melos run codegen`.
 3. `apps/host_shell` (`lib/app.host.g.dart`) — regenerated via `dart run melos run codegen` after MFE descriptors update.
 4. `contracts/*/contract.lock.json` — regenerate via `dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks` after deliberate `@MicroContract` semver bumps.

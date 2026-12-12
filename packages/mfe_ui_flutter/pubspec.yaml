@@ -14,8 +14,8 @@ environment:
 
   flutter: ">=3.50.0"
 dependencies:
-  design_tokens_flutter: ^0.1.0
-  design_tokens_core: ^0.1.0
+  mfe_tokens_flutter: ^0.1.0
+  mfe_tokens_core: ^0.1.0
   flutter:
     sdk: flutter
   mfe_core: ^0.1.0

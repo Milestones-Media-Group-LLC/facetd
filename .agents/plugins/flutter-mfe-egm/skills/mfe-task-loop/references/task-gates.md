@@ -97,6 +97,6 @@ When closing a superseded PR:
 | Tests | `dart run melos run test:changed` | Every task |
 | Invariants | `dart run melos run lint:invariants` | Every task |
 | Codegen Drift | `dart run melos run codegen:check` | Every task |
-| Web Build | `cd apps/host_shell && flutter build web` | `mfe_core`, `mfe_concurrency`, `mfe_codegen`, `design_tokens_flutter`, `features/*`, `apps/host_shell` changes |
+| Web Build | `cd apps/host_shell && flutter build web` | `mfe_core`, `mfe_concurrency`, `mfe_codegen`, `mfe_tokens_flutter`, `features/*`, `apps/host_shell` changes |
 | MacOS Goldens | `dart run melos run test:goldens` | UI widget / token visual changes (update with `test:goldens:update` on macOS only) |
 | Context Check | Link resolution check + `mfe-context-loop` (`drift`) | Doc / Peanut / Hay / `AGENTS.md` / `CLAUDE.md` changes |

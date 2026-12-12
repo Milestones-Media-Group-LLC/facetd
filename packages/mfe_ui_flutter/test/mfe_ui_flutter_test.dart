@@ -1,4 +1,4 @@
-import 'package:design_tokens_flutter/design_tokens_flutter.dart';
+import 'package:mfe_tokens_flutter/mfe_tokens_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_core/mfe_core.dart';
