@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 
@@ -137,43 +138,70 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     if (widget.fallbackBuilder != null) {
       return widget.fallbackBuilder!(context);
     }
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Material(
+        color: colors.surface,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Card(
-              color: Colors.red.shade50,
+              color: colors.errorContainer,
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline,
-                      color: Colors.red,
-                      size: 48,
+                      color: colors.onErrorContainer,
+                      size: 40,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'MicroFrontend Error',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
+                    Text(
+                      'This section stopped working',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: colors.onErrorContainer,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      error.toString(),
+                      'Retry it, or keep using the rest of the app.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onErrorContainer,
+                      ),
                     ),
+                    // Exception text helps developers, not end users.
+                    if (kDebugMode && error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        error.toString(),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _retry,
-                      child: const Text('Retry'),
+                    Wrap(
+                      spacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        if (canPop)
+                          TextButton(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            child: const Text('Go back'),
+                          ),
+                        FilledButton.tonal(
+                          onPressed: _retry,
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
                   ],
                 ),

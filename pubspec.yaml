@@ -15,7 +15,7 @@ workspace:
   - packages/mfe_jaspr
   - packages/mfe_jaspr_codegen
   - packages/design_tokens_core
-  - packages/design_tokens
+  - packages/design_tokens_flutter
   - packages/mfe_ui
   - packages/mfe_ui_flutter
   - packages/mfe_ui_jaspr
@@ -74,6 +74,9 @@ melos:
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
       description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
+    publish:check:
+      run: bash tool/check_publishable.sh
+      description: "Run dart pub publish --dry-run for every publishable package under packages/"
     context:check:
       run: dart run tool/check_context.dart
       description: "Validate .context/ YAML, knowledge_graph DAG acyclicity, contract registry paths, and active Markdown links"

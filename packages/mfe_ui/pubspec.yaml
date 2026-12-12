@@ -1,18 +1,22 @@
 name: mfe_ui
 description: Pure-Dart declarative UI primitives and view controllers for Flutter and Jaspr microfrontends.
 version: 0.1.0
-publish_to: "none"
-resolution: "workspace"
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - ui
+  - declarative-ui
+resolution: "workspace"
 
 environment:
   sdk: "^3.9.0"
 
 dependencies:
-  design_tokens_core: any
+  design_tokens_core: ^0.1.0
   meta: ^1.16.0
-  mfe_annotations: any
-  mfe_runtime: any
+  mfe_annotations: ^0.1.0
+  mfe_runtime: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.0

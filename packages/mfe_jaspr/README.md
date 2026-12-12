@@ -1,17 +1,28 @@
 # mfe_jaspr
 
-Jaspr renderer adapters for the microfrontend runtime. Flutter widgets stay in
-`mfe_core`. This package depends only on `mfe_runtime`, `mfe_annotations`, and
-Jaspr, so the same graph descriptors, contract bus, DAG scope pool, and loader
-drive an SSR/hydration shell.
+[Jaspr](https://pub.dev/packages/jaspr) host runtime for [flutter_mfe](https://github.com/Milestones-Media-Group-LLC/flutter_mfe) microfrontends, with server-side rendering and hydration.
 
-`JasprMicroRouter` decides a route with `match`, `locate`, and `evaluateAcl`
-before any deferred library is fetched. A `Denied` chain renders a fallback
-and does not call `JasprHydrationChunkLoader`. `JasprMicroBoundary` isolates
-route-builder failures, reports them through `MicroFaultReporter`, and
-disposes its route `MicroScope` on unmount.
+The same graph descriptors, contract bus, scope pool, and loader that drive a Flutter host drive a Jaspr host. This package does not depend on Flutter.
 
-Create one bus, root scope, and `JasprMicroApp` per host session. Do not share
-user-specific scopes across SSR requests.
+## What it provides
 
-CSS / Jaspr design-token emission is M27.2 and is not imported here.
+- `JasprMicroApp` and `JasprMicroRouter`: match a location against the graph and check capabilities before any deferred library is fetched. A denied route renders a fallback without loading code.
+- `JasprMicroBoundary`: contains route build failures, reports them to `MicroFaultReporter`, and disposes the route's scope on unmount. Exception details appear only in debug builds.
+- `JasprMicroScopeProvider`, `JasprNavigator`, and `JasprFederationRegistry`.
+
+## Installation
+
+```yaml
+dependencies:
+  mfe_jaspr: ^0.1.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  mfe_jaspr_codegen: ^0.1.0
+```
+
+Create one bus, root scope, and `JasprMicroApp` per session, and never share a user's scope across server requests. See [`apps/launchpad_jaspr`](https://github.com/Milestones-Media-Group-LLC/flutter_mfe/tree/main/apps/launchpad_jaspr) for a complete host.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

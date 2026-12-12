@@ -8,12 +8,12 @@ This standard governs pre-code implementation plans (`task_<id>_plan.md`) and de
 
 Every implementation plan MUST contain the following concrete sections:
 
-1. **Scope & Target Packages:** Exact list of affected packages from the 12-package DAG (`apps/host_shell`, `packages/{mfe_annotations,mfe_core,mfe_codegen,design_tokens,mfe_concurrency,mfe_lints}`, `contracts/{checkout_contract,catalog_contract}`, `features/{checkout_mfe,catalog_mfe,receipt_mfe}`) or new packages to register in root `pubspec.yaml`.
+1. **Scope & Target Packages:** Exact list of affected packages from the 12-package DAG (`apps/host_shell`, `packages/{mfe_annotations,mfe_core,mfe_codegen,design_tokens_flutter,mfe_concurrency,mfe_lints}`, `contracts/{checkout_contract,catalog_contract}`, `features/{checkout_mfe,catalog_mfe,receipt_mfe}`) or new packages to register in root `pubspec.yaml`.
 2. **Affected Contracts & Semver Plan (`INV-06`):** Which `contracts/*` libraries (`@MicroContract`, `*ContractVersion`), sealed types (`MicroIntent`, `MicroResult`, `MicroNodeAddress`), route constants, or token categories change; whether the change is breaking (major bump) or additive (minor bump); and whether `contract.lock.json` must be regenerated.
 3. **Applicable Invariants (`INV-01..INV-07`):** Explicit mapping of how the planned design preserves every invariant that touches the scoped layer(s).
 4. **Explicit File Change Matrix:** Complete table or list of every file touched, each explicitly tagged with **`Create`**, **`Modify`**, **`Delete`**, or **`Regenerate`** (`*.g.dart`, `contract.lock.json`, golden PNGs) plus a 1-line rationale per file.
 5. **Codegen & Contract-Lock Order:** Exact execution sequence when generators or tokens change:
-   1. Regenerate `packages/design_tokens` first if token schemas/JSON change.
+   1. Regenerate `packages/design_tokens_flutter` first if token schemas/JSON change.
    2. Run `dart run melos run codegen` across `mfe_codegen` consumers (`features/*_mfe`, `apps/host_shell`).
    3. Run `dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks` after deliberate `@MicroContract` semver bumps.
 6. **Runtime, Concurrency & Test Risk Mitigations:** Explicit handling of `MicroBoundary` error isolation & hook restoration, `MicroScope` LIFO disposal, deferred chunk loading (`MfeLoader`, `MfeClock`), ACL deny-override (`CapabilityGrants.denied` / `reevaluateGrants`), web portability (`usePathUrlStrategy`, `TransferableDataEnvelope` web fallback), and the 5 `flutter_mfe` testing gotchas (`warmUpFederatedLibraries`, perpetual dashboard spinner fixed pumps, inline `IsolateManager` vs `compute` fake-async deadlock, `ElevatedButton.icon` finder, macOS `@Tags(['golden'])` + `loadGoldenFonts`).
@@ -33,7 +33,7 @@ Every implementation plan MUST contain the following concrete sections:
 - **🟡 Major:**
   - File change list omits explicit `Create` / `Modify` / `Delete` / `Regenerate` tags (report **once** per plan, not repeated for every path).
   - Missing new-package registration in root `pubspec.yaml` (`workspace:` list + `resolution: workspace`).
-  - Missing codegen order (`design_tokens` before `features/*_mfe`) or missing `contract.lock.json` regeneration step when contracts change.
+  - Missing codegen order (`design_tokens_flutter` before `features/*_mfe`) or missing `contract.lock.json` regeneration step when contracts change.
   - Missing handling of applicable `flutter_mfe` testing gotchas (e.g., adding deferred host integration tests without `setUpAll(warmUpFederatedLibraries)`, or `compute` inside fake-async widget tests).
   - Unnecessary abstraction or duplicate helper proposed where `mfe_annotations`, `mfe_core`, or `mfe_codegen` already provide the primitive (YAGNI).
 - **🟢 Nit:**

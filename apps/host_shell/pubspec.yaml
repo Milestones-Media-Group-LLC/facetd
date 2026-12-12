@@ -14,7 +14,7 @@ dependencies:
   mfe_core: any
   mfe_annotations: any
   mfe_concurrency: any
-  design_tokens: any
+  design_tokens_flutter: any
   checkout_contract: any
   catalog_contract: any
   checkout_mfe: any
