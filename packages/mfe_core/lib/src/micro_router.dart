@@ -11,87 +11,9 @@ import 'micro_page.dart';
 import 'micro_scope.dart';
 import 'shell_navigator.dart';
 
-/// A URL-addressable location in the federated app: path plus query string,
-/// independent of scheme/host so web URLs and mobile `RouteInformation`
-/// resolve identically.
-@immutable
-class MicroRouteConfiguration {
-  /// Normalized location: always an absolute path, query kept verbatim
-  /// (still percent-encoded), no scheme, host or fragment.
-  final Uri uri;
-
-  MicroRouteConfiguration(Uri uri) : uri = _normalize(uri);
-
-  /// Parses a location such as `/catalog/product/p-2?ref=home`.
-  factory MicroRouteConfiguration.parse(String location) =>
-      MicroRouteConfiguration(Uri.parse(location));
-
-  /// The path, e.g. `/catalog/product/p-2`.
-  String get path => uri.path;
-
-  /// Decoded query parameters (last value wins for repeated keys).
-  Map<String, String> get queryParameters => uri.queryParameters;
-
-  /// `path?query`, the value used as route name, page key and restoration id.
-  String get location => uri.toString();
-
-  static Uri _normalize(Uri uri) {
-    final path = uri.path.isEmpty
-        ? '/'
-        : (uri.path.startsWith('/') ? uri.path : '/${uri.path}');
-    return Uri(path: path, query: uri.query.isEmpty ? null : uri.query);
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is MicroRouteConfiguration && other.location == location;
-
-  @override
-  int get hashCode => location.hashCode;
-
-  @override
-  String toString() => 'MicroRouteConfiguration($location)';
-}
-
-/// Converts platform [RouteInformation] (browser URL, Android/iOS deep link)
-/// to and from [MicroRouteConfiguration].
-class MicroRouteInformationParser
-    extends RouteInformationParser<MicroRouteConfiguration> {
-  const MicroRouteInformationParser();
-
-  @override
-  Future<MicroRouteConfiguration> parseRouteInformation(
-    RouteInformation routeInformation,
-  ) => SynchronousFuture<MicroRouteConfiguration>(
-    MicroRouteConfiguration(routeInformation.uri),
-  );
-
-  @override
-  RouteInformation restoreRouteInformation(
-    MicroRouteConfiguration configuration,
-  ) => RouteInformation(uri: configuration.uri);
-}
-
-/// Expands a deep-linked location into the full page stack it should open
-/// with (bottom first), e.g. `/catalog/product/p-2` →
-/// `[/, /catalog, /catalog/product/p-2]`, so back navigation is meaningful
-/// after a cold start.
-typedef MicroStackBuilder =
-    List<MicroRouteConfiguration> Function(MicroRouteConfiguration target);
-
-/// Builds host-owned (non-MFE) screens such as the dashboard at `/`. Return
-/// `null` for locations the host does not own.
-typedef MicroHostPageBuilder =
-    Widget? Function(BuildContext context, MicroRouteConfiguration location);
-
-/// Customizes the widget rendered when static ACL evaluation denies a route.
-typedef MicroCapabilityDeniedBuilder =
-    Widget Function(
-      BuildContext context,
-      MicroRouteConfiguration location,
-      Set<String> missing,
-      Set<String> explicitlyDenied,
-    );
+part 'micro_route_configuration.dart';
+part 'micro_router_stack.dart';
+part 'micro_router_config.dart';
 
 /// [RouterDelegate] whose page stack is backed by a [MicroFederationRegistry].
 /// When [MicroFederationRegistry.composition] is set, each location is matched
@@ -708,13 +630,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     entry.shellKey = null;
     entry.shellAllowed = false;
     entry.lastDecision = null;
-    return _fallbackPage(
-      entry,
-      settings,
-      key,
-      restorationId,
-      claimed: false,
-    );
+    return _fallbackPage(entry, settings, key, restorationId, claimed: false);
   }
 
   ({MatchResult result, Uri resolvedUri}) _matchLocation(
@@ -916,18 +832,12 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       final spec = _findNodeSpec(key, composition);
       if (spec is ShellNodeSpec) {
         nodes.add(
-          DagScopeNode(
-            key: key,
-            configurator: composition.shellScopes[key],
-          ),
+          DagScopeNode(key: key, configurator: composition.shellScopes[key]),
         );
       } else if (spec is MountNodeSpec &&
           composition.mountScopes.containsKey(key)) {
         nodes.add(
-          DagScopeNode(
-            key: key,
-            configurator: composition.mountScopes[key],
-          ),
+          DagScopeNode(key: key, configurator: composition.mountScopes[key]),
         );
       }
     }
@@ -985,13 +895,12 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
       }
     }
     return composition.evaluate(
-          MatchedChain(
-            frames: const [],
-            visited: prefixVisited,
-            requiredCaps: caps,
-          ),
-        )
-        is Granted;
+      MatchedChain(
+        frames: const [],
+        visited: prefixVisited,
+        requiredCaps: caps,
+      ),
+    ) is Granted;
   }
 
   void _remove(_StackEntry entry, Object? result) {
@@ -1022,262 +931,5 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     _shellObservers.clear();
     unawaited(_dagScopePool.dispose());
     super.dispose();
-  }
-}
-
-class _StackEntry {
-  final MicroRouteConfiguration location;
-  final int id;
-  final Completer<Object?> result = Completer<Object?>();
-  Page<Object?>? page;
-  NodeKey? shellKey;
-  bool shellAllowed = false;
-  AclDecision? lastDecision;
-  bool hasRoute = false;
-
-  _StackEntry(this.location, this.id);
-}
-
-class _ShellOuterPage extends MaterialPage<Object?> {
-  final NodeKey shellKey;
-  final List<_StackEntry> entries;
-
-  const _ShellOuterPage({
-    required this.shellKey,
-    required this.entries,
-    required super.child,
-    super.key,
-    super.name,
-    super.restorationId,
-  });
-}
-
-/// Forwards each page route's pop result to its stack entry, since
-/// `onDidRemovePage` does not expose it.
-class _EntryObserver extends NavigatorObserver {
-  final MicroRouterDelegate delegate;
-  final Map<Route<dynamic>, _StackEntry> _routes =
-      <Route<dynamic>, _StackEntry>{};
-  final Map<Route<dynamic>, _ShellOuterPage> _shellRoutes =
-      <Route<dynamic>, _ShellOuterPage>{};
-
-  _EntryObserver(this.delegate);
-
-  Iterable<_StackEntry> takePending() {
-    final pending = <_StackEntry>[
-      ..._routes.values,
-      for (final shellPage in _shellRoutes.values) ...shellPage.entries,
-    ];
-    _routes.clear();
-    _shellRoutes.clear();
-    return pending;
-  }
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (route.settings is _ShellOuterPage) {
-      final shellPage = route.settings as _ShellOuterPage;
-      _shellRoutes[route] = shellPage;
-      route.popped.then((value) {
-        final latest = _shellRoutes.remove(route) ?? shellPage;
-        final currentSettings = route.settings;
-        final entries = currentSettings is _ShellOuterPage
-            ? currentSettings.entries
-            : latest.entries;
-        if (entries.isNotEmpty) {
-          delegate._complete(entries.last, value);
-          for (var i = entries.length - 2; i >= 0; i--) {
-            delegate._complete(entries[i], null);
-          }
-        }
-      });
-      return;
-    }
-    final entry = delegate._entries
-        .where((e) => identical(e.page, route.settings))
-        .firstOrNull;
-    if (entry == null) return;
-    entry.hasRoute = true;
-    _routes[route] = entry;
-    route.popped.then((value) {
-      _routes.remove(route);
-      delegate._complete(entry, value);
-    });
-  }
-
-  @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    final shellPage = _shellRoutes.remove(route);
-    if (shellPage != null) {
-      for (final entry in shellPage.entries) {
-        delegate._complete(entry, null);
-      }
-      return;
-    }
-    final entry = _routes.remove(route);
-    if (entry != null) delegate._complete(entry, null);
-  }
-
-  @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    if (oldRoute == null) return;
-    final shellPage = _shellRoutes.remove(oldRoute);
-    if (shellPage != null) {
-      for (final entry in shellPage.entries) {
-        delegate._complete(entry, null);
-      }
-      return;
-    }
-    final entry = _routes.remove(oldRoute);
-    if (entry != null) delegate._complete(entry, null);
-  }
-}
-
-/// Bundles a [MicroRouteInformationParser] and [MicroRouterDelegate] for
-/// `MaterialApp.router(routerConfig: ...)`.
-///
-/// [initialLocation] is the home location at the bottom of default stacks;
-/// [initialRoute] overrides the platform's initial route (deep link) and
-/// defaults to `PlatformDispatcher.defaultRouteName`, falling back to
-/// [initialLocation] when the platform reports `/`.
-class MicroRouterConfig extends RouterConfig<MicroRouteConfiguration> {
-  factory MicroRouterConfig({
-    required MicroFederationRegistry registry,
-    MicroHostPageBuilder? hostPageBuilder,
-    MicroCapabilityDeniedBuilder? capabilityDeniedBuilder,
-    String initialLocation = '/',
-    String? initialRoute,
-    MicroStackBuilder? stackBuilder,
-    String? restorationScopeId,
-    List<NavigatorObserver> observers = const [],
-    CapabilityGrantController? grantController,
-    CapabilityRevocationStrategy? revocationStrategy,
-  }) {
-    final platformRoute =
-        WidgetsBinding.instance.platformDispatcher.defaultRouteName;
-    final route =
-        initialRoute ??
-        (platformRoute == Navigator.defaultRouteName
-            ? initialLocation
-            : platformRoute);
-    return MicroRouterConfig._(
-      MicroRouterDelegate(
-        registry: registry,
-        hostPageBuilder: hostPageBuilder,
-        capabilityDeniedBuilder: capabilityDeniedBuilder,
-        initialLocation: initialLocation,
-        stackBuilder: stackBuilder,
-        restorationScopeId: restorationScopeId,
-        observers: observers,
-        grantController: grantController,
-        revocationStrategy: revocationStrategy,
-      ),
-      route,
-    );
-  }
-
-  MicroRouterConfig._(MicroRouterDelegate delegate, String initialRoute)
-    : super(
-        routerDelegate: delegate,
-        routeInformationParser: const MicroRouteInformationParser(),
-        routeInformationProvider: PlatformRouteInformationProvider(
-          initialRouteInformation: RouteInformation(
-            uri: Uri.parse(initialRoute),
-          ),
-        ),
-        backButtonDispatcher: RootBackButtonDispatcher(),
-      );
-
-  /// The typed delegate, for imperative [MicroRouterDelegate.push] / [go].
-  MicroRouterDelegate get delegate => routerDelegate as MicroRouterDelegate;
-
-  /// Disposes the delegate and the route information provider.
-  void dispose() {
-    delegate.dispose();
-    (routeInformationProvider! as PlatformRouteInformationProvider).dispose();
-  }
-}
-
-/// Router-aware navigation for MFEs and the host: pushes through the
-/// enclosing [MicroRouterDelegate] when the app runs on `MaterialApp.router`
-/// (so the URL updates), otherwise through `Navigator.pushNamed`.
-///
-/// Obtain it before any `await` (like `Navigator.of`):
-/// `final navigation = MicroNavigation.of(context);`.
-final class MicroNavigation {
-  final MicroRouterDelegate? _delegate;
-  final NavigatorState? _navigator;
-
-  const MicroNavigation._(this._delegate, this._navigator);
-
-  factory MicroNavigation.of(BuildContext context) {
-    final delegate = maybeDelegateOf(context);
-    return MicroNavigation._(
-      delegate,
-      delegate == null ? Navigator.of(context) : null,
-    );
-  }
-
-  /// The enclosing [MicroRouterDelegate], if any.
-  static MicroRouterDelegate? maybeDelegateOf(BuildContext context) {
-    final delegate = Router.maybeOf(context)?.routerDelegate;
-    return delegate is MicroRouterDelegate ? delegate : null;
-  }
-
-  /// Whether pushes go through a [MicroRouterDelegate].
-  bool get usesRouter => _delegate != null;
-
-  /// Pushes [location] and completes with its pop result.
-  Future<T?> push<T extends Object?>(String location) {
-    final delegate = _delegate;
-    if (delegate != null) return delegate.push<T>(location);
-    // Untyped like the registry's `Route<dynamic>`s; a typed `pushNamed<T>`
-    // would fail the route cast.
-    return _navigator!
-        .pushNamed<Object?>(location)
-        .then((value) => value as T?);
-  }
-
-  /// Replaces the current stack with [location].
-  void go(String location) {
-    final delegate = _delegate;
-    if (delegate != null) {
-      delegate.go(location);
-      return;
-    }
-    _navigator!.pushReplacementNamed<Object?, Object?>(location);
-  }
-
-  /// Pops the top page with [result]; returns `false` at the root.
-  bool pop<T extends Object?>([T? result]) {
-    final delegate = _delegate;
-    if (delegate != null) return delegate.pop<T>(result);
-    final navigator = _navigator!;
-    if (!navigator.canPop()) return false;
-    navigator.pop<T>(result);
-    return true;
-  }
-}
-
-/// Rejection page for a static capability denial.
-///
-/// Shown instead of loading the MFE, so `isLoaded` stays false and no chunk
-/// is fetched. [missing] and [explicitlyDenied] are sorted for a stable label.
-class CapabilityDeniedPage extends StatelessWidget {
-  final Set<String> missing;
-  final Set<String> explicitlyDenied;
-
-  const CapabilityDeniedPage({
-    super.key,
-    required this.missing,
-    this.explicitlyDenied = const {},
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final names = <String>{...missing, ...explicitlyDenied}.toList()..sort();
-    return Scaffold(
-      body: Center(child: Text('Access denied: ${names.join(', ')}')),
-    );
   }
 }
