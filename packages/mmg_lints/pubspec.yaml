@@ -1,0 +1,12 @@
+name: mmg_lints
+description: Shared Milestones Media Group static analysis presets for Dart and Flutter packages.
+version: 0.1.0
+publish_to: "none"
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  flutter_lints: ^6.0.0
+  lints: ^6.0.0

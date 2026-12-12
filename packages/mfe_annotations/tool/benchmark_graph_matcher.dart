@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+
 import 'package:mfe_annotations/mfe_annotations.dart';
 
 /// Pure-Dart profiler/benchmark for the M17/M18 navigation graph matcher

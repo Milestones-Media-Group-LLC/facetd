@@ -2,7 +2,7 @@ name: flutter_mfe_workspace
 description: Dart/Flutter Microfrontend Framework (0.1.0 — M0–M18)
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
 workspace:
   - apps/host_shell
@@ -21,6 +21,7 @@ workspace:
   - packages/mfe_ui_jaspr
   - packages/mfe_concurrency
   - packages/mfe_lints
+  - packages/mmg_lints
   - contracts/checkout_contract
   - contracts/catalog_contract
   - contracts/launchpad_tasks_contract
@@ -32,7 +33,8 @@ workspace:
   - features/launchpad_tasks_jaspr_mfe
 
 dev_dependencies:
-  melos: ^8.0.0
+  melos: ^8.10.2
+  mmg_lints: any
   yaml: ^3.1.2
   flutter_test:
     sdk: flutter

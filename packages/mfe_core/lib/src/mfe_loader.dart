@@ -72,7 +72,7 @@ class MfeRetryPage extends StatelessWidget {
   final bool exhausted;
   final VoidCallback? onRetry;
 
-  const MfeRetryPage({
+  const MfeRetryPage({super.key, 
     required this.mfeId,
     required this.error,
     this.nextRetryAt,

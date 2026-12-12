@@ -1,4 +1,4 @@
-library mfe_ui;
+library;
 
 export 'package:design_tokens_core/ir.dart'
     show

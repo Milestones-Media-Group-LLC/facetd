@@ -28,9 +28,8 @@ class ReceiptServiceModule extends HeadlessMicroModule {
     required super.scope,
     super.isolateManager,
     DateTime Function()? clock,
-    void Function(Object error, StackTrace stackTrace)? onError,
-  }) : _clock = clock ?? DateTime.now,
-       _onError = onError;
+    this._onError,
+  }) : _clock = clock ?? DateTime.now;
 
   @override
   String get moduleId => 'receipt';

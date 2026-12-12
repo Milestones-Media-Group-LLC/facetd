@@ -1,3 +1,3 @@
-library design_tokens_core.ir;
+library;
 
 export 'src/dtcg_ir.dart';

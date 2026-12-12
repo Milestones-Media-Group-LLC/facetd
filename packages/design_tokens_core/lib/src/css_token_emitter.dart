@@ -576,7 +576,7 @@ void _emitCssFromRemoteJson(
     if (textPrimary != null && background != null)
       for (final t in tokens)
         if (t.category == DtcgCategory.surface && t.name.startsWith('On'))
-          if (byField['surface${t.name.substring(2)}'] case final pair?) t: pair,
+          t: ?byField['surface${t.name.substring(2)}'],
   };
 
   if (onPairs.isNotEmpty) {

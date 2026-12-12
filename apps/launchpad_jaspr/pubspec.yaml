@@ -6,7 +6,7 @@ resolution: workspace
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
 dependencies:
   design_tokens_core: any

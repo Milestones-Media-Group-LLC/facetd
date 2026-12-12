@@ -10,7 +10,7 @@ void main() {
   setUpAll(warmUpLaunchpad);
 
   test('generated descriptor agrees with the shared contract graph', () {
-    final generated = launchpad_tasksDescriptor;
+    const generated = launchpad_tasksDescriptor;
     expect(generated.mfeId, launchpadTasksGraph.mfeId);
     expect(generated.requires, launchpadTasksGraph.requires);
     expect(generated.intents, launchpadTasksGraph.intents);

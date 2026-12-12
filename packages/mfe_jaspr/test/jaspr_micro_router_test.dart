@@ -138,7 +138,7 @@ void main() {
             return div([
               Component.text('home:${nav.currentLocation}:${nav.canPop}'),
               button(
-                [const Component.text('open product')],
+                const [Component.text('open product')],
                 onClick: () => nav.push('/app/product'),
               ),
             ]);
@@ -153,11 +153,11 @@ void main() {
               return div([
                 Component.text('product:${nav.currentLocation}:${nav.canPop}'),
                 button(
-                  [const Component.text('back')],
+                  const [Component.text('back')],
                   onClick: () => nav.pop(),
                 ),
                 button(
-                  [const Component.text('reset home')],
+                  const [Component.text('reset home')],
                   onClick: () => nav.go('/home'),
                 ),
               ]);
@@ -252,7 +252,7 @@ void main() {
         hostBuilders: {
           'home': (context, params) {
             nav = JasprMicroNavigation.of(context);
-            return div([const Component.text('home')]);
+            return const div([Component.text('home')]);
           },
         },
         loaders: {'catalog': () async {}},
@@ -292,7 +292,7 @@ void main() {
         hostBuilders: {
           'home': (context, params) {
             denialNav = JasprMicroNavigation.of(context);
-            return div([const Component.text('home')]);
+            return const div([Component.text('home')]);
           },
         },
         loaders: {'catalog': () async {}},
@@ -301,7 +301,7 @@ void main() {
             scope,
             productBuilder: (context, params) {
               denialNav = JasprMicroNavigation.of(context);
-              return div([const Component.text('catalog product')]);
+              return const div([Component.text('catalog product')]);
             },
           ),
         },
@@ -349,7 +349,7 @@ JasprMicroApp _app({
     revocationStrategy: revocationStrategy,
     guards: {'catalog': guards},
     hostBuilders: {
-      'home': (context, params) => div([Component.text('home')]),
+      'home': (context, params) => const div([Component.text('home')]),
     },
     loaders: {'catalog': () async {}},
     moduleBuilders: {'catalog': (scope) => _CatalogModule(scope)},
@@ -366,7 +366,7 @@ class _CatalogModule implements JasprMicroModule {
 
   @override
   Map<String, JasprRouteBuilder> get builders => {
-    'product': (context, params) => div([Component.text('catalog product')]),
+    'product': (context, params) => const div([Component.text('catalog product')]),
   };
 }
 

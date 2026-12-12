@@ -350,9 +350,9 @@ void main() {
       expect(dark.surfaceOnError.color, const Color(0xFF212121));
       expect(dark.surfaceBorder.color, const Color(0xFF616161));
 
-      expect(light.resolveSurface(const SurfaceError(Color(0))), light.surfaceError.color);
-      expect(light.resolveSurface(const SurfaceOnError(Color(0))), light.surfaceOnError.color);
-      expect(light.resolveSurface(const SurfaceBorder(Color(0))), light.surfaceBorder.color);
+      expect(light.resolveSurface(const SurfaceError(Color(0x00000000))), light.surfaceError.color);
+      expect(light.resolveSurface(const SurfaceOnError(Color(0x00000000))), light.surfaceOnError.color);
+      expect(light.resolveSurface(const SurfaceBorder(Color(0x00000000))), light.surfaceBorder.color);
     });
 
     test('fromRemoteJson honors parseDark, custom base, and resolved contrastingOn', () {

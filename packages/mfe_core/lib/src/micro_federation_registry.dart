@@ -103,10 +103,8 @@ class CallbackRouteGuard extends MicroRouteGuard {
 
   const CallbackRouteGuard(
     FutureOr<bool> Function(RouteSettings settings) predicate, {
-    Widget Function(BuildContext context, RouteSettings settings)?
-    rejectedBuilder,
-  }) : _predicate = predicate,
-       _rejectedBuilder = rejectedBuilder;
+    this._rejectedBuilder,
+  }) : _predicate = predicate;
 
   @override
   FutureOr<bool> canActivate(RouteSettings settings) => _predicate(settings);

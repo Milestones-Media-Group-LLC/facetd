@@ -42,10 +42,10 @@ void main() {
 
   test('host emitter writes a JasprMicroApp over deferred libraries', () {
     final source = emitJasprHostLibrary(
-      HostProgram(
+      const HostProgram(
         className: 'ShopHost',
         libraryUri: 'package:host_shell/host.dart',
-        hostNodes: const [
+        hostNodes: [
           GroupNodeSpec(id: 'app', segments: [LiteralSegment('app')]),
         ],
         mounts: [
@@ -53,7 +53,7 @@ void main() {
             descriptorName: 'catalogDescriptor',
             descriptorImport:
                 'package:catalog_mfe/catalog_module.descriptor.g.dart',
-            descriptor: const MfeGraphDescriptor(
+            descriptor: MfeGraphDescriptor(
               mfeId: 'catalog',
               moduleUri: 'package:catalog_mfe/catalog_module.dart',
               nodes: [
@@ -66,13 +66,13 @@ void main() {
             under: 'app',
             addressId: 'catalog',
             canonical: true,
-            grants: const {'admin'},
+            grants: {'admin'},
             deferredPrefix: 'catalog_mfe',
             federationClass: 'CatalogPage',
             moduleUri: 'package:catalog_mfe/catalog_module.dart',
           ),
         ],
-        rootGrants: const {'admin'},
+        rootGrants: {'admin'},
       ),
     );
 
@@ -95,10 +95,10 @@ void main() {
   test('host emitter rejects a mount whose parent is not a host node', () {
     expect(
       () => emitJasprHostLibrary(
-        HostProgram(
+        const HostProgram(
           className: 'ShopHost',
           libraryUri: 'package:host_shell/host.dart',
-          hostNodes: const [
+          hostNodes: [
             PageNodeSpec(id: 'home', segments: [LiteralSegment('home')]),
           ],
           mounts: [
@@ -106,7 +106,7 @@ void main() {
               descriptorName: 'catalogDescriptor',
               descriptorImport:
                   'package:catalog_mfe/catalog_module.descriptor.g.dart',
-              descriptor: const MfeGraphDescriptor(
+              descriptor: MfeGraphDescriptor(
                 mfeId: 'catalog',
                 moduleUri: 'package:catalog_mfe/catalog_module.dart',
                 nodes: [PageNodeSpec(id: 'product', segments: [])],
@@ -114,7 +114,7 @@ void main() {
               under: 'missing',
               addressId: 'catalog',
               canonical: false,
-              grants: const {},
+              grants: {},
               deferredPrefix: 'catalog_mfe',
               federationClass: 'CatalogPage',
               moduleUri: 'package:catalog_mfe/catalog_module.dart',

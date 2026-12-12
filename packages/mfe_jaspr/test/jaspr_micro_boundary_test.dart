@@ -25,7 +25,7 @@ void main() {
         builder: (context) {
           attempts++;
           if (attempts == 1) throw StateError('boom');
-          return div([Component.text('recovered')]);
+          return const div([Component.text('recovered')]);
         },
       ),
     );
@@ -88,7 +88,7 @@ class _BoundaryHarnessState extends State<_BoundaryHarness> {
       if (_show)
         JasprMicroBoundary(
           scope: component.scope,
-          builder: (context) => div([Component.text('alive')]),
+          builder: (context) => const div([Component.text('alive')]),
         ),
     ]);
   }

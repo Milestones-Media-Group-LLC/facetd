@@ -36,7 +36,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   final String? routeName;
 
   const MicroBoundary({
-    Key? key,
+    super.key,
     required this.scope,
     required this.child,
     this.fallbackBuilder,
@@ -45,7 +45,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     this.localeOverride,
     this.mfeId,
     this.routeName,
-  }) : super(key: key);
+  });
 
   @override
   State<MicroBoundary<I, R>> createState() => _MicroBoundaryState<I, R>();
