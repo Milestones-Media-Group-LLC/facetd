@@ -15,6 +15,7 @@ Keep shared instructions, architecture specs, and milestone evidence inside `.co
 - **INV-05 (Crash Containment):** Every mounted MFE route wraps its subtree in `MicroBoundary` with a per-route child `MicroScope` disposed on pop.
 - **INV-06 (Contract Versioning):** Contracts declare `@MicroContract(name, version:)` and commit `contract.lock.json`; hosts reject MFEs with unsatisfied `@MicroFrontend(requires:)` constraints.
 - **INV-07 (Descriptor & Deferred Imports):** `*.descriptor.g.dart` is scanner-literal importing only `mfe_annotations` and `*_contract`; UI MFEs are imported `deferred as` outside their package (except `*.descriptor.g.dart`, tests, and sandboxes). All route mounting uses `buildPage` and generated host composition.
+- **INV-08 (Separated UI Libraries):** Flutter packages, features, and hosts must import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` instead of legacy `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
 
 ## Standard Verification Gate (Details: [`.context/system/verification.md`](.context/system/verification.md))
 
@@ -34,7 +35,7 @@ dart run melos run codegen:check
 | Domain & contract traceability | [`.context/system/domain-matrix.md`](.context/system/domain-matrix.md) |
 | Commands, codegen order & gates | [`.context/system/verification.md`](.context/system/verification.md) |
 | Testing gotchas | [`.context/system/testing-gotchas.md`](.context/system/testing-gotchas.md) |
-| Invariants `INV-01..INV-07` & coding rules | [`.context/standards/invariants.md`](.context/standards/invariants.md) · [`.context/standards/coding-standards.md`](.context/standards/coding-standards.md) |
+| Invariants `INV-01..INV-08` & coding rules | [`.context/standards/invariants.md`](.context/standards/invariants.md) · [`.context/standards/coding-standards.md`](.context/standards/coding-standards.md) |
 | GitHub Issues workflow, branches & PRs | [`.context/orchestration/workflow.md`](.context/orchestration/workflow.md) |
 | SME roles, Kanban lifecycle & handoffs | [`.context/orchestration/agent-matrix.md`](.context/orchestration/agent-matrix.md) · [`.context/orchestration/kanban-lifecycle.md`](.context/orchestration/kanban-lifecycle.md) · [`.context/orchestration/handoff-template.md`](.context/orchestration/handoff-template.md) |
 | Milestone board & verification notes | [`.context/kanban/board.yaml`](.context/kanban/board.yaml) |

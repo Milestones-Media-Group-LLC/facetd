@@ -1,6 +1,6 @@
 import 'package:catalog_mfe/catalog_module.dart';
 import 'package:mfe_tokens_flutter/testing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _expectAccessible(WidgetTester tester) async {

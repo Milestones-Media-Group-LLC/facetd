@@ -12,7 +12,7 @@
     },
     "INV-02": {
       "title": "Pure Dart Contracts & Annotations",
-      "summary": "packages/mfe_annotations and contracts/*_contract must not depend on package:flutter or dart:ui.",
+      "summary": "packages/mfe_annotations, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.",
       "enforcedBy": [
         "packages/mfe_lints/lib/src/lint_rules.dart"
       ]
@@ -55,6 +55,13 @@
         "packages/mfe_lints/lib/src/lint_rules.dart",
         "packages/mfe_lints/lib/src/workspace_scanner.dart"
       ]
+    },
+    "INV-08": {
+      "title": "Separated UI Libraries",
+      "summary": "Flutter packages, features, and hosts import package:material_ui/material_ui.dart and package:cupertino_ui/cupertino_ui.dart rather than legacy bundled flutter/material.dart or flutter/cupertino.dart.",
+      "enforcedBy": [
+        "packages/mfe_lints/lib/src/lint_rules.dart"
+      ]
     }
   },
   "layers": {
@@ -82,7 +89,7 @@
     },
     "flutter-runtime": {
       "inherits": [],
-      "invariants": ["INV-05", "INV-07"],
+      "invariants": ["INV-05", "INV-07", "INV-08"],
       "commands": [
         "dart analyze --fatal-infos",
         "dart run melos run test:changed"
@@ -130,7 +137,7 @@
     },
     "static-analysis-cli": {
       "inherits": ["pure-dart-foundation"],
-      "invariants": ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07"],
+      "invariants": ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08"],
       "commands": [
         "cd packages/mfe_lints && dart test",
         "dart run melos run lint:invariants"

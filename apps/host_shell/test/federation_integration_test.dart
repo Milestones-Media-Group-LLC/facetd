@@ -5,7 +5,7 @@ import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart' show CheckoutModule;
 import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:host_shell/app.host.g.dart' hide warmUpFederatedLibraries;
 import 'package:host_shell/main.dart';

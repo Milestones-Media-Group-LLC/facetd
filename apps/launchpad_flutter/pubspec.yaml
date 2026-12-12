@@ -8,6 +8,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_annotations: any
   mfe_core: any
   mfe_ui: any

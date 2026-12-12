@@ -18,6 +18,7 @@ dependencies:
   mfe_tokens_core: ^0.1.0
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_core: ^0.1.0
   mfe_runtime: ^0.1.0
   mfe_ui: ^0.1.0

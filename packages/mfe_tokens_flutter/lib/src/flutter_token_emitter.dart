@@ -8,7 +8,7 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln();
   buffer.writeln("import 'dart:ui' as ui;");
-  buffer.writeln("import 'package:flutter/material.dart';");
+  buffer.writeln("import 'package:material_ui/material_ui.dart';");
   buffer.writeln();
 
   for (final category in DtcgCategory.values) {
@@ -574,7 +574,7 @@ String emitFlutterThemeTokensDart(
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln();
   buffer.writeln("import 'package:mfe_tokens_flutter/mfe_tokens_flutter.dart';");
-  buffer.writeln("import 'package:flutter/material.dart';");
+  buffer.writeln("import 'package:material_ui/material_ui.dart';");
   buffer.writeln();
 
   void emitPreset({
