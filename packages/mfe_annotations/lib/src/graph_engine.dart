@@ -436,7 +436,9 @@ MfeGraphDescriptor? _bound(
   String addressId,
 ) => _Index(descriptors, bindings).bound(addressId);
 
-List<MicroGraphError> _invalidRegexParams(List<MfeGraphDescriptor> descriptors) {
+List<MicroGraphError> _invalidRegexParams(
+  List<MfeGraphDescriptor> descriptors,
+) {
   final errors = <MicroGraphError>[];
   for (final descriptor in descriptors) {
     for (final node in descriptor.nodes) {
@@ -917,7 +919,8 @@ final class _MatchSearch {
 
   void _recordGlobalBest(_ChainNode leaf) {
     final ranks = _ranksOfChain(leaf);
-    if (_globalBestRanks == null || _compareRanks(ranks, _globalBestRanks!) > 0) {
+    if (_globalBestRanks == null ||
+        _compareRanks(ranks, _globalBestRanks!) > 0) {
       _globalBestLeaf = leaf;
       _globalBestRanks = ranks;
     }
@@ -1039,8 +1042,7 @@ Object? _parseParam(ParamType type, String raw) => switch (type) {
   StringParam() => raw.isEmpty ? null : raw,
   IntegerParam() => _integer.hasMatch(raw) ? int.parse(raw) : null,
   UuidParam() => _uuid.hasMatch(raw) ? raw.toLowerCase() : null,
-  RegexParam(:final pattern) =>
-    _safeRegex(pattern).hasMatch(raw) ? raw : null,
+  RegexParam(:final pattern) => _safeRegex(pattern).hasMatch(raw) ? raw : null,
 };
 
 /// Returns a cached compiled RegExp or a never-matching one if the pattern is
@@ -1126,7 +1128,10 @@ List<_Site> _staticSites(
         ),
       );
       for (final child in index.childrenOf(descriptor, node.id)) {
-        walk(descriptor, child, mountPath, [...pattern, ..._ownSegments(child)]);
+        walk(descriptor, child, mountPath, [
+          ...pattern,
+          ..._ownSegments(child),
+        ]);
       }
       if (node is MountNodeSpec) {
         final target = index.bound(node.addressId);
@@ -1227,18 +1232,21 @@ bool _segmentCovers(PathSegment earlier, PathSegment later) {
   return false;
 }
 
-List<RedirectCycle> _redirectCycles(Map<String, RedirectNodeSpec> redirects) {
-  final errors = <RedirectCycle>[];
-  final color = <String, int>{};
-  void dfs(String id, List<String> stack) {
+List<List<T>> _findDirectedCycles<T>(
+  Iterable<T> nodes,
+  Iterable<T> Function(T) neighbors,
+) {
+  final cycles = <List<T>>[];
+  final color = <T, int>{};
+
+  void dfs(T id, List<T> stack) {
     color[id] = 1;
     stack.add(id);
-    final next = redirects[id]?.toNodeId;
-    if (next != null && redirects.containsKey(next)) {
+    for (final next in neighbors(id)) {
       final mark = color[next] ?? 0;
       if (mark == 1) {
         final start = stack.indexOf(next);
-        errors.add(RedirectCycle(stack.sublist(start)));
+        cycles.add(stack.sublist(start));
       } else if (mark == 0) {
         dfs(next, stack);
       }
@@ -1247,10 +1255,18 @@ List<RedirectCycle> _redirectCycles(Map<String, RedirectNodeSpec> redirects) {
     color[id] = 2;
   }
 
-  for (final id in redirects.keys) {
+  for (final id in nodes) {
     if ((color[id] ?? 0) == 0) dfs(id, []);
   }
-  return errors;
+  return cycles;
+}
+
+List<RedirectCycle> _redirectCycles(Map<String, RedirectNodeSpec> redirects) {
+  final cycles = _findDirectedCycles<String>(redirects.keys, (id) {
+    final next = redirects[id]?.toNodeId;
+    return next != null && redirects.containsKey(next) ? [next] : const [];
+  });
+  return [for (final cycle in cycles) RedirectCycle(cycle)];
 }
 
 List<NonConsumingCycle> _nonConsumingCycles(
@@ -1294,26 +1310,9 @@ List<NonConsumingCycle> _nonConsumingCycles(
     }
   }
 
-  final errors = <NonConsumingCycle>[];
-  final color = <String, int>{};
-  void dfs(String id, List<String> stack) {
-    color[id] = 1;
-    stack.add(id);
-    for (final next in edges[id] ?? const <String>[]) {
-      final mark = color[next] ?? 0;
-      if (mark == 1) {
-        final start = stack.indexOf(next);
-        errors.add(NonConsumingCycle(stack.sublist(start)));
-      } else if (mark == 0) {
-        dfs(next, stack);
-      }
-    }
-    stack.removeLast();
-    color[id] = 2;
-  }
-
-  for (final id in zero.keys) {
-    if ((color[id] ?? 0) == 0) dfs(id, []);
-  }
-  return errors;
+  final cycles = _findDirectedCycles<String>(
+    zero.keys,
+    (id) => edges[id] ?? const <String>[],
+  );
+  return [for (final cycle in cycles) NonConsumingCycle(cycle)];
 }
