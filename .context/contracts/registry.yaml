@@ -36,20 +36,23 @@ contracts:
       - features/catalog_mfe/test/catalog_module_test.dart
       - features/receipt_mfe/test/receipt_module_test.dart
 
-  - id: design_tokens_flutter
+  - id: mfe_tokens
     authority:
-      - packages/design_tokens_core/lib/tokens/default.tokens.json
-      - packages/design_tokens_flutter/lib/tokens/default.tokens.json
+      - packages/mfe_tokens_jaspr/lib/tokens/default.tokens.json
+      - packages/mfe_tokens_flutter/lib/tokens/default.tokens.json
     implementation:
-      - packages/design_tokens_core/lib/src/dtcg_ir.dart
-      - packages/design_tokens_core/lib/src/css_token_emitter.dart
-      - packages/design_tokens_core/lib/src/flutter_token_emitter.dart
-      - packages/design_tokens_core/lib/tokens/default.css_tokens.g.dart
-      - packages/design_tokens_flutter/lib/src/builder.dart
-      - packages/design_tokens_flutter/lib/tokens/default.tokens.g.dart
+      - packages/mfe_tokens_core/lib/src/dtcg_ir.dart
+      - packages/mfe_tokens_jaspr/lib/src/css_token_emitter.dart
+      - packages/mfe_tokens_jaspr/lib/src/builder.dart
+      - packages/mfe_tokens_jaspr/lib/src/jaspr_theme.dart
+      - packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart
+      - packages/mfe_tokens_flutter/lib/src/flutter_token_emitter.dart
+      - packages/mfe_tokens_flutter/lib/src/builder.dart
+      - packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart
     consumers:
-      - design_tokens_core
-      - design_tokens_flutter
+      - mfe_tokens_core
+      - mfe_tokens_flutter
+      - mfe_tokens_jaspr
       - mfe_ui
       - mfe_ui_flutter
       - mfe_ui_jaspr
@@ -59,9 +62,10 @@ contracts:
       - launchpad_tasks_feature
       - launchpad_jaspr
     verification:
-      - packages/design_tokens_core/test/design_tokens_core_test.dart
-      - packages/design_tokens_flutter/test/design_tokens_flutter_test.dart
-      - packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart
+      - packages/mfe_tokens_core/test/mfe_tokens_core_test.dart
+      - packages/mfe_tokens_flutter/test/mfe_tokens_flutter_test.dart
+      - packages/mfe_tokens_flutter/test/goldens/tokens_golden_test.dart
+      - packages/mfe_tokens_jaspr/test/mfe_tokens_jaspr_test.dart
       - packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart
 
   - id: navigation_graph

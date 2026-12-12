@@ -15,7 +15,8 @@ environment:
 workspace:
   - packages/mfe_annotations
   - packages/mfe_runtime
-  - packages/design_tokens_core
+  - packages/mfe_tokens_core
+  - packages/mfe_tokens_jaspr
   - packages/mfe_ui
   - packages/mfe_jaspr
   - packages/mfe_ui_jaspr
@@ -42,7 +43,8 @@ copy_pkg() {
 for pkg in \
   packages/mfe_annotations \
   packages/mfe_runtime \
-  packages/design_tokens_core \
+  packages/mfe_tokens_core \
+  packages/mfe_tokens_jaspr \
   packages/mfe_ui \
   packages/mfe_jaspr \
   packages/mfe_ui_jaspr \
@@ -65,7 +67,8 @@ done
   for pkg in \
     packages/mfe_annotations \
     packages/mfe_runtime \
-    packages/design_tokens_core \
+    packages/mfe_tokens_core \
+    packages/mfe_tokens_jaspr \
     packages/mfe_ui \
     packages/mfe_jaspr \
     packages/mfe_ui_jaspr \

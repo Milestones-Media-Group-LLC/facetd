@@ -7,8 +7,8 @@
 
 Eliminate per-renderer UI and styling duplication so microfrontends are authored **once** in pure Dart and compiled via code generation into both:
 
-1. **Flutter Material 3 hosts/modules** (`mfe_ui_flutter` + `mfe_core` + `design_tokens_flutter`)
-2. **Jaspr SSR/HTML/CSS hosts/modules** (`mfe_ui_jaspr` + `mfe_jaspr` + `design_tokens_core`)
+1. **Flutter Material 3 hosts/modules** (`mfe_ui_flutter` + `mfe_core` + `mfe_tokens_flutter`)
+2. **Jaspr SSR/HTML/CSS hosts/modules** (`mfe_ui_jaspr` + `mfe_jaspr` + `mfe_tokens_jaspr`)
 
 with identical graph descriptors, capability policies, intent/event bus flows, semantic design tokens, and MFE isolation invariants (`INV-01..INV-07`).
 
@@ -16,8 +16,9 @@ with identical graph descriptors, capability policies, intent/event bus flows, s
 
 | Layer / Package | Purpose | Flutter Dependency |
 | :--- | :--- | :--- |
-| `packages/design_tokens_core` | Pure-Dart W3C DTCG `.tokens.json` IR, Flutter & CSS emitters, `MfeCssDesignTokens`, semantic roles (`MfeSurfaceRole`, `MfeSpacingRole`, `MfeRadiusRole`, `MfeTypographyRole`, `MfeElevationRole`, `MfeMotionRole`) | None (`INV-02`) |
-| `packages/design_tokens_flutter` | Material 3 `ThemeExtension<MfeDesignTokens>` generated from shared DTCG tokens & IR | Flutter (`ThemeExtension`) |
+| `packages/mfe_tokens_core` | Pure-Dart W3C DTCG `.tokens.json` IR and semantic roles (`MfeSurfaceRole`, `MfeSpacingRole`, `MfeRadiusRole`, `MfeTypographyRole`, `MfeElevationRole`, `MfeMotionRole`) | None (`INV-02`) |
+| `packages/mfe_tokens_flutter` | Material 3 `ThemeExtension<MfeDesignTokens>` and `FlutterTokenEmitter` generated from shared DTCG tokens & IR | Flutter (`ThemeExtension`) |
+| `packages/mfe_tokens_jaspr` | Pure-Dart `CssTokenEmitter`, `MfeCssDesignTokens`, `--mfe-*` CSS custom properties, and Jaspr theme helpers | None (`INV-02`) |
 | `packages/mfe_ui` | Pure-Dart declarative `MfeNode` AST (`MfeScaffold`, `MfeCenteredContainer`, `MfeColumn`, `MfeRow`, `MfeCard`, `MfeText`, `MfeTextField`, `MfeButton`, `MfeListTile`, `MfeBadge`, `MfeDivider`, `MfeSpacer`, `MfeCustomSlot`), `MfeViewController<TState>`, `MfeViewContext`, `MfeNavigator` | None (`INV-02`) |
 | `packages/mfe_ui_flutter` | Material 3 Flutter renderer (`renderMfeNodeToFlutter`, `MfeFlutterViewHost`, token mapping) | Flutter |
 | `packages/mfe_ui_jaspr` | Jaspr DOM/CSS renderer (`renderMfeNodeToJaspr`, `MfeJasprViewHost`, `MfeJasprThemeProvider`, `mfeUiStylesheet()`, inline SVG `MfeIcon`s) | None (`INV-02`) |
@@ -38,7 +39,7 @@ A logical MFE author writes one pure-Dart `*_feature` package:
 
 ## 4. Visual Parity & Escape Hatches
 
-- `design_tokens_core` compiles `default.tokens.json` once into W3C DTCG `--mfe-*` CSS custom properties (`:root`, `[data-mfe-theme="dark"]`, `@media (prefers-color-scheme: dark)`), while `design_tokens_flutter` compiles the exact same IR into `ThemeExtension<MfeDesignTokens>`.
+- `mfe_tokens_jaspr` compiles `default.tokens.json` using `mfe_tokens_core` IR into W3C DTCG `--mfe-*` CSS custom properties (`:root`, `[data-mfe-theme="dark"]`, `@media (prefers-color-scheme: dark)`), while `mfe_tokens_flutter` compiles the exact same IR into `ThemeExtension<MfeDesignTokens>`.
 - `mfeUiStylesheet()` binds every `MfeNode` CSS rule (`.mfe-scaffold`, `.mfe-app-bar`, `.mfe-card`, `.mfe-field-*`, `.mfe-btn-*`, `.mfe-list-tile`, `.mfe-badge`, `.mfe-type-*`, `.mfe-elevation-*`) solely to `--mfe-*` variables matching Flutter's `ThemeExtension` measurements.
 - For custom native widgets or hybrid islands that fall outside standard primitives, place an `MfeCustomSlot(slotId: ..., props: ..., fallback: ...)` node in the shared tree and bind renderer-specific overrides via `MfeFlutterViewHost.customSlots` or `MfeJasprViewHost.customSlots`.
 

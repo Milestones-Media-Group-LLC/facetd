@@ -108,12 +108,12 @@
       "inherits": ["flutter-runtime"],
       "invariants": ["INV-03", "INV-04"],
       "commands": [
-        "cd packages/design_tokens_flutter && dart run build_runner build --delete-conflicting-outputs",
+        "cd packages/mfe_tokens_flutter && dart run build_runner build --delete-conflicting-outputs",
         "dart run melos run codegen",
         "dart run melos run test:goldens"
       ],
       "gotchas": [
-        "Regenerate packages/design_tokens_flutter BEFORE running melos codegen across features/*_mfe.",
+        "Regenerate packages/mfe_tokens_flutter BEFORE running melos codegen across features/*_mfe.",
         "Golden tests are tagged @Tags(['golden']) under test/goldens/, call setUpAll(loadGoldenFonts), and are verified on macOS CI only."
       ]
     },
@@ -268,15 +268,241 @@
       ],
       "tests": [
         "packages/mfe_core/test/mfe_core_test.dart",
+        "packages/mfe_core/test/mfe_bundles_panel_test.dart",
+        "packages/mfe_core/test/mfe_chunk_installer_test.dart",
         "packages/mfe_core/test/mfe_loader_test.dart",
         "packages/mfe_core/test/micro_app_test.dart",
-        "packages/mfe_core/test/micro_graph_adapter_test.dart",
         "packages/mfe_core/test/micro_router_test.dart",
-        "packages/mfe_core/test/micro_telemetry_test.dart"
+        "packages/mfe_core/test/micro_telemetry_test.dart",
+        "packages/mfe_core/test/runtime_router_wave2_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
       "testCommand": "cd packages/mfe_core && flutter test"
+    },
+    {
+      "id": "mfe_runtime",
+      "path": "packages/mfe_runtime",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "packages/mfe_runtime/lib/mfe_runtime.dart",
+        "packages/mfe_runtime/lib/src/capability_grants.dart",
+        "packages/mfe_runtime/lib/src/dag_scope_pool.dart",
+        "packages/mfe_runtime/lib/src/mfe_loader.dart",
+        "packages/mfe_runtime/lib/src/micro_contract_bus.dart",
+        "packages/mfe_runtime/lib/src/micro_scope.dart"
+      ],
+      "tests": [
+        "packages/mfe_runtime/test/runtime_test.dart",
+        "packages/mfe_runtime/test/loader_acl_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "bash tool/test_pure_runtime.sh"
+    },
+    {
+      "id": "mfe_ui",
+      "path": "packages/mfe_ui",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_tokens_core"],
+      "entryFiles": [
+        "packages/mfe_ui/lib/mfe_ui.dart",
+        "packages/mfe_ui/lib/src/nodes.dart",
+        "packages/mfe_ui/lib/src/view_controller.dart"
+      ],
+      "tests": [
+        "packages/mfe_ui/test/mfe_ui_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_ui && dart test"
+    },
+    {
+      "id": "mfe_ui_flutter",
+      "path": "packages/mfe_ui_flutter",
+      "layer": "flutter-runtime",
+      "dependsOn": ["mfe_core", "mfe_runtime", "mfe_ui", "mfe_tokens_core", "mfe_tokens_flutter"],
+      "entryFiles": [
+        "packages/mfe_ui_flutter/lib/mfe_ui_flutter.dart",
+        "packages/mfe_ui_flutter/lib/src/flutter_node_renderer.dart",
+        "packages/mfe_ui_flutter/lib/src/flutter_view_host.dart",
+        "packages/mfe_ui_flutter/lib/src/token_mapping.dart"
+      ],
+      "tests": [
+        "packages/mfe_ui_flutter/test/mfe_ui_flutter_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_ui_flutter && flutter test"
+    },
+    {
+      "id": "mfe_jaspr",
+      "path": "packages/mfe_jaspr",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_annotations", "mfe_runtime"],
+      "entryFiles": [
+        "packages/mfe_jaspr/lib/mfe_jaspr.dart",
+        "packages/mfe_jaspr/lib/src/jaspr_micro_app.dart",
+        "packages/mfe_jaspr/lib/src/jaspr_micro_router.dart"
+      ],
+      "tests": [
+        "packages/mfe_jaspr/test/jaspr_micro_router_test.dart",
+        "packages/mfe_jaspr/test/jaspr_micro_boundary_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_jaspr && dart test"
+    },
+    {
+      "id": "mfe_ui_jaspr",
+      "path": "packages/mfe_ui_jaspr",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_tokens_core", "mfe_tokens_jaspr", "mfe_runtime", "mfe_jaspr", "mfe_ui"],
+      "entryFiles": [
+        "packages/mfe_ui_jaspr/lib/mfe_ui_jaspr.dart",
+        "packages/mfe_ui_jaspr/lib/src/jaspr_node_renderer.dart",
+        "packages/mfe_ui_jaspr/lib/src/jaspr_view_host.dart"
+      ],
+      "tests": [
+        "packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_ui_jaspr && dart test"
+    },
+    {
+      "id": "mfe_jaspr_codegen",
+      "path": "packages/mfe_jaspr_codegen",
+      "layer": "build-codegen",
+      "dependsOn": ["mfe_annotations", "mfe_codegen", "mfe_jaspr"],
+      "entryFiles": [
+        "packages/mfe_jaspr_codegen/lib/mfe_jaspr_codegen.dart",
+        "packages/mfe_jaspr_codegen/lib/src/jaspr_host_emitter.dart",
+        "packages/mfe_jaspr_codegen/lib/src/jaspr_module_generator.dart"
+      ],
+      "tests": [
+        "packages/mfe_jaspr_codegen/test/jaspr_emitters_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_jaspr_codegen && dart test"
+    },
+    {
+      "id": "mmg_lints",
+      "path": "packages/mmg_lints",
+      "layer": "pure-dart-foundation",
+      "dependsOn": [],
+      "entryFiles": [
+        "packages/mmg_lints/lib/dart.yaml",
+        "packages/mmg_lints/lib/flutter.yaml"
+      ],
+      "tests": [],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "dart analyze --fatal-infos"
+    },
+    {
+      "id": "launchpad_tasks_contract",
+      "path": "contracts/launchpad_tasks_contract",
+      "layer": "domain-contract",
+      "dependsOn": ["mfe_annotations"],
+      "entryFiles": [
+        "contracts/launchpad_tasks_contract/lib/launchpad_tasks_contract.dart",
+        "contracts/launchpad_tasks_contract/lib/tasks_graph.dart",
+        "contracts/launchpad_tasks_contract/contract.lock.json"
+      ],
+      "tests": [
+        "contracts/launchpad_tasks_contract/test/contract_test.dart"
+      ],
+      "generatedGlobs": ["contract.lock.json"],
+      "contracts": [],
+      "testCommand": "cd contracts/launchpad_tasks_contract && dart test"
+    },
+    {
+      "id": "launchpad_tasks_feature",
+      "path": "packages/launchpad_tasks_feature",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_tokens_core", "mfe_ui", "launchpad_tasks_contract"],
+      "entryFiles": [
+        "packages/launchpad_tasks_feature/lib/launchpad_tasks_feature.dart"
+      ],
+      "tests": [
+        "packages/launchpad_tasks_feature/test/launchpad_tasks_feature_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/launchpad_tasks_feature && dart test"
+    },
+    {
+      "id": "launchpad_tasks_flutter_mfe",
+      "path": "features/launchpad_tasks_flutter_mfe",
+      "layer": "ui-feature-mfe",
+      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_ui", "mfe_ui_flutter", "mfe_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "entryFiles": [
+        "features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart",
+        "features/launchpad_tasks_flutter_mfe/lib/tasks_module.descriptor.g.dart",
+        "features/launchpad_tasks_flutter_mfe/lib/tasks_module.mfe.g.dart",
+        "features/launchpad_tasks_flutter_mfe/lib/tasks_module.sandbox.g.dart"
+      ],
+      "tests": [
+        "apps/launchpad_flutter/test/launchpad_test.dart"
+      ],
+      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
+      "contracts": [],
+      "testCommand": "cd apps/launchpad_flutter && flutter test"
+    },
+    {
+      "id": "launchpad_tasks_jaspr_mfe",
+      "path": "features/launchpad_tasks_jaspr_mfe",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_jaspr", "mfe_ui", "mfe_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "entryFiles": [
+        "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart",
+        "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.descriptor.g.dart",
+        "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.jaspr.g.dart"
+      ],
+      "tests": [
+        "apps/launchpad_jaspr/test/launchpad_jaspr_test.dart"
+      ],
+      "generatedGlobs": ["*.jaspr.g.dart", "*.descriptor.g.dart"],
+      "contracts": [],
+      "testCommand": "cd apps/launchpad_jaspr && dart test"
+    },
+    {
+      "id": "launchpad_flutter",
+      "path": "apps/launchpad_flutter",
+      "layer": "host-application",
+      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_ui", "mfe_ui_flutter", "mfe_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_flutter_mfe"],
+      "entryFiles": [
+        "apps/launchpad_flutter/lib/app.dart",
+        "apps/launchpad_flutter/lib/app.host.g.dart",
+        "apps/launchpad_flutter/lib/main.dart"
+      ],
+      "tests": [
+        "apps/launchpad_flutter/test/launchpad_test.dart"
+      ],
+      "generatedGlobs": ["*.host.g.dart"],
+      "contracts": [],
+      "testCommand": "cd apps/launchpad_flutter && flutter test"
+    },
+    {
+      "id": "launchpad_jaspr",
+      "path": "apps/launchpad_jaspr",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_tokens_jaspr", "mfe_annotations", "mfe_runtime", "mfe_jaspr", "mfe_ui", "mfe_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_jaspr_mfe"],
+      "entryFiles": [
+        "apps/launchpad_jaspr/lib/app.dart",
+        "apps/launchpad_jaspr/lib/app.jaspr_host.g.dart",
+        "apps/launchpad_jaspr/lib/launchpad_jaspr_app.dart",
+        "apps/launchpad_jaspr/lib/main.dart"
+      ],
+      "tests": [
+        "apps/launchpad_jaspr/test/launchpad_jaspr_test.dart"
+      ],
+      "generatedGlobs": ["*.jaspr_host.g.dart"],
+      "contracts": [],
+      "testCommand": "cd apps/launchpad_jaspr && dart test"
     },
     {
       "id": "mfe_concurrency",
@@ -297,24 +523,62 @@
       "testCommand": "cd packages/mfe_concurrency && flutter test"
     },
     {
-      "id": "design_tokens_flutter",
-      "path": "packages/design_tokens_flutter",
-      "layer": "design-system",
+      "id": "mfe_tokens_core",
+      "path": "packages/mfe_tokens_core",
+      "layer": "pure-dart-foundation",
       "dependsOn": [],
       "entryFiles": [
-        "packages/design_tokens_flutter/build.yaml",
-        "packages/design_tokens_flutter/lib/src/builder.dart",
-        "packages/design_tokens_flutter/lib/testing.dart",
-        "packages/design_tokens_flutter/lib/tokens/default.tokens.json",
-        "packages/design_tokens_flutter/lib/tokens/default.tokens.g.dart"
+        "packages/mfe_tokens_core/lib/mfe_tokens_core.dart",
+        "packages/mfe_tokens_core/lib/ir.dart",
+        "packages/mfe_tokens_core/lib/src/dtcg_ir.dart"
       ],
       "tests": [
-        "packages/design_tokens_flutter/test/design_tokens_flutter_test.dart",
-        "packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart"
+        "packages/mfe_tokens_core/test/mfe_tokens_core_test.dart"
+      ],
+      "generatedGlobs": [],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_tokens_core && dart test"
+    },
+    {
+      "id": "mfe_tokens_flutter",
+      "path": "packages/mfe_tokens_flutter",
+      "layer": "design-system",
+      "dependsOn": ["mfe_tokens_core"],
+      "entryFiles": [
+        "packages/mfe_tokens_flutter/build.yaml",
+        "packages/mfe_tokens_flutter/lib/src/builder.dart",
+        "packages/mfe_tokens_flutter/lib/src/flutter_token_emitter.dart",
+        "packages/mfe_tokens_flutter/lib/testing.dart",
+        "packages/mfe_tokens_flutter/lib/tokens/default.tokens.json",
+        "packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart"
+      ],
+      "tests": [
+        "packages/mfe_tokens_flutter/test/mfe_tokens_flutter_test.dart",
+        "packages/mfe_tokens_flutter/test/goldens/tokens_golden_test.dart"
       ],
       "generatedGlobs": ["*.tokens.g.dart"],
       "contracts": [],
-      "testCommand": "cd packages/design_tokens_flutter && flutter test --exclude-tags golden"
+      "testCommand": "cd packages/mfe_tokens_flutter && flutter test --exclude-tags golden"
+    },
+    {
+      "id": "mfe_tokens_jaspr",
+      "path": "packages/mfe_tokens_jaspr",
+      "layer": "pure-dart-foundation",
+      "dependsOn": ["mfe_tokens_core"],
+      "entryFiles": [
+        "packages/mfe_tokens_jaspr/build.yaml",
+        "packages/mfe_tokens_jaspr/lib/src/builder.dart",
+        "packages/mfe_tokens_jaspr/lib/src/css_token_emitter.dart",
+        "packages/mfe_tokens_jaspr/lib/src/jaspr_theme.dart",
+        "packages/mfe_tokens_jaspr/lib/tokens/default.tokens.json",
+        "packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart"
+      ],
+      "tests": [
+        "packages/mfe_tokens_jaspr/test/mfe_tokens_jaspr_test.dart"
+      ],
+      "generatedGlobs": ["*.css_tokens.g.dart"],
+      "contracts": [],
+      "testCommand": "cd packages/mfe_tokens_jaspr && dart test"
     },
     {
       "id": "mfe_codegen",
@@ -365,7 +629,7 @@
       "id": "checkout_mfe",
       "path": "features/checkout_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["mfe_annotations", "mfe_core", "design_tokens_flutter", "checkout_contract"],
+      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_tokens_flutter", "checkout_contract"],
       "entryFiles": [
         "features/checkout_mfe/lib/checkout_module.dart",
         "features/checkout_mfe/lib/checkout_module.descriptor.g.dart",
@@ -385,7 +649,7 @@
       "id": "catalog_mfe",
       "path": "features/catalog_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["mfe_annotations", "mfe_core", "design_tokens_flutter", "catalog_contract", "checkout_contract"],
+      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_tokens_flutter", "catalog_contract", "checkout_contract"],
       "entryFiles": [
         "features/catalog_mfe/lib/catalog_module.dart",
         "features/catalog_mfe/lib/catalog_module.descriptor.g.dart",
@@ -424,7 +688,7 @@
         "mfe_core",
         "mfe_annotations",
         "mfe_concurrency",
-        "design_tokens_flutter",
+        "mfe_tokens_flutter",
         "checkout_contract",
         "catalog_contract",
         "checkout_mfe",
@@ -447,7 +711,8 @@
     }
   ],
   "codegenOrder": [
-    "packages/design_tokens_flutter",
+    "packages/mfe_tokens_flutter",
+    "packages/mfe_tokens_jaspr",
     "features/checkout_mfe",
     "features/catalog_mfe",
     "apps/host_shell"
