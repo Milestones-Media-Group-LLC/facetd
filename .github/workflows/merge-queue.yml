@@ -3,7 +3,7 @@
 # fleet-repo: Milestones-Media-Group-LLC/flutter_mfe
 # fleet-workflow: merge-queue.yml
 # fleet-gitops-version: v0.1.0-rc.7
-# fleet-sha256: b69e445f621289273e3aa9439098d5f2d790f4d0d8710aa7aa593ef7ba870804
+# fleet-sha256: 34cec50345f9ee336148460f478efdd4f64c8efea9e84033397f20c4bb8bf302
 name: "MMG Auto-Merge FIFO Queue & Rebaser"
 
 on:
@@ -53,7 +53,7 @@ jobs:
     with:
       base_branch: ${{ inputs.base_branch || 'integration' }}
       allowed_base_refs: "integration,main"
-      auto_rebase_mode: "all-ready"
+      auto_rebase_mode: "queue-only"
       auto_arm_mode: "all-ready"
       pr_number: ${{ inputs.pr_number || '' }}
     secrets: inherit
