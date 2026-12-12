@@ -1,8 +1,14 @@
 name: design_tokens_core
 description: Pure-Dart W3C DTCG design token IR, semantic roles, and Flutter/CSS emitters.
 version: 0.1.0
-resolution: "workspace"
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - design-tokens
+  - dtcg
+  - css
+  - codegen
+resolution: "workspace"
 
 environment:
   sdk: "^3.9.0"
@@ -12,5 +18,5 @@ dependencies:
   meta: ^1.16.0
 
 dev_dependencies:
-  build_runner: any
+  build_runner: ^2.4.0
   test: ^1.25.0

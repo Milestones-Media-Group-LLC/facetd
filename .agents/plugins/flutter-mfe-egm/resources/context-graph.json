@@ -309,7 +309,7 @@
         "packages/design_tokens_flutter/lib/tokens/default.tokens.g.dart"
       ],
       "tests": [
-        "packages/design_tokens_flutter/test/design_tokens_test.dart",
+        "packages/design_tokens_flutter/test/design_tokens_flutter_test.dart",
         "packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart"
       ],
       "generatedGlobs": ["*.tokens.g.dart"],

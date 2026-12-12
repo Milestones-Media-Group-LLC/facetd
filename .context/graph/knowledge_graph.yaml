@@ -172,7 +172,7 @@ nodes:
     depends_on: [design_tokens_core]
     related: [design_tokens_core, mfe_ui_flutter, checkout_mfe, catalog_mfe, host_shell]
     tests:
-      - packages/design_tokens_flutter/test/design_tokens_test.dart
+      - packages/design_tokens_flutter/test/design_tokens_flutter_test.dart
       - packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart
     contracts: [design_tokens_flutter]
 

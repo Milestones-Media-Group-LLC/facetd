@@ -60,7 +60,7 @@ contracts:
       - launchpad_jaspr
     verification:
       - packages/design_tokens_core/test/design_tokens_core_test.dart
-      - packages/design_tokens_flutter/test/design_tokens_test.dart
+      - packages/design_tokens_flutter/test/design_tokens_flutter_test.dart
       - packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart
       - packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart
 

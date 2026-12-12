@@ -1,8 +1,13 @@
 name: mfe_ui_flutter
 description: Flutter Material 3 renderer for pure-Dart mfe_ui primitives and view controllers.
 version: 0.1.0
-resolution: "workspace"
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - flutter
+  - material-design
+resolution: "workspace"
 
 environment:
   sdk: "^3.9.0"

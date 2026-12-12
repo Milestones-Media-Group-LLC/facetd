@@ -3,6 +3,10 @@ description: Generates Jaspr component routes and host composition for MFE modul
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - jaspr
+  - codegen
 resolution: "workspace"
 environment:
   sdk: "^3.9.0"
@@ -13,4 +17,4 @@ dependencies:
   mfe_codegen: ^0.1.0
   source_gen: ^4.2.4
 dev_dependencies:
-  test: any
+  test: ^1.25.0

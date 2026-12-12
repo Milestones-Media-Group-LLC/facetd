@@ -33,3 +33,6 @@ doc/api/
 
 # Ephemeral EGM loop scratch artifacts (briefs, task plans, review/drift reports)
 .agents/egm-artifacts/
+
+# The monorepo root ignores bin/; package executables must stay tracked and published.
+!bin/

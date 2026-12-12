@@ -3,6 +3,10 @@ description: Isolate offloading, zero-copy transferable payloads, and headless b
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - isolate
+  - concurrency
 resolution: "workspace"
 
 environment:
@@ -18,4 +22,4 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  test: any
+  test: ^1.25.0

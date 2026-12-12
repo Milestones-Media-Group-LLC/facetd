@@ -3,6 +3,11 @@ description: Flutter microfrontend host runtime with a typed contract bus, scope
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - flutter
+  - routing
+  - dependency-injection
 resolution: "workspace"
 
 environment:

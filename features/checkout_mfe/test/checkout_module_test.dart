@@ -127,14 +127,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
       expect(find.text('Checkout MFE'), findsNothing);
 
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('This section stopped working'), findsNothing);
       expect(find.text('Cart Identifier: cart_flaky'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

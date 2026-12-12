@@ -3,6 +3,10 @@ description: build_runner generators for flutter_mfe module federation, graph de
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - codegen
+  - build-runner
 resolution: "workspace"
 
 environment:
@@ -15,6 +19,6 @@ dependencies:
   mfe_annotations: ^0.1.0
 
 dev_dependencies:
-  build_runner: any
+  build_runner: ^2.4.0
   mfe_lints: ^0.1.0
-  test: any
+  test: ^1.25.0

@@ -169,7 +169,7 @@ def resolve_packages_slice(
 
     for step_path in graph.get("codegenOrder", []):
         for pkg in selected:
-            if pkg["path"] == step_path or pkg["id"] in ("mfe_annotations", "mfe_codegen", "design_tokens"):
+            if pkg["path"] == step_path or pkg["id"] in ("mfe_annotations", "mfe_codegen", "design_tokens_flutter"):
                 if step_path not in codegen_needed:
                     codegen_needed.append(step_path)
 
@@ -253,14 +253,14 @@ def resolve_diff(
         "mfe_core",
         "mfe_concurrency",
         "mfe_codegen",
-        "design_tokens",
+        "design_tokens_flutter",
         "checkout_mfe",
         "catalog_mfe",
         "receipt_mfe",
         "host_shell",
     }:
         conditional_gates.append("cd apps/host_shell && flutter build web")
-    if affected_set & {"design_tokens", "checkout_mfe", "catalog_mfe"}:
+    if affected_set & {"design_tokens_flutter", "checkout_mfe", "catalog_mfe"}:
         conditional_gates.append("dart run melos run test:goldens (macOS)")
     if affected_set & {"checkout_contract", "catalog_contract"}:
         conditional_gates.append(
@@ -461,10 +461,10 @@ def _transitive_deps_map(graph: dict[str, Any]) -> dict[str, set[str]]:
     }
     path_to_id = {p["path"]: p["id"] for p in graph["packages"]}
     codegen_ids = [path_to_id[p] for p in graph.get("codegenOrder", []) if p in path_to_id]
-    if "design_tokens" in codegen_ids:
+    if "design_tokens_flutter" in codegen_ids:
         for pid in codegen_ids:
-            if pid != "design_tokens":
-                direct.setdefault(pid, set()).add("design_tokens")
+            if pid != "design_tokens_flutter":
+                direct.setdefault(pid, set()).add("design_tokens_flutter")
     if "host_shell" in codegen_ids:
         for pid in codegen_ids:
             if pid != "host_shell":

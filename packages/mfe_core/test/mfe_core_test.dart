@@ -439,7 +439,7 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        expect(find.text('MicroFrontend Error'), findsOneWidget);
+        expect(find.text('This section stopped working'), findsOneWidget);
         expect(find.text('Exception: Intentional Crash'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
@@ -461,7 +461,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(ErrorWidget.builder, same(originalBuilder));
       expect(FlutterError.onError, same(originalOnError));
     });
@@ -486,14 +486,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(find.text('Recovered child'), findsNothing);
 
       shouldFault = false;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('This section stopped working'), findsNothing);
       expect(find.text('Recovered child'), findsOneWidget);
     });
 
@@ -522,7 +522,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(buildAttempts, 2);
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -597,7 +597,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('MicroFrontend Error'), findsOneWidget);
+      expect(find.text('This section stopped working'), findsOneWidget);
       expect(tester.takeException(), isNull);
       bus.dispose();
     });
@@ -637,7 +637,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Custom fallback'), findsOneWidget);
-      expect(find.text('MicroFrontend Error'), findsNothing);
+      expect(find.text('This section stopped working'), findsNothing);
     });
 
     testWidgets('exposes its scope via MicroScopeProvider and disposes it on unmount', (tester) async {
@@ -946,7 +946,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+        expect(find.text('This page needs an update'), findsWidgets);
         expect(find.textContaining('requires "checkout" ^2.0.0'), findsOneWidget);
         expect(loadCalls, 0);
       });
@@ -969,7 +969,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Incompatible MicroFrontend'), findsWidgets);
+        expect(find.text('This page needs an update'), findsWidgets);
         expect(built, isNull);
       });
     });
