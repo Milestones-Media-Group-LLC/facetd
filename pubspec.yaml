@@ -76,7 +76,7 @@ melos:
       description: "Regenerate golden reference images after an intentional visual change (on macOS)"
     lint:invariants:
       run: dart run packages/mfe_lints/bin/mfe_lint.dart
-      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-07 violations (exit 1 on failure)"
+      description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-08 violations (exit 1 on failure)"
     publish:check:
       run: bash tool/check_publishable.sh
       description: "Run dart pub publish --dry-run for every publishable package under packages/"

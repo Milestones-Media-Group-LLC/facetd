@@ -59,6 +59,10 @@ class MfeLintViolation {
 ///   `addressId` must be a contract `nodeId` (DanglingAddress; workspace
 ///   scan). Outside its own package, a UI MFE (one that ships a descriptor)
 ///   is imported `deferred as`, except `*.descriptor.g.dart`.
+/// * **INV-08** — Flutter packages, features, and apps must import the
+///   separated Material/Cupertino UI libraries (`package:material_ui/material_ui.dart`,
+///   `package:cupertino_ui/cupertino_ui.dart`) rather than legacy bundled
+///   `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
 class MfeLinter {
   /// Rule identifiers enforced by this linter, in canonical order.
   static const List<String> ruleIds = <String>[
@@ -69,6 +73,7 @@ class MfeLinter {
     'INV-05',
     'INV-06',
     'INV-07',
+    'INV-08',
   ];
 
   /// Analyzes a Dart source file and returns any architectural violations found.
@@ -337,15 +342,24 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
       }
     }
 
-    // INV-02: Pure Dart contracts.
+    // INV-02: Pure Dart contracts & packages.
     if (_context.isPureDartFile) {
-      if (uri.startsWith('package:flutter') || uri.startsWith('dart:ui')) {
+      if (_isDisallowedInPureDart(uri)) {
         _report(
           'INV-02',
           'Pure Dart contract violated: contracts must not import "$uri".',
           node,
         );
       }
+    } else if (_isLegacyBundledUiUri(uri)) {
+      // INV-08: Use separated UI libraries (material_ui / cupertino_ui).
+      _report(
+        'INV-08',
+        'Legacy bundled Material/Cupertino import "$uri" is disallowed. '
+            'Use package:material_ui/material_ui.dart or '
+            'package:cupertino_ui/cupertino_ui.dart instead.',
+        node,
+      );
     }
 
     if (_context.isDescriptorFile) {
@@ -384,6 +398,41 @@ class _MfeAstVisitor extends RecursiveAstVisitor<void> {
 
     super.visitImportDirective(node);
   }
+
+  @override
+  void visitExportDirective(ExportDirective node) {
+    final uri = node.uri.stringValue ?? '';
+    if (_context.isPureDartFile) {
+      if (_isDisallowedInPureDart(uri)) {
+        _report(
+          'INV-02',
+          'Pure Dart contract violated: contracts must not export "$uri".',
+          node,
+        );
+      }
+    } else if (_isLegacyBundledUiUri(uri)) {
+      _report(
+        'INV-08',
+        'Legacy bundled Material/Cupertino export "$uri" is disallowed. '
+            'Use package:material_ui/material_ui.dart or '
+            'package:cupertino_ui/cupertino_ui.dart instead.',
+        node,
+      );
+    }
+    super.visitExportDirective(node);
+  }
+
+  static bool _isDisallowedInPureDart(String uri) =>
+      uri.startsWith('package:flutter') ||
+      uri.startsWith('package:material_ui') ||
+      uri.startsWith('package:cupertino_ui') ||
+      uri.startsWith('dart:ui');
+
+  static bool _isLegacyBundledUiUri(String uri) =>
+      uri == 'package:flutter/material.dart' ||
+      uri == 'package:flutter/cupertino.dart' ||
+      uri.startsWith('package:flutter/src/material/') ||
+      uri.startsWith('package:flutter/src/cupertino/');
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {

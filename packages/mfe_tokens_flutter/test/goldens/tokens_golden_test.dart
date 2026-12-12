@@ -3,7 +3,7 @@ library;
 
 import 'package:mfe_tokens_flutter/testing.dart';
 import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// One sheet: surface roles, the type scale, and the elevation levels.

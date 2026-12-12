@@ -10,7 +10,7 @@ invariants:
     enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
   - id: INV-02
     title: Pure Dart Contracts & Annotations
-    summary: packages/mfe_annotations and contracts/*_contract must not depend on package:flutter or dart:ui.
+    summary: packages/mfe_annotations, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.
     authority: .context/standards/invariants.md
     enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
   - id: INV-03
@@ -38,6 +38,11 @@ invariants:
     summary: "*.descriptor.g.dart is scanner-literal importing only mfe_annotations and *_contract with unique node ids and valid mount addressIds; UI MFEs are imported deferred as outside their package."
     authority: .context/standards/invariants.md
     enforced_by: packages/mfe_lints/lib/src/graph_descriptor_surface.dart
+  - id: INV-08
+    title: Separated UI Libraries
+    summary: Flutter packages, features, and hosts import package:material_ui/material_ui.dart and package:cupertino_ui/cupertino_ui.dart rather than legacy bundled flutter/material.dart or flutter/cupertino.dart.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
 
 # OCI-style layer deltas: each layer inherits from its parent(s) and adds only
 # the invariants, docs, and commands introduced at that architectural boundary.
@@ -60,6 +65,7 @@ layers:
       - dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
 
   flutter-runtime:
+    invariants: [INV-08]
     docs:
       - .context/system/architecture.md
       - .context/system/testing-gotchas.md
@@ -86,7 +92,7 @@ layers:
 
   static-analysis-cli:
     inherits: [pure-dart-foundation]
-    invariants: [INV-01, INV-04, INV-05, INV-06, INV-07]
+    invariants: [INV-01, INV-04, INV-05, INV-06, INV-07, INV-08]
     docs:
       - .context/standards/invariants.md
     commands:

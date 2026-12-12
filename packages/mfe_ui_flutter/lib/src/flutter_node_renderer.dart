@@ -1,5 +1,5 @@
 import 'package:mfe_tokens_flutter/mfe_tokens_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_ui/mfe_ui.dart';
 
 import 'token_mapping.dart';

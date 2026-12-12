@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   flutter_web_plugins:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_core: any
   mfe_annotations: any
   mfe_concurrency: any

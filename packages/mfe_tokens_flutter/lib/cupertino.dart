@@ -4,7 +4,7 @@
 /// Material-only web shells do not pay Cupertino widget tree-shaking overhead.
 library;
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'mfe_tokens_flutter.dart';
 

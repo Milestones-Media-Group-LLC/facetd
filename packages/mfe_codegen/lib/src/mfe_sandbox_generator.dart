@@ -109,7 +109,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
     buffer.writeln('// ignore_for_file: deprecated_member_use');
     buffer.writeln();
-    buffer.writeln("import 'package:flutter/material.dart';");
+    buffer.writeln("import 'package:material_ui/material_ui.dart';");
     buffer.writeln("import 'package:mfe_core/mfe_core.dart';");
     buffer.writeln("import 'package:mfe_annotations/mfe_annotations.dart';");
     if (hasTokens) buffer.writeln("import '$tokensImport';");

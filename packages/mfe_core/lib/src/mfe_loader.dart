@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_runtime/mfe_runtime.dart' as runtime;
 

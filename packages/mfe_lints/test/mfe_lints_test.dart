@@ -154,8 +154,40 @@ class Marker {}
         }
       });
 
-      test('allows flutter imports in mfe_ui_flutter and Flutter MFE targets/hosts', () {
-        const code = "import 'package:flutter/material.dart';\n";
+      test('detects material_ui and cupertino_ui imports in pure Dart contracts and packages', () {
+        for (final uri in const [
+          'package:material_ui/material_ui.dart',
+          'package:cupertino_ui/cupertino_ui.dart',
+        ]) {
+          final code = "import '$uri';\n";
+          for (final path in const [
+            'contracts/checkout_contract/lib/checkout_contract.dart',
+            'packages/mfe_annotations/lib/src/marker.dart',
+            'packages/mfe_tokens_core/lib/ir.dart',
+            'packages/mfe_tokens_jaspr/lib/mfe_tokens_jaspr.dart',
+            'packages/mfe_ui/lib/mfe_ui.dart',
+            'packages/launchpad_tasks_feature/lib/feature.dart',
+            'apps/launchpad_jaspr/lib/main.dart',
+          ]) {
+            final violations = MfeLinter.analyzeSource(
+              filePath: path,
+              sourceCode: code,
+            );
+            expect(
+              violations.map((v) => v.ruleId),
+              ['INV-02'],
+              reason: 'Expected INV-02 violation for $uri in $path',
+            );
+          }
+        }
+      });
+
+      test('allows flutter widgets and separated UI libraries in Flutter packages, features, and hosts', () {
+        const code = '''
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+''';
         for (final path in const [
           'packages/mfe_ui_flutter/lib/mfe_ui_flutter.dart',
           'features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart',
@@ -168,8 +200,70 @@ class Marker {}
           expect(
             violations,
             isEmpty,
-            reason: 'Expected Flutter import to be allowed in $path',
+            reason: 'Expected separated UI imports to be allowed in $path',
           );
+        }
+      });
+    });
+
+    group('INV-08 (separate UI libraries)', () {
+      test('flags legacy flutter/material.dart and flutter/cupertino.dart imports and exports', () {
+        for (final uri in const [
+          'package:flutter/material.dart',
+          'package:flutter/cupertino.dart',
+          'package:flutter/src/material/theme.dart',
+          'package:flutter/src/cupertino/colors.dart',
+        ]) {
+          for (final code in [
+            "import '$uri';\n",
+            "export '$uri';\n",
+          ]) {
+            for (final path in const [
+              'packages/mfe_core/lib/src/micro_page.dart',
+              'packages/mfe_tokens_flutter/lib/testing.dart',
+              'packages/mfe_ui_flutter/lib/src/token_mapping.dart',
+              'features/checkout_mfe/lib/checkout_module.dart',
+              'apps/host_shell/lib/main.dart',
+            ]) {
+              final violations = MfeLinter.analyzeSource(
+                filePath: path,
+                sourceCode: code,
+              );
+              expect(
+                violations.map((v) => v.ruleId),
+                ['INV-08'],
+                reason: 'Expected INV-08 for $code in $path',
+              );
+              expect(
+                violations.first.message,
+                contains('package:material_ui/material_ui.dart'),
+              );
+            }
+          }
+        }
+      });
+
+      test('allows package:material_ui, package:cupertino_ui, and core flutter libraries', () {
+        const code = '''
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+export 'package:material_ui/material_ui.dart';
+''';
+        for (final path in const [
+          'packages/mfe_core/lib/src/micro_page.dart',
+          'packages/mfe_tokens_flutter/lib/cupertino.dart',
+          'packages/mfe_ui_flutter/lib/src/flutter_node_renderer.dart',
+          'features/catalog_mfe/lib/catalog_module.dart',
+          'apps/host_shell/lib/main.dart',
+        ]) {
+          final violations = MfeLinter.analyzeSource(
+            filePath: path,
+            sourceCode: code,
+          );
+          expect(violations, isEmpty, reason: 'Unexpected violation in $path');
         }
       });
     });
@@ -796,6 +890,7 @@ sealed class CheckoutIntent implements MicroIntent {}
         'INV-05': 0,
         'INV-06': 0,
         'INV-07': 0,
+        'INV-08': 0,
       });
 
       final table = report.renderSummaryTable();
