@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 class MockResult implements MicroResult {
   final String value;

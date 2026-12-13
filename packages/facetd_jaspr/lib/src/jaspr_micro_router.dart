@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
 import 'jaspr_micro_app.dart';
 import 'jaspr_micro_boundary.dart';

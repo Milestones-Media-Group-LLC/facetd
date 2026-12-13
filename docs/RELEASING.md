@@ -56,7 +56,7 @@ Because pub.dev only exposes automated GitHub Actions publishing settings in a p
 
 1. **Promote `integration` -> `main`** and ensure hardening checks are green.
 2. **Preview version bumps (dry run)** via Actions -> **Release** ([`release.yml`](../.github/workflows/release.yml)) on `main` with `dry_run: true`:
-   - Runs `MELOS_NO_STAGE=1 dart run melos version --yes --no-git-commit-version --no-git-tag-version` (plus `--prerelease`, `--graduate`, or `-V facetd:<semver>` when specified) and prints modified `pubspec.yaml`, `CHANGELOG.md`, and `VERSION` diffs in the job summary.
+   - Runs `MELOS_NO_STAGE=1 dart run melos version --yes --no-git-commit-version --no-git-tag-version` (plus `--prerelease`, `--graduate`, or `-V facetd_core:<semver>` when specified) and prints modified `pubspec.yaml`, `CHANGELOG.md`, and `VERSION` diffs in the job summary.
 3. **Cut the release** via Actions -> **Release** on `main` with `dry_run: false`:
    - Bumps versions and changelogs, syncs and stages `VERSION`, commits `chore(release): publish packages`, tags `vX.Y.Z`, pushes `main --follow-tags`, and creates a GitHub Release with the tag notes.
 4. **Automated OIDC publish ([`publish.yml`](../.github/workflows/publish.yml)):**

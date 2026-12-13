@@ -7,9 +7,9 @@
 
 // Generated Jaspr host composition for LaunchpadJasprHost.
 // validate() ran at build time; errors fail this build.
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.dart'
     deferred as launchpad_tasks_jaspr_mfe;
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.descriptor.g.dart';

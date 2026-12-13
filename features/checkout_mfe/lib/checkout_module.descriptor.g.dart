@@ -6,7 +6,7 @@
 // **************************************************************************
 
 // Eager graph spec for `checkout`. Import this library instead of the deferred module.
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 
 const FacetdGraphDescriptor checkoutDescriptor = FacetdGraphDescriptor(

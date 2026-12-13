@@ -10,7 +10,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 
 import 'tasks_module.dart';

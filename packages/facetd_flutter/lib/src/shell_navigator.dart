@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 /// Nested navigator hosted by a [ShellNodeSpec].
 ///

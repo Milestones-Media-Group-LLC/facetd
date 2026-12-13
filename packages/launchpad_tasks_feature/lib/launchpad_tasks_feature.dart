@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:facetd_ui/facetd_ui.dart';
 
 /// Session-scoped task store registered on the tasks module scope.

@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
-export 'package:facetd/facetd.dart' show MicroFaultReport, MicroFaultReporter;
+export 'package:facetd_runtime/facetd_runtime.dart'
+    show MicroFaultReport, MicroFaultReporter;
 
 /// Keeps the latest [capacity] reports in memory and notifies listeners,
 /// for dashboards and tests.

@@ -1,12 +1,12 @@
 // ignore_for_file: avoid_print
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 /// Pure-Dart profiler/benchmark for the M17/M18 navigation graph matcher
-/// (`match`, `locate`, `validate`) in `package:facetd_annotations`.
+/// (`match`, `locate`, `validate`) in `package:facetd_core`.
 ///
 /// Run from workspace root:
-///   dart run packages/facetd_annotations/tool/benchmark_graph_matcher.dart
+///   dart run packages/facetd_core/tool/benchmark_graph_matcher.dart
 void main() {
   stdoutBanner();
 
@@ -17,7 +17,7 @@ void main() {
 
 void stdoutBanner() {
   print('===================================================================');
-  print('facetd_annotations Graph Matcher Benchmark (M19.4)');
+  print('facetd_core Graph Matcher Benchmark (M19.4)');
   print('===================================================================');
   print('');
 }

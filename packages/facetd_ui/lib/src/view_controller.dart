@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:meta/meta.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
 import 'navigator.dart';
 import 'nodes.dart';

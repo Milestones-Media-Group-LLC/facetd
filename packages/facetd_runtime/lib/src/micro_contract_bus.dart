@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 /// A typed handler function that processes a [MicroIntent] and returns a [MicroResolution].
 typedef IntentHandler<I extends MicroIntent, R extends MicroResult> =

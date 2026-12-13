@@ -1,4 +1,4 @@
-# facetd_annotations
+# facetd_core
 
 Pure-Dart annotations, sealed contract types, and the typed navigation graph engine for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*).
 
@@ -16,7 +16,7 @@ This package has no Flutter dependency, so contract packages and server-side (Ja
 
 ```yaml
 dependencies:
-  facetd_annotations: ^0.1.0
+  facetd_core: ^0.1.0
 ```
 
 ## Example
@@ -27,7 +27,7 @@ A contract package declares its name and version, plus sealed intents and result
 @MicroContract('notes', version: '1.0.0')
 library;
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 sealed class NotesIntent implements MicroIntent {}
 

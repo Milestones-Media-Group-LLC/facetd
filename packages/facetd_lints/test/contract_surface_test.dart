@@ -13,7 +13,7 @@ String _contract({
 @MicroContract('checkout', version: '$version')
 library checkout_contract;
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const String checkoutContractVersion = '$version';
 

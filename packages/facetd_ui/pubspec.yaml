@@ -15,8 +15,8 @@ environment:
 dependencies:
   facetd_tokens_core: ^0.1.0
   meta: ^1.16.0
-  facetd_annotations: ^0.1.0
-  facetd: ^0.1.0
+  facetd_core: ^0.1.0
+  facetd_runtime: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.0

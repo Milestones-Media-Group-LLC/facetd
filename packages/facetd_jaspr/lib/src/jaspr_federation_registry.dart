@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'jaspr_micro_module.dart';

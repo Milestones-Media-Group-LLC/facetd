@@ -1,4 +1,4 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:facetd_lints/facetd_lints.dart';
 import 'package:test/test.dart';
@@ -106,7 +106,7 @@ void main() {
       expect(surface.intents, ['InspectProductIntent', 'BrowseCatalogIntent']);
       expect(surface.defaultPolicy, isNull);
       expect(surface.imports, [
-        'package:facetd_annotations/facetd_annotations.dart',
+        'package:facetd_core/facetd_core.dart',
         'package:catalog_contract/catalog_contract.dart',
       ]);
       expect(surface.imports, isNot(contains(surface.moduleUri)));
@@ -157,9 +157,7 @@ void main() {
         ),
       ]);
       expect(surface.problems, isEmpty);
-      expect(surface.imports, [
-        'package:facetd_annotations/facetd_annotations.dart',
-      ]);
+      expect(surface.imports, ['package:facetd_core/facetd_core.dart']);
       expect(surface.intents, isEmpty);
       expect(surface.requires, isEmpty);
       final segments = surface.nodes.single.segments;

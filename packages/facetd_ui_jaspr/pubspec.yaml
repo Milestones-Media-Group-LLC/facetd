@@ -15,7 +15,7 @@ environment:
 dependencies:
   jaspr: ^0.23.0
   facetd_jaspr: ^0.1.0
-  facetd: ^0.1.0
+  facetd_runtime: ^0.1.0
   facetd_tokens_core: ^0.1.0
   facetd_tokens_jaspr: ^0.1.0
   facetd_ui: ^0.1.0

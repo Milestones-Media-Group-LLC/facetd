@@ -34,8 +34,8 @@ Each feature owns its implementation and routes. Hosts compose features from gen
 
 | Package | What it does |
 | --- | --- |
-| [`facetd`](packages/facetd) | Pure-Dart renderer-independent runtime: contract bus, scoped DI, DAG scope pool, and `RuntimeFacetdLoader`. |
-| [`facetd_annotations`](packages/facetd_annotations) | Pure-Dart annotations (`@MicroFrontend`, `@MicroRoute`, `@MicroHost`, `@MicroContract`), sealed intent/result types, and the navigation graph engine. |
+| [`facetd_core`](packages/facetd_core) | Pure-Dart annotations (`@MicroFrontend`, `@MicroRoute`, `@MicroHost`, `@MicroContract`), sealed contract types, and the navigation graph engine. |
+| [`facetd_runtime`](packages/facetd_runtime) | Pure-Dart renderer-independent runtime: contract bus, scoped DI, DAG scope pool, and `RuntimeFacetdLoader`. |
 | [`facetd_flutter`](packages/facetd_flutter) | Flutter host runtime: `MicroBoundary`, the graph router, `MicroApp`, `FacetdLoader`, and deferred loading. |
 | [`facetd_codegen`](packages/facetd_codegen) | `build_runner` generators for module federation, graph descriptors, host composition, and sandbox harnesses. |
 | [`facetd_concurrency`](packages/facetd_concurrency) | Isolate offloading, transferable payloads, and headless background modules. |
@@ -48,13 +48,13 @@ Each feature owns its implementation and routes. Hosts compose features from gen
 
 A minimal app has three packages: a contract, a feature MFE, and a host.
 
-**1. The contract** is pure Dart and depends only on `facetd_annotations`. It holds everything two MFEs may share.
+**1. The contract** is pure Dart and depends only on `facetd_core`. It holds everything two MFEs may share.
 
 ```dart
 @MicroContract('notes', version: '1.0.0')
 library;
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const String notesContractVersion = '1.0.0';
 
@@ -87,11 +87,11 @@ final class NotesListAddress extends NotesAddress {
 }
 ```
 
-**2. The feature MFE** depends on `facetd_flutter`, `facetd_annotations`, and the contract, with `facetd_codegen` and `build_runner` as dev dependencies. It owns its intent handlers and routes.
+**2. The feature MFE** depends on `facetd_flutter`, `facetd_core`, and the contract, with `facetd_codegen` and `build_runner` as dev dependencies. It owns its intent handlers and routes.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:notes_contract/notes_contract.dart';
 
@@ -122,7 +122,7 @@ Run `dart run build_runner build` in the MFE package. It writes `notes_module.mf
 **3. The host** declares where MFEs mount. Codegen turns this into `$NotesHostMicroApp` and imports the MFE `deferred as`, so supported builds can load its code on demand.
 
 ```dart
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:notes_contract/notes_contract.dart';
 import 'package:notes_mfe/notes_module.descriptor.g.dart';
 
@@ -154,7 +154,7 @@ From anywhere, `MicroNavigation.of(context).push('/notes')` opens the MFE, and `
 `facetd_lint` (from `facetd_lints`) checks these in CI:
 
 - Feature MFEs never import other feature MFEs; they communicate through contracts.
-- Contracts and `facetd_annotations` stay pure Dart, with no Flutter or `dart:ui` imports.
+- Contracts and `facetd_core` stay pure Dart, with no Flutter or `dart:ui` imports.
 - Intents, results, and addresses are sealed hierarchies.
 - Feature MFEs style through `FacetdDesignTokens`, not raw color literals.
 - Every mounted route runs inside a `MicroBoundary` with its own child scope.

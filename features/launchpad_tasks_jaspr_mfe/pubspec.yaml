@@ -12,9 +12,9 @@ dependencies:
   jaspr: ^0.23.0
   launchpad_tasks_contract: any
   launchpad_tasks_feature: any
-  facetd_annotations: any
+  facetd_core: any
   facetd_jaspr: any
-  facetd: any
+  facetd_runtime: any
   facetd_ui: any
   facetd_ui_jaspr: any
 

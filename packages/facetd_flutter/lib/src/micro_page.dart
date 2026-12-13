@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 /// Transition-aware [Page] emitted for `@MicroRoute(transition:)`: generated
 /// `buildPage` returns a [MicroPage] whose route matches the declared

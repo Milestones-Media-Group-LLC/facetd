@@ -33,9 +33,7 @@ class FacetdDescriptorEmitter {
       '// Eager graph spec for `${model.mfeId}`. Import this library '
       'instead of the deferred module.',
     );
-    buffer.writeln(
-      "import 'package:facetd_annotations/facetd_annotations.dart';",
-    );
+    buffer.writeln("import 'package:facetd_core/facetd_core.dart';");
     final imports =
         model.intents.map((intent) => intent.importUri).toSet().toList()
           ..sort();

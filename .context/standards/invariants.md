@@ -7,7 +7,7 @@ All autonomous agents and contributors **MUST** uphold these eight non-negotiabl
 - **Enforcement:** Unresolved AST import inspection across `features/*_mfe` in `packages/facetd_lints/lib/src/lint_rules.dart`.
 
 ## INV-02 — Pure Dart Contracts & Annotations
-- **Rule:** Packages in `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` **MUST NOT** depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
+- **Rule:** Packages in `packages/facetd_core`, `packages/facetd_runtime`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` **MUST NOT** depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
 - **Enforcement:** Import/export directive inspection on pure-Dart packages and `contracts/*` in `packages/facetd_lints/lib/src/lint_rules.dart`.
 
 ## INV-03 — Exhaustive Sealed Unions
@@ -34,7 +34,7 @@ All autonomous agents and contributors **MUST** uphold these eight non-negotiabl
 
 ## INV-07 — Descriptor Purity & Deferred Chunk Imports
 - **Rule:**
-  1. A `*.descriptor.g.dart` library must be one scanner-literal `const FacetdGraphDescriptor` whose imports are plain (non-deferred, combinator-free) imports of `package:facetd_annotations/...` and `package:<name>_contract/...` only.
+  1. A `*.descriptor.g.dart` library must be one scanner-literal `const FacetdGraphDescriptor` whose imports are plain (non-deferred, combinator-free) imports of `package:facetd_core/...` and `package:<name>_contract/...` only.
   2. Node ids within a descriptor must be unique (`IdClash`), contract `nodeId`s across contracts must not collide (`IdClash`), and every `MountNodeSpec.addressId` must reference a valid contract `nodeId` (`DanglingAddress`).
   3. Outside its own package, any UI MFE (a `*_mfe` package shipping a `*.descriptor.g.dart`) **MUST** be imported with `deferred as`. `*.descriptor.g.dart` is the eager exception; test files and `*.sandbox.g.dart` may import the module directly, and headless MFEs without descriptors (such as `receipt_mfe`) stay eager.
   4. All route mounting uses `buildPage` and generated host composition (`FacetdGraphDescriptor` / `MicroApp`); legacy `MfeManifest`, `MicroAppModule.handleRoute`, and `MicroAppModule.onGenerateRoute` adapters were removed in M19.1.

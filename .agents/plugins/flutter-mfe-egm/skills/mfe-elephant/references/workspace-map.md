@@ -8,8 +8,8 @@ Use this reference to load only the layer, packages, contracts, invariants, and 
 
 | Package | Layer | Entry & Key Source Files | Tests |
 | :--- | :--- | :--- | :--- |
-| `packages/facetd_annotations` | `pure-dart-foundation` | `lib/facetd_annotations.dart`, `lib/src/{annotations,contracts,graph,graph_engine,host,mermaid}.dart` | `test/{graph_test,mermaid_test,resolution_test}.dart` |
-| `packages/facetd` | `pure-dart-foundation` | `lib/facetd.dart`, `lib/src/{capability_grants,dag_scope_pool,facetd_load_errors,facetd_loader,micro_contract_bus,micro_fault_reporter,micro_scope,micro_telemetry,runtime_value}.dart` | `test/{runtime_test,loader_acl_test}.dart` |
+| `packages/facetd_core` | `pure-dart-foundation` | `lib/facetd_core.dart`, `lib/src/{annotations,contracts,graph,graph_engine,host,mermaid}.dart` | `test/{graph_test,mermaid_test,resolution_test}.dart` |
+| `packages/facetd_runtime` | `pure-dart-foundation` | `lib/facetd_runtime.dart`, `lib/src/{capability_grants,dag_scope_pool,facetd_load_errors,facetd_loader,micro_contract_bus,micro_fault_reporter,micro_scope,micro_telemetry,runtime_value}.dart` | `test/{runtime_test,loader_acl_test}.dart` |
 | `contracts/checkout_contract` | `domain-contract` | `lib/checkout_contract.dart`, `contract.lock.json` (`checkout@1.1.0`) | `test/checkout_contract_test.dart` |
 | `contracts/catalog_contract` | `domain-contract` | `lib/catalog_contract.dart`, `contract.lock.json` (`catalog@1.1.0`) | `test/catalog_contract_test.dart` |
 | `contracts/launchpad_tasks_contract` | `domain-contract` | `lib/launchpad_tasks_contract.dart`, `lib/tasks_graph.dart`, `contract.lock.json` (`launchpad_tasks@0.1.0`) | `test/contract_test.dart` |
@@ -47,12 +47,12 @@ Adding any new package requires appending it to root `pubspec.yaml` `workspace:`
 | ID | Rule | Enforced / Checked By |
 | :--- | :--- | :--- |
 | `INV-01` | `features/*_mfe` never imports another `features/*_mfe`; cross-MFE calls use `contracts/*` via `MicroContractBus` | `packages/facetd_lints/lib/src/lint_rules.dart` |
-| `INV-02` | `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages, and `contracts/*` never depend on `flutter` or `dart:ui` | `packages/facetd_lints/lib/src/lint_rules.dart` |
+| `INV-02` | `packages/facetd_core`, `packages/facetd_runtime`, pure-Dart packages, and `contracts/*` never depend on `flutter` or `dart:ui` | `packages/facetd_lints/lib/src/lint_rules.dart` |
 | `INV-03` | `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and token families use `sealed` roots + `final` leaves; address leaves are `const` with `static const String nodeId` | `packages/facetd_lints/lib/src/lint_rules.dart` |
 | `INV-04` | Feature MFEs (incl. `test/` and `*.sandbox.g.dart`) never use `Color(0x...)` or `Colors.*`; resolve via `context.tokens.resolve*(...)` | `packages/facetd_lints/lib/src/lint_rules.dart` |
 | `INV-05` | Mounted MFE routes wrap widgets in `MicroBoundary` (`buildPage` + per-route child `MicroScope` disposed on pop while module scope survives) | `packages/facetd_lints/lib/src/lint_rules.dart`, `micro_boundary.dart` |
 | `INV-06` | Contracts carry `@MicroContract(name, version:)`, `*ContractVersion`, and committed `contract.lock.json` (major = breaking, minor = additive); `@MicroFrontend(requires:)` checked by host | `packages/facetd_lints/lib/src/contract_surface.dart` |
-| `INV-07` | `*.descriptor.g.dart` is scanner-literal importing only `facetd_annotations` and `*_contract` (`IdClash`, `DanglingAddress`); UI MFEs imported `deferred as` externally (`*.descriptor.g.dart` eager exception; headless MFEs eager) | `packages/facetd_lints/lib/src/graph_descriptor_surface.dart`, `workspace_scanner.dart`, `lint_rules.dart` |
+| `INV-07` | `*.descriptor.g.dart` is scanner-literal importing only `facetd_core` and `*_contract` (`IdClash`, `DanglingAddress`); UI MFEs imported `deferred as` externally (`*.descriptor.g.dart` eager exception; headless MFEs eager) | `packages/facetd_lints/lib/src/graph_descriptor_surface.dart`, `workspace_scanner.dart`, `lint_rules.dart` |
 | `INV-08` | Non-pure-Dart Flutter packages import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` rather than legacy `flutter/material.dart` / `flutter/cupertino.dart` | `packages/facetd_lints/lib/src/lint_rules.dart` |
 
 ---
@@ -97,4 +97,4 @@ dart run melos run codegen:check
 Live code includes:
 - M17 typed navigation graph (`FacetdGraphDescriptor`, `MicroNodeSpec`, `match`, `locate`, `pathFor`, `validate`, `MicroApp`, `FacetdLoader`).
 - M18–M21 (`ShellNodeSpec` + `ShellNavigator`, `locate(via:)`, `FacetdLoader.prefetchNear(k)`, `CapabilityGrants.denied` deny-override + `reevaluateGrants()`, `CompositeMicroScope` / `DagScopePool` / `DagScopeLease`, sealed `ParamType` + `RegexParam`, `toMermaid` + `FacetdBundlesPanel`).
-- M27 pure-Dart extraction (`facetd`), W3C token IR (`facetd_tokens_*`), declarative UI AST (`facetd_ui`, `facetd_ui_flutter`, `facetd_ui_jaspr`), and Jaspr SSR runtime/codegen (`facetd_jaspr`, `facetd_jaspr_codegen`).
+- M27 pure-Dart extraction (`facetd_runtime`), W3C token IR (`facetd_tokens_*`), declarative UI AST (`facetd_ui`, `facetd_ui_flutter`, `facetd_ui_jaspr`), and Jaspr SSR runtime/codegen (`facetd_jaspr`, `facetd_jaspr_codegen`).

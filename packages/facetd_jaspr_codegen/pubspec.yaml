@@ -13,7 +13,7 @@ environment:
 dependencies:
   analyzer: ^13.3.0
   build: ^4.0.7
-  facetd_annotations: ^0.1.0
+  facetd_core: ^0.1.0
   facetd_codegen: ^0.1.0
   source_gen: ^4.2.4
 dev_dependencies:

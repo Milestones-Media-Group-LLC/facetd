@@ -4,7 +4,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'facetd_federation_emitter.dart';
@@ -49,12 +49,8 @@ class FacetdModuleModel {
 }
 
 const _frontendAnnotationChecker = TypeChecker.any([
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
 ]);
 
 /// Reads [element] annotated with `@MicroFrontend` into a [FacetdModuleModel].
@@ -215,28 +211,16 @@ Future<_ExtractedModuleData> _extractModuleData(
   }
 
   const routeChecker = TypeChecker.any([
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/src/annotations.dart#MicroRoute',
-    ),
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/facetd_annotations.dart#MicroRoute',
-    ),
+    TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroRoute'),
+    TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroRoute'),
   ]);
   const pathParamChecker = TypeChecker.any([
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/src/annotations.dart#PathParam',
-    ),
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/facetd_annotations.dart#PathParam',
-    ),
+    TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#PathParam'),
+    TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#PathParam'),
   ]);
   const queryParamChecker = TypeChecker.any([
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/src/annotations.dart#QueryParam',
-    ),
-    TypeChecker.fromUrl(
-      'package:facetd_annotations/facetd_annotations.dart#QueryParam',
-    ),
+    TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#QueryParam'),
+    TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#QueryParam'),
   ]);
 
   final routes = <FacetdRouteSpec>[];
@@ -558,7 +542,7 @@ Future<List<FacetdIntentSpec>> _ownedIntents(
     if (!package.endsWith('_contract')) {
       throw InvalidGenerationSourceError(
         'Intent $name is declared in $uri. A generated descriptor may only '
-        'import facetd_annotations and contracts/*.',
+        'import facetd_core and contracts/*.',
         element: onRegister,
       );
     }

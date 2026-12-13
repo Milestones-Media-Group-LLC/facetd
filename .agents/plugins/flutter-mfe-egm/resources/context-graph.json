@@ -12,7 +12,7 @@
     },
     "INV-02": {
       "title": "Pure Dart Contracts & Annotations",
-      "summary": "packages/facetd_annotations, packages/facetd, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.",
+      "summary": "packages/facetd_core, packages/facetd_runtime, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.",
       "enforcedBy": [
         "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
@@ -49,7 +49,7 @@
     },
     "INV-07": {
       "title": "Descriptor & Deferred Chunk Imports",
-      "summary": "*.descriptor.g.dart is scanner-literal importing only facetd_annotations and *_contract (no IdClash or DanglingAddress); external imports of UI MFEs use deferred as (*.descriptor.g.dart eager exception).",
+      "summary": "*.descriptor.g.dart is scanner-literal importing only facetd_core and *_contract (no IdClash or DanglingAddress); external imports of UI MFEs use deferred as (*.descriptor.g.dart eager exception).",
       "enforcedBy": [
         "packages/facetd_lints/lib/src/graph_descriptor_surface.dart",
         "packages/facetd_lints/lib/src/lint_rules.dart",
@@ -67,7 +67,10 @@
   "layers": {
     "pure-dart-foundation": {
       "inherits": [],
-      "invariants": ["INV-02", "INV-03"],
+      "invariants": [
+        "INV-02",
+        "INV-03"
+      ],
       "commands": [
         "dart analyze --fatal-infos"
       ],
@@ -77,8 +80,13 @@
       ]
     },
     "domain-contract": {
-      "inherits": ["pure-dart-foundation"],
-      "invariants": ["INV-01", "INV-06"],
+      "inherits": [
+        "pure-dart-foundation"
+      ],
+      "invariants": [
+        "INV-01",
+        "INV-06"
+      ],
       "commands": [
         "dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks",
         "dart run melos run lint:invariants"
@@ -89,7 +97,11 @@
     },
     "flutter-runtime": {
       "inherits": [],
-      "invariants": ["INV-05", "INV-07", "INV-08"],
+      "invariants": [
+        "INV-05",
+        "INV-07",
+        "INV-08"
+      ],
       "commands": [
         "dart analyze --fatal-infos",
         "dart run melos run test:changed"
@@ -101,8 +113,12 @@
       ]
     },
     "flutter-concurrency": {
-      "inherits": ["flutter-runtime"],
-      "invariants": ["INV-02"],
+      "inherits": [
+        "flutter-runtime"
+      ],
+      "invariants": [
+        "INV-02"
+      ],
       "commands": [
         "cd packages/facetd_concurrency && flutter test"
       ],
@@ -112,8 +128,13 @@
       ]
     },
     "design-system": {
-      "inherits": ["flutter-runtime"],
-      "invariants": ["INV-03", "INV-04"],
+      "inherits": [
+        "flutter-runtime"
+      ],
+      "invariants": [
+        "INV-03",
+        "INV-04"
+      ],
       "commands": [
         "cd packages/facetd_tokens_flutter && dart run build_runner build --delete-conflicting-outputs",
         "dart run melos run codegen",
@@ -125,8 +146,14 @@
       ]
     },
     "build-codegen": {
-      "inherits": ["pure-dart-foundation"],
-      "invariants": ["INV-05", "INV-06", "INV-07"],
+      "inherits": [
+        "pure-dart-foundation"
+      ],
+      "invariants": [
+        "INV-05",
+        "INV-06",
+        "INV-07"
+      ],
       "commands": [
         "cd packages/facetd_codegen && dart test",
         "dart run melos run codegen:check"
@@ -136,8 +163,19 @@
       ]
     },
     "static-analysis-cli": {
-      "inherits": ["pure-dart-foundation"],
-      "invariants": ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08"],
+      "inherits": [
+        "pure-dart-foundation"
+      ],
+      "invariants": [
+        "INV-01",
+        "INV-02",
+        "INV-03",
+        "INV-04",
+        "INV-05",
+        "INV-06",
+        "INV-07",
+        "INV-08"
+      ],
       "commands": [
         "cd packages/facetd_lints && dart test",
         "dart run melos run lint:invariants"
@@ -147,8 +185,13 @@
       ]
     },
     "headless-feature-mfe": {
-      "inherits": ["flutter-runtime"],
-      "invariants": ["INV-01", "INV-07"],
+      "inherits": [
+        "flutter-runtime"
+      ],
+      "invariants": [
+        "INV-01",
+        "INV-07"
+      ],
       "commands": [
         "dart run melos run lint:invariants"
       ],
@@ -157,8 +200,14 @@
       ]
     },
     "ui-feature-mfe": {
-      "inherits": ["headless-feature-mfe"],
-      "invariants": ["INV-04", "INV-05", "INV-06"],
+      "inherits": [
+        "headless-feature-mfe"
+      ],
+      "invariants": [
+        "INV-04",
+        "INV-05",
+        "INV-06"
+      ],
       "commands": [
         "dart run melos run codegen",
         "dart run melos run lint:invariants",
@@ -171,8 +220,13 @@
       ]
     },
     "host-application": {
-      "inherits": ["flutter-runtime"],
-      "invariants": ["INV-06", "INV-07"],
+      "inherits": [
+        "flutter-runtime"
+      ],
+      "invariants": [
+        "INV-06",
+        "INV-07"
+      ],
       "commands": [
         "dart run melos run codegen",
         "cd apps/host_shell && flutter test",
@@ -191,45 +245,56 @@
       "package": "checkout_contract",
       "authority": "contracts/checkout_contract/lib/checkout_contract.dart",
       "lockFile": "contracts/checkout_contract/contract.lock.json",
-      "consumers": ["checkout_mfe", "catalog_mfe", "receipt_mfe", "host_shell"]
+      "consumers": [
+        "checkout_mfe",
+        "catalog_mfe",
+        "receipt_mfe",
+        "host_shell"
+      ]
     },
     "catalog": {
       "version": "1.1.0",
       "package": "catalog_contract",
       "authority": "contracts/catalog_contract/lib/catalog_contract.dart",
       "lockFile": "contracts/catalog_contract/contract.lock.json",
-      "consumers": ["catalog_mfe", "receipt_mfe", "host_shell"]
+      "consumers": [
+        "catalog_mfe",
+        "receipt_mfe",
+        "host_shell"
+      ]
     }
   },
   "packages": [
     {
-      "id": "facetd_annotations",
-      "path": "packages/facetd_annotations",
+      "id": "facetd_core",
+      "path": "packages/facetd_core",
       "layer": "pure-dart-foundation",
       "dependsOn": [],
       "entryFiles": [
-        "packages/facetd_annotations/lib/facetd_annotations.dart",
-        "packages/facetd_annotations/lib/src/annotations.dart",
-        "packages/facetd_annotations/lib/src/contracts.dart",
-        "packages/facetd_annotations/lib/src/graph.dart",
-        "packages/facetd_annotations/lib/src/graph_engine.dart",
-        "packages/facetd_annotations/lib/src/host.dart",
-        "packages/facetd_annotations/lib/src/mermaid.dart"
+        "packages/facetd_core/lib/facetd_core.dart",
+        "packages/facetd_core/lib/src/annotations.dart",
+        "packages/facetd_core/lib/src/contracts.dart",
+        "packages/facetd_core/lib/src/graph.dart",
+        "packages/facetd_core/lib/src/graph_engine.dart",
+        "packages/facetd_core/lib/src/host.dart",
+        "packages/facetd_core/lib/src/mermaid.dart"
       ],
       "tests": [
-        "packages/facetd_annotations/test/graph_test.dart",
-        "packages/facetd_annotations/test/mermaid_test.dart",
-        "packages/facetd_annotations/test/resolution_test.dart"
+        "packages/facetd_core/test/graph_test.dart",
+        "packages/facetd_core/test/mermaid_test.dart",
+        "packages/facetd_core/test/resolution_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/facetd_annotations && dart test"
+      "testCommand": "cd packages/facetd_core && dart test"
     },
     {
       "id": "checkout_contract",
       "path": "contracts/checkout_contract",
       "layer": "domain-contract",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core"
+      ],
       "entryFiles": [
         "contracts/checkout_contract/lib/checkout_contract.dart",
         "contracts/checkout_contract/contract.lock.json"
@@ -237,15 +302,21 @@
       "tests": [
         "contracts/checkout_contract/test/checkout_contract_test.dart"
       ],
-      "generatedGlobs": ["contract.lock.json"],
-      "contracts": ["checkout"],
+      "generatedGlobs": [
+        "contract.lock.json"
+      ],
+      "contracts": [
+        "checkout"
+      ],
       "testCommand": "cd contracts/checkout_contract && dart test"
     },
     {
       "id": "catalog_contract",
       "path": "contracts/catalog_contract",
       "layer": "domain-contract",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core"
+      ],
       "entryFiles": [
         "contracts/catalog_contract/lib/catalog_contract.dart",
         "contracts/catalog_contract/contract.lock.json"
@@ -253,15 +324,22 @@
       "tests": [
         "contracts/catalog_contract/test/catalog_contract_test.dart"
       ],
-      "generatedGlobs": ["contract.lock.json"],
-      "contracts": ["catalog"],
+      "generatedGlobs": [
+        "contract.lock.json"
+      ],
+      "contracts": [
+        "catalog"
+      ],
       "testCommand": "cd contracts/catalog_contract && dart test"
     },
     {
       "id": "facetd_flutter",
       "path": "packages/facetd_flutter",
       "layer": "flutter-runtime",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_runtime"
+      ],
       "entryFiles": [
         "packages/facetd_flutter/lib/facetd_flutter.dart",
         "packages/facetd_flutter/lib/src/micro_app.dart",
@@ -288,21 +366,23 @@
       "testCommand": "cd packages/facetd_flutter && flutter test"
     },
     {
-      "id": "facetd",
-      "path": "packages/facetd",
+      "id": "facetd_runtime",
+      "path": "packages/facetd_runtime",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core"
+      ],
       "entryFiles": [
-        "packages/facetd/lib/facetd.dart",
-        "packages/facetd/lib/src/capability_grants.dart",
-        "packages/facetd/lib/src/dag_scope_pool.dart",
-        "packages/facetd/lib/src/facetd_loader.dart",
-        "packages/facetd/lib/src/micro_contract_bus.dart",
-        "packages/facetd/lib/src/micro_scope.dart"
+        "packages/facetd_runtime/lib/facetd_runtime.dart",
+        "packages/facetd_runtime/lib/src/capability_grants.dart",
+        "packages/facetd_runtime/lib/src/dag_scope_pool.dart",
+        "packages/facetd_runtime/lib/src/facetd_loader.dart",
+        "packages/facetd_runtime/lib/src/micro_contract_bus.dart",
+        "packages/facetd_runtime/lib/src/micro_scope.dart"
       ],
       "tests": [
-        "packages/facetd/test/runtime_test.dart",
-        "packages/facetd/test/loader_acl_test.dart"
+        "packages/facetd_runtime/test/runtime_test.dart",
+        "packages/facetd_runtime/test/loader_acl_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
@@ -312,7 +392,11 @@
       "id": "facetd_ui",
       "path": "packages/facetd_ui",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_annotations", "facetd", "facetd_tokens_core"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_runtime",
+        "facetd_tokens_core"
+      ],
       "entryFiles": [
         "packages/facetd_ui/lib/facetd_ui.dart",
         "packages/facetd_ui/lib/src/nodes.dart",
@@ -329,7 +413,13 @@
       "id": "facetd_ui_flutter",
       "path": "packages/facetd_ui_flutter",
       "layer": "flutter-runtime",
-      "dependsOn": ["facetd_flutter", "facetd", "facetd_ui", "facetd_tokens_core", "facetd_tokens_flutter"],
+      "dependsOn": [
+        "facetd_flutter",
+        "facetd_runtime",
+        "facetd_ui",
+        "facetd_tokens_core",
+        "facetd_tokens_flutter"
+      ],
       "entryFiles": [
         "packages/facetd_ui_flutter/lib/facetd_ui_flutter.dart",
         "packages/facetd_ui_flutter/lib/src/flutter_node_renderer.dart",
@@ -347,7 +437,10 @@
       "id": "facetd_jaspr",
       "path": "packages/facetd_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_annotations", "facetd"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_runtime"
+      ],
       "entryFiles": [
         "packages/facetd_jaspr/lib/facetd_jaspr.dart",
         "packages/facetd_jaspr/lib/src/jaspr_micro_app.dart",
@@ -365,7 +458,13 @@
       "id": "facetd_ui_jaspr",
       "path": "packages/facetd_ui_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_tokens_core", "facetd_tokens_jaspr", "facetd", "facetd_jaspr", "facetd_ui"],
+      "dependsOn": [
+        "facetd_tokens_core",
+        "facetd_tokens_jaspr",
+        "facetd_runtime",
+        "facetd_jaspr",
+        "facetd_ui"
+      ],
       "entryFiles": [
         "packages/facetd_ui_jaspr/lib/facetd_ui_jaspr.dart",
         "packages/facetd_ui_jaspr/lib/src/jaspr_node_renderer.dart",
@@ -382,7 +481,11 @@
       "id": "facetd_jaspr_codegen",
       "path": "packages/facetd_jaspr_codegen",
       "layer": "build-codegen",
-      "dependsOn": ["facetd_annotations", "facetd_codegen", "facetd_jaspr"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_codegen",
+        "facetd_jaspr"
+      ],
       "entryFiles": [
         "packages/facetd_jaspr_codegen/lib/facetd_jaspr_codegen.dart",
         "packages/facetd_jaspr_codegen/lib/src/jaspr_host_emitter.dart",
@@ -413,7 +516,9 @@
       "id": "launchpad_tasks_contract",
       "path": "contracts/launchpad_tasks_contract",
       "layer": "domain-contract",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core"
+      ],
       "entryFiles": [
         "contracts/launchpad_tasks_contract/lib/launchpad_tasks_contract.dart",
         "contracts/launchpad_tasks_contract/lib/tasks_graph.dart",
@@ -422,7 +527,9 @@
       "tests": [
         "contracts/launchpad_tasks_contract/test/contract_test.dart"
       ],
-      "generatedGlobs": ["contract.lock.json"],
+      "generatedGlobs": [
+        "contract.lock.json"
+      ],
       "contracts": [],
       "testCommand": "cd contracts/launchpad_tasks_contract && dart test"
     },
@@ -430,7 +537,13 @@
       "id": "launchpad_tasks_feature",
       "path": "packages/launchpad_tasks_feature",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_annotations", "facetd", "facetd_tokens_core", "facetd_ui", "launchpad_tasks_contract"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_runtime",
+        "facetd_tokens_core",
+        "facetd_ui",
+        "launchpad_tasks_contract"
+      ],
       "entryFiles": [
         "packages/launchpad_tasks_feature/lib/launchpad_tasks_feature.dart"
       ],
@@ -445,7 +558,15 @@
       "id": "launchpad_tasks_flutter_mfe",
       "path": "features/launchpad_tasks_flutter_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_ui", "facetd_ui_flutter", "facetd_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_flutter",
+        "facetd_ui",
+        "facetd_ui_flutter",
+        "facetd_tokens_flutter",
+        "launchpad_tasks_contract",
+        "launchpad_tasks_feature"
+      ],
       "entryFiles": [
         "features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart",
         "features/launchpad_tasks_flutter_mfe/lib/tasks_module.descriptor.g.dart",
@@ -455,7 +576,11 @@
       "tests": [
         "apps/launchpad_flutter/test/launchpad_test.dart"
       ],
-      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
+      "generatedGlobs": [
+        "*.mfe.g.dart",
+        "*.descriptor.g.dart",
+        "*.sandbox.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd apps/launchpad_flutter && flutter test"
     },
@@ -463,7 +588,15 @@
       "id": "launchpad_tasks_jaspr_mfe",
       "path": "features/launchpad_tasks_jaspr_mfe",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_annotations", "facetd", "facetd_jaspr", "facetd_ui", "facetd_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_runtime",
+        "facetd_jaspr",
+        "facetd_ui",
+        "facetd_ui_jaspr",
+        "launchpad_tasks_contract",
+        "launchpad_tasks_feature"
+      ],
       "entryFiles": [
         "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart",
         "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.descriptor.g.dart",
@@ -472,7 +605,10 @@
       "tests": [
         "apps/launchpad_jaspr/test/launchpad_jaspr_test.dart"
       ],
-      "generatedGlobs": ["*.jaspr.g.dart", "*.descriptor.g.dart"],
+      "generatedGlobs": [
+        "*.jaspr.g.dart",
+        "*.descriptor.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd apps/launchpad_jaspr && dart test"
     },
@@ -480,7 +616,16 @@
       "id": "launchpad_flutter",
       "path": "apps/launchpad_flutter",
       "layer": "host-application",
-      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_ui", "facetd_ui_flutter", "facetd_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_flutter_mfe"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_flutter",
+        "facetd_ui",
+        "facetd_ui_flutter",
+        "facetd_tokens_flutter",
+        "launchpad_tasks_contract",
+        "launchpad_tasks_feature",
+        "launchpad_tasks_flutter_mfe"
+      ],
       "entryFiles": [
         "apps/launchpad_flutter/lib/app.dart",
         "apps/launchpad_flutter/lib/app.host.g.dart",
@@ -489,7 +634,9 @@
       "tests": [
         "apps/launchpad_flutter/test/launchpad_test.dart"
       ],
-      "generatedGlobs": ["*.host.g.dart"],
+      "generatedGlobs": [
+        "*.host.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd apps/launchpad_flutter && flutter test"
     },
@@ -497,7 +644,17 @@
       "id": "launchpad_jaspr",
       "path": "apps/launchpad_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_tokens_jaspr", "facetd_annotations", "facetd", "facetd_jaspr", "facetd_ui", "facetd_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_jaspr_mfe"],
+      "dependsOn": [
+        "facetd_tokens_jaspr",
+        "facetd_core",
+        "facetd_runtime",
+        "facetd_jaspr",
+        "facetd_ui",
+        "facetd_ui_jaspr",
+        "launchpad_tasks_contract",
+        "launchpad_tasks_feature",
+        "launchpad_tasks_jaspr_mfe"
+      ],
       "entryFiles": [
         "apps/launchpad_jaspr/lib/app.dart",
         "apps/launchpad_jaspr/lib/app.jaspr_host.g.dart",
@@ -507,7 +664,9 @@
       "tests": [
         "apps/launchpad_jaspr/test/launchpad_jaspr_test.dart"
       ],
-      "generatedGlobs": ["*.jaspr_host.g.dart"],
+      "generatedGlobs": [
+        "*.jaspr_host.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd apps/launchpad_jaspr && dart test"
     },
@@ -515,7 +674,10 @@
       "id": "facetd_concurrency",
       "path": "packages/facetd_concurrency",
       "layer": "flutter-concurrency",
-      "dependsOn": ["facetd_annotations", "facetd_flutter"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_flutter"
+      ],
       "entryFiles": [
         "packages/facetd_concurrency/lib/facetd_concurrency.dart",
         "packages/facetd_concurrency/lib/src/data_envelope.dart",
@@ -550,7 +712,9 @@
       "id": "facetd_tokens_flutter",
       "path": "packages/facetd_tokens_flutter",
       "layer": "design-system",
-      "dependsOn": ["facetd_tokens_core"],
+      "dependsOn": [
+        "facetd_tokens_core"
+      ],
       "entryFiles": [
         "packages/facetd_tokens_flutter/build.yaml",
         "packages/facetd_tokens_flutter/lib/src/builder.dart",
@@ -563,7 +727,9 @@
         "packages/facetd_tokens_flutter/test/facetd_tokens_flutter_test.dart",
         "packages/facetd_tokens_flutter/test/goldens/tokens_golden_test.dart"
       ],
-      "generatedGlobs": ["*.tokens.g.dart"],
+      "generatedGlobs": [
+        "*.tokens.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd packages/facetd_tokens_flutter && flutter test --exclude-tags golden"
     },
@@ -571,7 +737,9 @@
       "id": "facetd_tokens_jaspr",
       "path": "packages/facetd_tokens_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["facetd_tokens_core"],
+      "dependsOn": [
+        "facetd_tokens_core"
+      ],
       "entryFiles": [
         "packages/facetd_tokens_jaspr/build.yaml",
         "packages/facetd_tokens_jaspr/lib/src/builder.dart",
@@ -583,7 +751,9 @@
       "tests": [
         "packages/facetd_tokens_jaspr/test/facetd_tokens_jaspr_test.dart"
       ],
-      "generatedGlobs": ["*.css_tokens.g.dart"],
+      "generatedGlobs": [
+        "*.css_tokens.g.dart"
+      ],
       "contracts": [],
       "testCommand": "cd packages/facetd_tokens_jaspr && dart test"
     },
@@ -591,7 +761,9 @@
       "id": "facetd_codegen",
       "path": "packages/facetd_codegen",
       "layer": "build-codegen",
-      "dependsOn": ["facetd_annotations"],
+      "dependsOn": [
+        "facetd_core"
+      ],
       "entryFiles": [
         "packages/facetd_codegen/build.yaml",
         "packages/facetd_codegen/lib/facetd_codegen.dart",
@@ -636,7 +808,12 @@
       "id": "checkout_mfe",
       "path": "features/checkout_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_tokens_flutter", "checkout_contract"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_flutter",
+        "facetd_tokens_flutter",
+        "checkout_contract"
+      ],
       "entryFiles": [
         "features/checkout_mfe/lib/checkout_module.dart",
         "features/checkout_mfe/lib/checkout_module.descriptor.g.dart",
@@ -648,15 +825,27 @@
         "features/checkout_mfe/test/accessibility_test.dart",
         "features/checkout_mfe/test/goldens/checkout_golden_test.dart"
       ],
-      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
-      "contracts": ["checkout"],
+      "generatedGlobs": [
+        "*.mfe.g.dart",
+        "*.descriptor.g.dart",
+        "*.sandbox.g.dart"
+      ],
+      "contracts": [
+        "checkout"
+      ],
       "testCommand": "cd features/checkout_mfe && flutter test --exclude-tags golden"
     },
     {
       "id": "catalog_mfe",
       "path": "features/catalog_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_tokens_flutter", "catalog_contract", "checkout_contract"],
+      "dependsOn": [
+        "facetd_core",
+        "facetd_flutter",
+        "facetd_tokens_flutter",
+        "catalog_contract",
+        "checkout_contract"
+      ],
       "entryFiles": [
         "features/catalog_mfe/lib/catalog_module.dart",
         "features/catalog_mfe/lib/catalog_module.descriptor.g.dart",
@@ -668,15 +857,27 @@
         "features/catalog_mfe/test/accessibility_test.dart",
         "features/catalog_mfe/test/goldens/catalog_golden_test.dart"
       ],
-      "generatedGlobs": ["*.mfe.g.dart", "*.descriptor.g.dart", "*.sandbox.g.dart"],
-      "contracts": ["catalog", "checkout"],
+      "generatedGlobs": [
+        "*.mfe.g.dart",
+        "*.descriptor.g.dart",
+        "*.sandbox.g.dart"
+      ],
+      "contracts": [
+        "catalog",
+        "checkout"
+      ],
       "testCommand": "cd features/catalog_mfe && flutter test --exclude-tags golden"
     },
     {
       "id": "receipt_mfe",
       "path": "features/receipt_mfe",
       "layer": "headless-feature-mfe",
-      "dependsOn": ["facetd_flutter", "facetd_concurrency", "catalog_contract", "checkout_contract"],
+      "dependsOn": [
+        "facetd_flutter",
+        "facetd_concurrency",
+        "catalog_contract",
+        "checkout_contract"
+      ],
       "entryFiles": [
         "features/receipt_mfe/lib/receipt_module.dart"
       ],
@@ -684,7 +885,10 @@
         "features/receipt_mfe/test/receipt_module_test.dart"
       ],
       "generatedGlobs": [],
-      "contracts": ["catalog", "checkout"],
+      "contracts": [
+        "catalog",
+        "checkout"
+      ],
       "testCommand": "cd features/receipt_mfe && flutter test"
     },
     {
@@ -693,7 +897,7 @@
       "layer": "host-application",
       "dependsOn": [
         "facetd_flutter",
-        "facetd_annotations",
+        "facetd_core",
         "facetd_concurrency",
         "facetd_tokens_flutter",
         "checkout_contract",
@@ -712,8 +916,13 @@
         "apps/host_shell/test/federation_integration_test.dart",
         "apps/host_shell/test/accessibility_test.dart"
       ],
-      "generatedGlobs": ["*.host.g.dart"],
-      "contracts": ["checkout", "catalog"],
+      "generatedGlobs": [
+        "*.host.g.dart"
+      ],
+      "contracts": [
+        "checkout",
+        "catalog"
+      ],
       "testCommand": "cd apps/host_shell && flutter test"
     }
   ],
