@@ -1,8 +1,36 @@
-# flutter_mfe
+# Facetd
 
-Compile-time federated, runtime-isolated microfrontends for Flutter and Jaspr.
+![Facetd — Many facets. One experience.](docs/branding/hero.svg)
 
-flutter_mfe lets separate teams build features as independent packages ("MFEs") that a host app mounts on demand. Features never import each other. They talk through small pure-Dart contract packages over a typed bus, each mounted route gets its own dependency scope and crash boundary, and code generation wires routes, deep links, and deferred loading for you.
+**Independent by design. Unified by contract.**
+
+Facetd is a contract-driven microfrontend framework for **Dart, Flutter and Jaspr**. Build independently owned features, compose them through explicit contracts, and enforce the boundaries that keep a growing application maintainable.
+
+![MIT license](https://img.shields.io/badge/license-MIT-67E8F9?style=flat-square) ![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?style=flat-square) ![Architecture](https://img.shields.io/badge/federation-compile--time-6366F1?style=flat-square)
+
+[Quick start](#quick-start) · [Packages](#packages) · [Examples](#examples) · [Architecture rules](#architecture-rules) · [Brand assets](docs/branding/README.md)
+
+> **Development status:** Facetd is the new project identity. The current implementation still uses the `mfe_*` package names shown below. Repository and package renaming and public package release are separate steps; the examples use the current workspace.
+
+## Why Facetd?
+
+As applications grow, folder conventions alone cannot prevent unwanted coupling. Facetd provides explicit feature boundaries, typed communication, generated composition and architecture checks that can run in CI.
+
+| Pillar | What Facetd provides |
+| --- | --- |
+| **Composition** | Generated host composition, typed route graphs, deep links and deferred imports. |
+| **Contracts** | Pure-Dart, versioned interfaces for intents, results, events and addresses. |
+| **Isolation** | Route-scoped dependencies and rendering error boundaries. |
+| **Portability** | Renderer-independent runtime, with Flutter and Jaspr adapters and supported shared UI abstractions. |
+| **Governance** | Architectural lints, contract surface locks and generated feature sandboxes. |
+
+## How it fits together
+
+![Conceptual architecture: independent features composed by a host, communicating through typed contracts on a shared runtime with Flutter and Jaspr integrations.](docs/branding/architecture.svg)
+
+Each feature owns its implementation and routes. Hosts compose features from generated descriptors; sibling features communicate through contracts rather than implementation imports. A mounted route has its own dependency scope and rendering error boundary.
+
+**Scope:** Facetd uses compile-time federation, not independently deployed remote modules. Deferred loading behavior depends on the target and build configuration. Rendering error boundaries are not process or security sandboxes. Shared UI is limited to the supported renderer-independent abstractions.
 
 ## Packages
 
@@ -64,7 +92,7 @@ final class NotesListAddress extends NotesAddress {
 **2. The feature MFE** depends on `mfe_core`, `mfe_annotations`, and the contract, with `mfe_codegen` and `build_runner` as dev dependencies. It owns its intent handlers and routes.
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:notes_contract/notes_contract.dart';
@@ -93,7 +121,7 @@ class NotesModule {
 
 Run `dart run build_runner build` in the MFE package. It writes `notes_module.mfe.g.dart` (the federation), `notes_module.descriptor.g.dart` (a const graph descriptor hosts can import eagerly), and `notes_module.sandbox.g.dart` (a standalone harness: `flutter run -t lib/notes_module.sandbox.g.dart`).
 
-**3. The host** declares where MFEs mount. Codegen turns this into `$NotesHostMicroApp` and imports the MFE `deferred as`, so its code downloads only when a user opens it.
+**3. The host** declares where MFEs mount. Codegen turns this into `$NotesHostMicroApp` and imports the MFE `deferred as`, so supported builds can load its code on demand.
 
 ```dart
 import 'package:mfe_annotations/mfe_annotations.dart';
@@ -128,12 +156,14 @@ From anywhere, `MicroNavigation.of(context).push('/notes')` opens the MFE, and `
 `mfe_lint` (from `mfe_lints`) checks these in CI:
 
 - Feature MFEs never import other feature MFEs; they communicate through contracts.
-- Contracts and `mfe_annotations` stay pure Dart, with no Flutter imports.
+- Contracts and `mfe_annotations` stay pure Dart, with no Flutter or `dart:ui` imports.
 - Intents, results, and addresses are sealed hierarchies.
 - Feature MFEs style through design tokens, not raw color literals.
 - Every mounted route runs inside a `MicroBoundary` with its own child scope.
 - Contracts are versioned and lock their public surface in `contract.lock.json`.
 - Hosts import UI MFEs only `deferred as`, except their generated descriptors.
+
+- Flutter feature and host code uses the separated `material_ui` and `cupertino_ui` libraries as applicable.
 
 The full specification is in [`.context/standards/invariants.md`](.context/standards/invariants.md).
 
@@ -144,7 +174,7 @@ The full specification is in [`.context/standards/invariants.md`](.context/stand
 
 ## Development
 
-This repository is a Dart pub workspace managed with Melos. Requires Dart 3.9 or newer and Flutter.
+This repository is a Dart pub workspace managed with Melos. The workspace currently declares Dart `^3.14.0`; use a compatible Flutter SDK.
 
 ```bash
 flutter pub get
@@ -159,3 +189,5 @@ See [`.context/system/verification.md`](.context/system/verification.md) for the
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Facetd is a Milestones Media Group project. See the [brand and launch kit](docs/branding/README.md) for messaging and reusable assets.

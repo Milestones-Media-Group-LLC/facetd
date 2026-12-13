@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc"><title id="title">Facetd — Many facets. One experience.</title><desc id="desc">Contract-driven microfrontends for Dart, Flutter and Jaspr.</desc>
+<rect width="1280" height="400" rx="24" fill="#0D1117"/>
+<g fill="none" stroke="#334155" stroke-width="1.5" opacity=".5"><path d="M940 0 1280 196M1080 0 1280 115M1280 300 1000 138 822 242 1000 345 1280 183M1000 138V345"/><path d="M940 400 1280 204M1080 400 1280 285"/></g>
+<g transform="translate(68 85)"><g transform="scale(1.7)"><g stroke-linejoin="round">
+  <path d="M42 2 81 24 42 46 3 24Z" fill="#67E8F9"/>
+  <path d="M3 29 39 50 39 92 3 71Z" fill="#0891B2"/>
+  <path d="M45 50 81 29 81 71 45 92Z" fill="#6366F1"/>
+  <path d="M45 50 81 71 45 92Z" fill="#A5B4FC"/>
+  <path d="M3 29 39 50 3 71Z" fill="#22D3EE"/>
+</g></g><text x="179" y="115" font-family="system-ui,sans-serif" font-size="112" font-weight="750" letter-spacing="-5" fill="#F8FAFC">facet<tspan fill="#67E8F9">d</tspan></text><text x="4" y="196" font-family="system-ui,sans-serif" font-size="34" font-weight="650" fill="#F8FAFC">Many facets. One experience.</text><text x="4" y="239" font-family="system-ui,sans-serif" font-size="23" fill="#AEBED0">Contract-driven microfrontends for Dart, Flutter &amp; Jaspr.</text></g>
+<text x="72" y="375" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2.3" fill="#94A3B8">MILESTONES MEDIA GROUP</text></svg>
