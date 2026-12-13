@@ -511,9 +511,8 @@ void _validateRunCommand({
   required Set<String> melosScripts,
   required List<String> errors,
 }) {
-  final melosMatches = RegExp(
-    r'\bmelos\s+run\s+([A-Za-z0-9:_-]+)',
-  ).allMatches(runCmd);
+  final melosMatches = RegExp(r'\bmelos\s+run\s+([A-Za-z0-9:_-]+)')
+      .allMatches(runCmd);
   for (final match in melosMatches) {
     final scriptName = match.group(1)!;
     if (!melosScripts.contains(scriptName)) {

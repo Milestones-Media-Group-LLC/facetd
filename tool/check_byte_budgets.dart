@@ -45,7 +45,9 @@ void main(List<String> args) {
     return;
   }
 
-  final mainFile = File('${buildDir.path}${Platform.pathSeparator}main.dart.js');
+  final mainFile = File(
+    '${buildDir.path}${Platform.pathSeparator}main.dart.js',
+  );
   if (!mainFile.existsSync()) {
     stderr.writeln('Main bundle not found: ${mainFile.path}');
     exitCode = 2;

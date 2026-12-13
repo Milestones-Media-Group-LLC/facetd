@@ -1,6 +1,6 @@
 # Coding Standards & Workspace Conventions
 
-Operational Dart 3.9+ and Flutter engineering standards for `flutter_mfe`.
+Operational Dart 3.9+ and Flutter engineering standards for Facetd.
 
 ## State-Driven Design (SDD)
 
@@ -20,7 +20,7 @@ Operational Dart 3.9+ and Flutter engineering standards for `flutter_mfe`.
 - **Ordinary generated implementation files are build artifacts.** Do not start committing them for new non-reference packages (nor untrack legacy showcase outputs in drive-by feature changes).
 - **Intentionally committed reference artifacts** (executable documentation, verified by `codegen:check`):
   - reference-application federation (`*.mfe.g.dart`, `*.jaspr.g.dart`), descriptors (`*.descriptor.g.dart`), hosts (`*.host.g.dart`, `*.jaspr_host.g.dart`), and sandboxes (`*.sandbox.g.dart`), including Flutter/Jaspr Launchpad and showcase MFEs
-  - distribution-required generated token APIs today: `packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart` and `packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart`
+  - distribution-required generated token APIs today: `packages/facetd_tokens_flutter/lib/tokens/default.tokens.g.dart` and `packages/facetd_tokens_jaspr/lib/tokens/default.css_tokens.g.dart`
   - any other output an explicit review agrees to version
 - **Versioned verification artifacts**, not generator scratch: `contract.lock.json` and golden-test baselines.
 - **Never commit** compiled application bundles, `.dart_tool/`, build caches, or temporary generation logs.
@@ -28,7 +28,7 @@ Operational Dart 3.9+ and Flutter engineering standards for `flutter_mfe`.
 
 ## Pub Workspace Membership
 
-- `flutter_mfe` uses a Dart 3.9+ Pub Workspace with a single root `pubspec.lock`.
+- `facetd_workspace` uses a Dart 3.9+ Pub Workspace with a single root `pubspec.lock`.
 - Adding a new package requires adding its path to the `workspace:` array in root [`pubspec.yaml`](../../pubspec.yaml) and setting `resolution: workspace` in the package's `pubspec.yaml`.
 
 ## Scratch & Context Discipline

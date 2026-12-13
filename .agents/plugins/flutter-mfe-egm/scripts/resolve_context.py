@@ -170,11 +170,12 @@ def resolve_packages_slice(
     for step_path in graph.get("codegenOrder", []):
         for pkg in selected:
             if pkg["path"] == step_path or pkg["id"] in (
-                "mfe_annotations",
-                "mfe_codegen",
-                "mfe_tokens_core",
-                "mfe_tokens_flutter",
-                "mfe_tokens_jaspr",
+                "facetd_annotations",
+                "facetd_codegen",
+                "facetd_jaspr_codegen",
+                "facetd_tokens_core",
+                "facetd_tokens_flutter",
+                "facetd_tokens_jaspr",
             ):
                 if step_path not in codegen_needed:
                     codegen_needed.append(step_path)
@@ -256,22 +257,23 @@ def resolve_diff(
     conditional_gates: list[str] = []
     affected_set = set(matched_ids)
     if affected_set & {
-        "mfe_core",
-        "mfe_concurrency",
-        "mfe_codegen",
-        "mfe_tokens_core",
-        "mfe_tokens_flutter",
+        "facetd",
+        "facetd_flutter",
+        "facetd_concurrency",
+        "facetd_codegen",
+        "facetd_tokens_core",
+        "facetd_tokens_flutter",
         "checkout_mfe",
         "catalog_mfe",
         "receipt_mfe",
         "host_shell",
     }:
         conditional_gates.append("cd apps/host_shell && flutter build web")
-    if affected_set & {"mfe_tokens_core", "mfe_tokens_flutter", "checkout_mfe", "catalog_mfe"}:
+    if affected_set & {"facetd_tokens_core", "facetd_tokens_flutter", "checkout_mfe", "catalog_mfe"}:
         conditional_gates.append("dart run melos run test:goldens (macOS)")
     if affected_set & {"checkout_contract", "catalog_contract"}:
         conditional_gates.append(
-            "dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks (if surface intentionally updated)"
+            "dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks (if surface intentionally updated)"
         )
 
     return {
@@ -468,7 +470,7 @@ def _transitive_deps_map(graph: dict[str, Any]) -> dict[str, set[str]]:
     }
     path_to_id = {p["path"]: p["id"] for p in graph["packages"]}
     codegen_ids = [path_to_id[p] for p in graph.get("codegenOrder", []) if p in path_to_id]
-    for token_pkg in ("mfe_tokens_flutter", "mfe_tokens_jaspr"):
+    for token_pkg in ("facetd_tokens_flutter", "facetd_tokens_jaspr"):
         if token_pkg in codegen_ids:
             for pid in codegen_ids:
                 if pid != token_pkg:
@@ -646,7 +648,7 @@ def build_spawn_plan(
                 "mfe-runtime-test-auditor",
                 model="pro",
                 standard=std,
-                reason="Check MicroScope disposal, MicroNavigation URL sync, and flutter_mfe test gotchas.",
+                reason="Check MicroScope disposal, MicroNavigation URL sync, and Facetd test gotchas.",
             )
             add_reviewer(
                 "flutter_a11y_agent",
@@ -660,7 +662,7 @@ def build_spawn_plan(
                 "mfe-runtime-test-auditor",
                 model="pro",
                 standard=std,
-                reason="Audit MicroBoundary error hooks, MfeLoader/MfeClock, ACL deny-override, isolates, and golden tags.",
+                reason="Audit MicroBoundary error hooks, FacetdLoader/FacetdClock, ACL deny-override, isolates, and golden tags.",
             )
             add_reviewer(
                 "mfe-invariant-auditor",

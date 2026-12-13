@@ -1,23 +1,30 @@
-# `flutter_mfe` Workspace Ground-Truth Map (Baseline: `0.1.0` / `origin/integration`)
+# Facetd Workspace Ground-Truth Map
 
 Use this reference to load only the layer, packages, contracts, invariants, and commands needed for the current task.
 
 ---
 
-## 1. 12-Package DAG & Source Layout
+## 1. Workspace DAG & Source Layout
 
 | Package | Layer | Entry & Key Source Files | Tests |
 | :--- | :--- | :--- | :--- |
-| `packages/mfe_annotations` | `pure-dart-foundation` | `lib/mfe_annotations.dart`, `lib/src/{annotations,contracts,graph,graph_engine,host,mermaid}.dart` | `test/{graph_test,mermaid_test,resolution_test}.dart` |
+| `packages/facetd_annotations` | `pure-dart-foundation` | `lib/facetd_annotations.dart`, `lib/src/{annotations,contracts,graph,graph_engine,host,mermaid}.dart` | `test/{graph_test,mermaid_test,resolution_test}.dart` |
+| `packages/facetd` | `pure-dart-foundation` | `lib/facetd.dart`, `lib/src/{capability_grants,dag_scope_pool,facetd_load_errors,facetd_loader,micro_contract_bus,micro_fault_reporter,micro_scope,micro_telemetry,runtime_value}.dart` | `test/{runtime_test,loader_acl_test}.dart` |
 | `contracts/checkout_contract` | `domain-contract` | `lib/checkout_contract.dart`, `contract.lock.json` (`checkout@1.1.0`) | `test/checkout_contract_test.dart` |
 | `contracts/catalog_contract` | `domain-contract` | `lib/catalog_contract.dart`, `contract.lock.json` (`catalog@1.1.0`) | `test/catalog_contract_test.dart` |
-| `packages/mfe_core` | `flutter-runtime` | `lib/mfe_core.dart`, `lib/src/{micro_contract_bus,micro_scope,micro_app,micro_boundary,micro_fault_reporter,micro_federation_registry,mfe_loader,micro_graph_adapter,micro_page,micro_restoration,micro_router,micro_telemetry,shell_navigator,mfe_bundles_panel}.dart` | `test/{mfe_core_test,mfe_loader_test,micro_app_test,micro_graph_adapter_test,micro_router_test,micro_telemetry_test}.dart` |
-| `packages/mfe_concurrency` | `flutter-concurrency` | `lib/mfe_concurrency.dart`, `lib/src/{data_envelope,isolate_manager,headless_micro_module}.dart` | `test/mfe_concurrency_test.dart` |
-| `packages/mfe_tokens_core` | `pure-dart-foundation` | `lib/mfe_tokens_core.dart`, `lib/src/{dtcg_ir,semantic_roles}.dart` | `test/mfe_tokens_core_test.dart` |
-| `packages/mfe_tokens_flutter` | `design-system` | `build.yaml`, `lib/src/{builder,flutter_token_emitter}.dart`, `lib/testing.dart`, `lib/tokens/default.tokens.{json,g.dart}` | `test/mfe_tokens_flutter_test.dart`, `test/goldens/tokens_golden_test.dart` |
-| `packages/mfe_tokens_jaspr` | `pure-dart-foundation` | `build.yaml`, `lib/src/{builder,css_token_emitter,jaspr_theme}.dart`, `lib/tokens/default.{tokens.json,css_tokens.g.dart}` | `test/mfe_tokens_jaspr_test.dart` |
-| `packages/mfe_codegen` | `build-codegen` | `build.yaml`, `lib/mfe_codegen.dart`, `lib/src/{mfe_descriptor_emitter,mfe_descriptor_generator,mfe_federation_emitter,mfe_host_emitter,mfe_host_generator,mfe_module_generator,mfe_module_reader,mfe_sandbox_generator}.dart` | `test/{mfe_codegen_test,mfe_descriptor_test,mfe_host_test}.dart` |
-| `packages/mfe_lints` | `static-analysis-cli` | `bin/mfe_lint.dart`, `lib/mfe_lints.dart`, `lib/src/{contract_surface,graph_descriptor_surface,lint_rules,workspace_scanner}.dart` | `test/{contract_surface_test,graph_descriptor_surface_test,mfe_lints_test}.dart` |
+| `contracts/launchpad_tasks_contract` | `domain-contract` | `lib/launchpad_tasks_contract.dart`, `lib/tasks_graph.dart`, `contract.lock.json` (`launchpad_tasks@0.1.0`) | `test/contract_test.dart` |
+| `packages/facetd_flutter` | `flutter-runtime` | `lib/facetd_flutter.dart`, `lib/src/{micro_contract_bus,micro_scope,micro_app,micro_boundary,micro_fault_reporter,micro_federation_registry,facetd_loader,micro_page,micro_restoration,micro_router,micro_telemetry,shell_navigator,facetd_bundles_panel}.dart` | `test/{facetd_flutter_test,facetd_loader_test,micro_app_test,micro_router_test,micro_telemetry_test}.dart` |
+| `packages/facetd_concurrency` | `flutter-concurrency` | `lib/facetd_concurrency.dart`, `lib/src/{data_envelope,isolate_manager,headless_micro_module}.dart` | `test/facetd_concurrency_test.dart` |
+| `packages/facetd_tokens_core` | `pure-dart-foundation` | `lib/facetd_tokens_core.dart`, `lib/ir.dart`, `lib/src/{dtcg_ir,dtcg_parsing,dtcg_roles,dtcg_values}.dart` | `test/facetd_tokens_core_test.dart` |
+| `packages/facetd_tokens_flutter` | `design-system` | `build.yaml`, `lib/src/{builder,flutter_token_emitter}.dart`, `lib/testing.dart`, `lib/tokens/default.tokens.{json,g.dart}` | `test/facetd_tokens_flutter_test.dart`, `test/goldens/tokens_golden_test.dart` |
+| `packages/facetd_tokens_jaspr` | `pure-dart-foundation` | `build.yaml`, `lib/src/{builder,css_token_emitter,jaspr_theme}.dart`, `lib/tokens/default.{tokens.json,css_tokens.g.dart}` | `test/facetd_tokens_jaspr_test.dart` |
+| `packages/facetd_ui` | `pure-dart-foundation` | `lib/facetd_ui.dart`, `lib/src/{navigator,nodes,tree_query,view_controller}.dart` | `test/facetd_ui_test.dart` |
+| `packages/facetd_ui_flutter` | `flutter-runtime` | `lib/facetd_ui_flutter.dart`, `lib/src/{flutter_node_renderer,flutter_view_host,token_mapping}.dart` | `test/facetd_ui_flutter_test.dart` |
+| `packages/facetd_jaspr` | `pure-dart-foundation` | `lib/facetd_jaspr.dart`, `lib/src/{jaspr_chunk_loader,jaspr_federation_registry,jaspr_micro_app,jaspr_micro_boundary,jaspr_micro_module,jaspr_micro_router,jaspr_micro_scope,jaspr_route_resolution}.dart` | `test/{jaspr_micro_boundary_test,jaspr_micro_router_test}.dart` |
+| `packages/facetd_ui_jaspr` | `pure-dart-foundation` | `lib/facetd_ui_jaspr.dart`, `lib/src/{jaspr_icons,jaspr_node_renderer,jaspr_view_host}.dart` | `test/facetd_ui_jaspr_test.dart` |
+| `packages/facetd_codegen` | `build-codegen` | `build.yaml`, `lib/facetd_codegen.dart`, `lib/src/{facetd_descriptor_emitter,facetd_descriptor_generator,facetd_federation_emitter,facetd_host_emitter,facetd_host_generator,facetd_module_generator,facetd_module_reader,facetd_sandbox_generator}.dart` | `test/{facetd_codegen_test,facetd_descriptor_test,facetd_host_test}.dart` |
+| `packages/facetd_jaspr_codegen` | `build-codegen` | `build.yaml`, `lib/facetd_jaspr_codegen.dart`, `lib/src/{jaspr_federation_emitter,jaspr_host_emitter,jaspr_host_generator,jaspr_module_generator}.dart` | `test/jaspr_emitters_test.dart` |
+| `packages/facetd_lints` | `static-analysis-cli` | `bin/facetd_lint.dart`, `lib/facetd_lints.dart`, `lib/src/{contract_surface,graph_descriptor_surface,lint_rules,workspace_scanner}.dart` | `test/{contract_surface_test,graph_descriptor_surface_test,facetd_lints_test}.dart` |
 | `features/checkout_mfe` | `ui-feature-mfe` | `lib/checkout_module.dart`, `lib/checkout_module.{descriptor,mfe,sandbox}.g.dart` | `test/{checkout_module_test,accessibility_test}.dart`, `test/goldens/checkout_golden_test.dart` |
 | `features/catalog_mfe` | `ui-feature-mfe` | `lib/catalog_module.dart`, `lib/catalog_module.{descriptor,mfe,sandbox}.g.dart` | `test/{catalog_module_test,accessibility_test}.dart`, `test/goldens/catalog_golden_test.dart` |
 | `features/receipt_mfe` | `headless-feature-mfe` | `lib/receipt_module.dart` (extends `HeadlessMicroModule`, no descriptor) | `test/receipt_module_test.dart` |
@@ -31,31 +38,32 @@ Adding any new package requires appending it to root `pubspec.yaml` `workspace:`
 
 - **`checkout_contract` (`1.1.0`):** `CheckoutRoutes`, `CheckoutIntent` (`StartCheckoutIntent`, `OneClickBuyIntent`), `CheckoutResult` (`CartModifiedResult`), `PaymentAuthorized`, `CheckoutAddress` (`CheckoutCartAddress` with `nodeId = 'checkout.cart'`).
 - **`catalog_contract` (`1.1.0`):** `CatalogRoutes`, `CatalogIntent` (`BrowseCatalogIntent`, `InspectProductIntent`), `CatalogResult` (`CatalogBrowsedResult`, `ProductSelectedResult`), `CartUpdatedEvent`, `ReceiptGeneratedEvent` (`receiptEnvelope` typed `Object` to preserve `INV-02`), `CatalogAddress` (`CatalogPageAddress` `'catalog.page'`, `CatalogProductAddress` `'catalog.product'`).
-- **`mfe_tokens_core` / `mfe_tokens_flutter` / `mfe_tokens_jaspr`:** Six sealed families (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`), `MfeDesignTokens` (`ThemeExtension`), CSS tokens (`MfeCssDesignTokens`), and `context.tokens`.
+- **`facetd_tokens_core` / `facetd_tokens_flutter` / `facetd_tokens_jaspr`:** Six sealed families (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`), `FacetdDesignTokens` (`ThemeExtension`), CSS tokens (`FacetdCssDesignTokens`), and `context.tokens`.
 
 ---
 
-## 3. Architectural Invariants (`INV-01..INV-07`)
+## 3. Architectural Invariants (`INV-01..INV-08`)
 
 | ID | Rule | Enforced / Checked By |
 | :--- | :--- | :--- |
-| `INV-01` | `features/*_mfe` never imports another `features/*_mfe`; cross-MFE calls use `contracts/*` via `MicroContractBus` | `packages/mfe_lints/lib/src/lint_rules.dart` |
-| `INV-02` | `packages/mfe_annotations` and `contracts/*` never depend on `flutter` or `dart:ui` | `packages/mfe_lints/lib/src/lint_rules.dart` |
-| `INV-03` | `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and token families use `sealed` roots + `final` leaves; address leaves are `const` with `static const String nodeId` | `packages/mfe_lints/lib/src/lint_rules.dart` |
-| `INV-04` | Feature MFEs (incl. `test/` and `*.sandbox.g.dart`) never use `Color(0x...)` or `Colors.*`; resolve via `context.tokens.resolve*(...)` | `packages/mfe_lints/lib/src/lint_rules.dart` |
-| `INV-05` | Mounted MFE routes wrap widgets in `MicroBoundary` (`buildPage` + per-route child `MicroScope` disposed on pop while module scope survives) | `packages/mfe_lints/lib/src/lint_rules.dart`, `micro_boundary.dart` |
-| `INV-06` | Contracts carry `@MicroContract(name, version:)`, `*ContractVersion`, and committed `contract.lock.json` (major = breaking, minor = additive); `@MicroFrontend(requires:)` checked by host | `packages/mfe_lints/lib/src/contract_surface.dart` |
-| `INV-07` | `*.descriptor.g.dart` is scanner-literal importing only `mfe_annotations` and `*_contract` (`IdClash`, `DanglingAddress`); UI MFEs imported `deferred as` externally (`*.descriptor.g.dart` eager exception; headless MFEs eager) | `packages/mfe_lints/lib/src/graph_descriptor_surface.dart`, `workspace_scanner.dart`, `lint_rules.dart` |
+| `INV-01` | `features/*_mfe` never imports another `features/*_mfe`; cross-MFE calls use `contracts/*` via `MicroContractBus` | `packages/facetd_lints/lib/src/lint_rules.dart` |
+| `INV-02` | `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages, and `contracts/*` never depend on `flutter` or `dart:ui` | `packages/facetd_lints/lib/src/lint_rules.dart` |
+| `INV-03` | `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and token families use `sealed` roots + `final` leaves; address leaves are `const` with `static const String nodeId` | `packages/facetd_lints/lib/src/lint_rules.dart` |
+| `INV-04` | Feature MFEs (incl. `test/` and `*.sandbox.g.dart`) never use `Color(0x...)` or `Colors.*`; resolve via `context.tokens.resolve*(...)` | `packages/facetd_lints/lib/src/lint_rules.dart` |
+| `INV-05` | Mounted MFE routes wrap widgets in `MicroBoundary` (`buildPage` + per-route child `MicroScope` disposed on pop while module scope survives) | `packages/facetd_lints/lib/src/lint_rules.dart`, `micro_boundary.dart` |
+| `INV-06` | Contracts carry `@MicroContract(name, version:)`, `*ContractVersion`, and committed `contract.lock.json` (major = breaking, minor = additive); `@MicroFrontend(requires:)` checked by host | `packages/facetd_lints/lib/src/contract_surface.dart` |
+| `INV-07` | `*.descriptor.g.dart` is scanner-literal importing only `facetd_annotations` and `*_contract` (`IdClash`, `DanglingAddress`); UI MFEs imported `deferred as` externally (`*.descriptor.g.dart` eager exception; headless MFEs eager) | `packages/facetd_lints/lib/src/graph_descriptor_surface.dart`, `workspace_scanner.dart`, `lint_rules.dart` |
+| `INV-08` | Non-pure-Dart Flutter packages import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` rather than legacy `flutter/material.dart` / `flutter/cupertino.dart` | `packages/facetd_lints/lib/src/lint_rules.dart` |
 
 ---
 
 ## 4. Codegen Dependency Order & Suffixes
 
 Generated artifacts are `build_to: source` and committed (never hand-edited):
-1. `packages/mfe_tokens_flutter` (`lib/tokens/default.tokens.g.dart`) and `packages/mfe_tokens_jaspr` (`lib/tokens/default.css_tokens.g.dart`) — regenerate **first** if token JSON/builder changes.
-2. `features/*_mfe` (`*.mfe.g.dart`, `*.sandbox.g.dart`, `*.descriptor.g.dart`) — regenerate via `dart run melos run codegen`.
-3. `apps/host_shell` (`lib/app.host.g.dart`) — regenerated via `dart run melos run codegen` after MFE descriptors update.
-4. `contracts/*/contract.lock.json` — regenerate via `dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks` after deliberate `@MicroContract` semver bumps.
+1. `packages/facetd_tokens_flutter` (`lib/tokens/default.tokens.g.dart`) and `packages/facetd_tokens_jaspr` (`lib/tokens/default.css_tokens.g.dart`) — regenerate **first** if token JSON/builder changes.
+2. `features/*_mfe` (`*.mfe.g.dart`, `*.jaspr.g.dart`, `*.sandbox.g.dart`, `*.descriptor.g.dart`) — regenerate via `dart run melos run codegen`.
+3. `apps/*` (`lib/app.host.g.dart`, `lib/app.jaspr_host.g.dart`) — regenerated via `dart run melos run codegen` after MFE descriptors update.
+4. `contracts/*/contract.lock.json` — regenerate via `dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks` after deliberate `@MicroContract` semver bumps.
 
 ---
 
@@ -84,11 +92,9 @@ dart run melos run codegen:check
 
 ---
 
-## 6. Current `0.1.0` Codebase Baseline & Known Doc Drift
+## 6. Codebase Notes
 
-Live code on `origin/integration` (`4fb160d`) already includes:
-- M17 typed navigation graph (`MfeGraphDescriptor`, `MicroNodeSpec`, `match`, `locate`, `pathFor`, `validate`, `MicroApp`, `MfeLoader`).
-- M18.1–M18.6 (`ShellNodeSpec` + `ShellNavigator`, `locate(via:)`, `MfeLoader.prefetchNear(k)`, `CapabilityGrants.denied` deny-override + `reevaluateGrants()`, sealed `ParamType` + `RegexParam`, `toMermaid` + `MfeBundlesPanel`).
-- Removal of `MicroAppModule.handleRoute` and `onGenerateRoute` in favor of `buildPage` and `@MicroHost` composition.
-- Remaining cleanup noted in `CHANGELOG.md`: `MfeManifest` removal once all call sites migrate to composition (M18.7), plus open M13 items (#12, #32) and M18 backlog notes (`.context/kanban/board.yaml`).
-- Known pre-existing doc drift for `mfe-context-loop` to audit/sync: `.context/kanban/board.yaml` still lists M18 as unsliced backlog despite M18.1–M18.6 in `CHANGELOG.md`/source, and `AGENTS.md`/`CLAUDE.md` contain legacy `handleRoute`/`onGenerateRoute` references.
+Live code includes:
+- M17 typed navigation graph (`FacetdGraphDescriptor`, `MicroNodeSpec`, `match`, `locate`, `pathFor`, `validate`, `MicroApp`, `FacetdLoader`).
+- M18–M21 (`ShellNodeSpec` + `ShellNavigator`, `locate(via:)`, `FacetdLoader.prefetchNear(k)`, `CapabilityGrants.denied` deny-override + `reevaluateGrants()`, `CompositeMicroScope` / `DagScopePool` / `DagScopeLease`, sealed `ParamType` + `RegexParam`, `toMermaid` + `FacetdBundlesPanel`).
+- M27 pure-Dart extraction (`facetd`), W3C token IR (`facetd_tokens_*`), declarative UI AST (`facetd_ui`, `facetd_ui_flutter`, `facetd_ui_jaspr`), and Jaspr SSR runtime/codegen (`facetd_jaspr`, `facetd_jaspr_codegen`).

@@ -1,4 +1,4 @@
-# Cursor — `flutter_mfe` Entrypoint
+# Cursor — Facetd Entrypoint
 
 Thin discovery shim; maintain all repository guidance once inside [`.context/`](.context/README.md).
 

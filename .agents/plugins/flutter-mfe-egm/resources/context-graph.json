@@ -1,66 +1,66 @@
 {
   "version": 1,
-  "graphId": "flutter_mfe",
+  "graphId": "facetd",
   "baseline": "0.1.0",
   "invariants": {
     "INV-01": {
       "title": "Strict MFE Isolation",
       "summary": "features/*_mfe never imports another features/*_mfe; cross-MFE communication flows strictly via contracts/*_contract over MicroContractBus.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
     },
     "INV-02": {
       "title": "Pure Dart Contracts & Annotations",
-      "summary": "packages/mfe_annotations, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.",
+      "summary": "packages/facetd_annotations, packages/facetd, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
     },
     "INV-03": {
       "title": "Exhaustive Sealed Unions",
       "summary": "MicroIntent, MicroResult, MicroNodeAddress, MicroResolution<R>, and generated semantic tokens form sealed hierarchies with final leaves; address leaves are const with static const String nodeId.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
     },
     "INV-04": {
       "title": "Zero Raw Visual Literals in MFEs",
       "summary": "Feature MFEs (including tests and generated sandboxes) must not use Color(0x...) or Colors.*; visuals resolve via context.tokens.resolve*(...).",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
     },
     "INV-05": {
       "title": "Subtree Crash Containment",
       "summary": "Every mounted MFE route is wrapped in MicroBoundary via buildPage with a per-route child MicroScope disposed on pop while the module scope survives.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart",
-        "packages/mfe_core/lib/src/micro_boundary.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart",
+        "packages/facetd_flutter/lib/src/micro_boundary.dart"
       ]
     },
     "INV-06": {
       "title": "Semantic Contract Versioning",
       "summary": "Contracts declare @MicroContract(name, version:) + *ContractVersion const + contract.lock.json; major bump for breaking changes, minor for additive; host enforces requires constraints.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/contract_surface.dart",
-        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+        "packages/facetd_lints/lib/src/contract_surface.dart",
+        "packages/facetd_lints/lib/src/workspace_scanner.dart"
       ]
     },
     "INV-07": {
       "title": "Descriptor & Deferred Chunk Imports",
-      "summary": "*.descriptor.g.dart is scanner-literal importing only mfe_annotations and *_contract (no IdClash or DanglingAddress); external imports of UI MFEs use deferred as (*.descriptor.g.dart eager exception).",
+      "summary": "*.descriptor.g.dart is scanner-literal importing only facetd_annotations and *_contract (no IdClash or DanglingAddress); external imports of UI MFEs use deferred as (*.descriptor.g.dart eager exception).",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/graph_descriptor_surface.dart",
-        "packages/mfe_lints/lib/src/lint_rules.dart",
-        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+        "packages/facetd_lints/lib/src/graph_descriptor_surface.dart",
+        "packages/facetd_lints/lib/src/lint_rules.dart",
+        "packages/facetd_lints/lib/src/workspace_scanner.dart"
       ]
     },
     "INV-08": {
       "title": "Separated UI Libraries",
       "summary": "Flutter packages, features, and hosts import package:material_ui/material_ui.dart and package:cupertino_ui/cupertino_ui.dart rather than legacy bundled flutter/material.dart or flutter/cupertino.dart.",
       "enforcedBy": [
-        "packages/mfe_lints/lib/src/lint_rules.dart"
+        "packages/facetd_lints/lib/src/lint_rules.dart"
       ]
     }
   },
@@ -80,7 +80,7 @@
       "inherits": ["pure-dart-foundation"],
       "invariants": ["INV-01", "INV-06"],
       "commands": [
-        "dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks",
+        "dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks",
         "dart run melos run lint:invariants"
       ],
       "gotchas": [
@@ -104,7 +104,7 @@
       "inherits": ["flutter-runtime"],
       "invariants": ["INV-02"],
       "commands": [
-        "cd packages/mfe_concurrency && flutter test"
+        "cd packages/facetd_concurrency && flutter test"
       ],
       "gotchas": [
         "Awaiting compute() inside fake-async deadlocks in tester.runAsync; inject an inline IsolateManager subclass or alternate runAsync(delay) with pump().",
@@ -115,12 +115,12 @@
       "inherits": ["flutter-runtime"],
       "invariants": ["INV-03", "INV-04"],
       "commands": [
-        "cd packages/mfe_tokens_flutter && dart run build_runner build --delete-conflicting-outputs",
+        "cd packages/facetd_tokens_flutter && dart run build_runner build --delete-conflicting-outputs",
         "dart run melos run codegen",
         "dart run melos run test:goldens"
       ],
       "gotchas": [
-        "Regenerate packages/mfe_tokens_flutter BEFORE running melos codegen across features/*_mfe.",
+        "Regenerate packages/facetd_tokens_flutter BEFORE running melos codegen across features/*_mfe.",
         "Golden tests are tagged @Tags(['golden']) under test/goldens/, call setUpAll(loadGoldenFonts), and are verified on macOS CI only."
       ]
     },
@@ -128,7 +128,7 @@
       "inherits": ["pure-dart-foundation"],
       "invariants": ["INV-05", "INV-06", "INV-07"],
       "commands": [
-        "cd packages/mfe_codegen && dart test",
+        "cd packages/facetd_codegen && dart test",
         "dart run melos run codegen:check"
       ],
       "gotchas": [
@@ -139,11 +139,11 @@
       "inherits": ["pure-dart-foundation"],
       "invariants": ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08"],
       "commands": [
-        "cd packages/mfe_lints && dart test",
+        "cd packages/facetd_lints && dart test",
         "dart run melos run lint:invariants"
       ],
       "gotchas": [
-        "MfeLinter rules run on unresolved AST (syntactic shape + root-relative forward-slash file paths)."
+        "FacetdLinter rules run on unresolved AST (syntactic shape + root-relative forward-slash file paths)."
       ]
     },
     "headless-feature-mfe": {
@@ -181,7 +181,7 @@
       "gotchas": [
         "Host dashboard contains a perpetual spinner; pump fixed Duration rather than pumpAndSettle.",
         "Call setUpAll(warmUpFederatedLibraries) before testing deferred routes under fake-async.",
-        "Prefer @MicroHost composition (app.host.g.dart) over hand-written MfeManifest lists."
+        "Use @MicroHost composition (app.host.g.dart) for declarative host generation."
       ]
     }
   },
@@ -203,33 +203,33 @@
   },
   "packages": [
     {
-      "id": "mfe_annotations",
-      "path": "packages/mfe_annotations",
+      "id": "facetd_annotations",
+      "path": "packages/facetd_annotations",
       "layer": "pure-dart-foundation",
       "dependsOn": [],
       "entryFiles": [
-        "packages/mfe_annotations/lib/mfe_annotations.dart",
-        "packages/mfe_annotations/lib/src/annotations.dart",
-        "packages/mfe_annotations/lib/src/contracts.dart",
-        "packages/mfe_annotations/lib/src/graph.dart",
-        "packages/mfe_annotations/lib/src/graph_engine.dart",
-        "packages/mfe_annotations/lib/src/host.dart",
-        "packages/mfe_annotations/lib/src/mermaid.dart"
+        "packages/facetd_annotations/lib/facetd_annotations.dart",
+        "packages/facetd_annotations/lib/src/annotations.dart",
+        "packages/facetd_annotations/lib/src/contracts.dart",
+        "packages/facetd_annotations/lib/src/graph.dart",
+        "packages/facetd_annotations/lib/src/graph_engine.dart",
+        "packages/facetd_annotations/lib/src/host.dart",
+        "packages/facetd_annotations/lib/src/mermaid.dart"
       ],
       "tests": [
-        "packages/mfe_annotations/test/graph_test.dart",
-        "packages/mfe_annotations/test/mermaid_test.dart",
-        "packages/mfe_annotations/test/resolution_test.dart"
+        "packages/facetd_annotations/test/graph_test.dart",
+        "packages/facetd_annotations/test/mermaid_test.dart",
+        "packages/facetd_annotations/test/resolution_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_annotations && dart test"
+      "testCommand": "cd packages/facetd_annotations && dart test"
     },
     {
       "id": "checkout_contract",
       "path": "contracts/checkout_contract",
       "layer": "domain-contract",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
         "contracts/checkout_contract/lib/checkout_contract.dart",
         "contracts/checkout_contract/contract.lock.json"
@@ -245,7 +245,7 @@
       "id": "catalog_contract",
       "path": "contracts/catalog_contract",
       "layer": "domain-contract",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
         "contracts/catalog_contract/lib/catalog_contract.dart",
         "contracts/catalog_contract/contract.lock.json"
@@ -258,142 +258,142 @@
       "testCommand": "cd contracts/catalog_contract && dart test"
     },
     {
-      "id": "mfe_core",
-      "path": "packages/mfe_core",
+      "id": "facetd_flutter",
+      "path": "packages/facetd_flutter",
       "layer": "flutter-runtime",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
-        "packages/mfe_core/lib/mfe_core.dart",
-        "packages/mfe_core/lib/src/micro_app.dart",
-        "packages/mfe_core/lib/src/micro_boundary.dart",
-        "packages/mfe_core/lib/src/micro_contract_bus.dart",
-        "packages/mfe_core/lib/src/micro_federation_registry.dart",
-        "packages/mfe_core/lib/src/mfe_loader.dart",
-        "packages/mfe_core/lib/src/micro_router.dart",
-        "packages/mfe_core/lib/src/micro_scope.dart",
-        "packages/mfe_core/lib/src/shell_navigator.dart"
+        "packages/facetd_flutter/lib/facetd_flutter.dart",
+        "packages/facetd_flutter/lib/src/micro_app.dart",
+        "packages/facetd_flutter/lib/src/micro_boundary.dart",
+        "packages/facetd_flutter/lib/src/micro_contract_bus.dart",
+        "packages/facetd_flutter/lib/src/micro_federation_registry.dart",
+        "packages/facetd_flutter/lib/src/facetd_loader.dart",
+        "packages/facetd_flutter/lib/src/micro_router.dart",
+        "packages/facetd_flutter/lib/src/micro_scope.dart",
+        "packages/facetd_flutter/lib/src/shell_navigator.dart"
       ],
       "tests": [
-        "packages/mfe_core/test/mfe_core_test.dart",
-        "packages/mfe_core/test/mfe_bundles_panel_test.dart",
-        "packages/mfe_core/test/mfe_chunk_installer_test.dart",
-        "packages/mfe_core/test/mfe_loader_test.dart",
-        "packages/mfe_core/test/micro_app_test.dart",
-        "packages/mfe_core/test/micro_router_test.dart",
-        "packages/mfe_core/test/micro_telemetry_test.dart",
-        "packages/mfe_core/test/runtime_router_wave2_test.dart"
+        "packages/facetd_flutter/test/facetd_flutter_test.dart",
+        "packages/facetd_flutter/test/facetd_bundles_panel_test.dart",
+        "packages/facetd_flutter/test/facetd_chunk_installer_test.dart",
+        "packages/facetd_flutter/test/facetd_loader_test.dart",
+        "packages/facetd_flutter/test/micro_app_test.dart",
+        "packages/facetd_flutter/test/micro_router_test.dart",
+        "packages/facetd_flutter/test/micro_telemetry_test.dart",
+        "packages/facetd_flutter/test/runtime_router_wave2_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_core && flutter test"
+      "testCommand": "cd packages/facetd_flutter && flutter test"
     },
     {
-      "id": "mfe_runtime",
-      "path": "packages/mfe_runtime",
+      "id": "facetd",
+      "path": "packages/facetd",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
-        "packages/mfe_runtime/lib/mfe_runtime.dart",
-        "packages/mfe_runtime/lib/src/capability_grants.dart",
-        "packages/mfe_runtime/lib/src/dag_scope_pool.dart",
-        "packages/mfe_runtime/lib/src/mfe_loader.dart",
-        "packages/mfe_runtime/lib/src/micro_contract_bus.dart",
-        "packages/mfe_runtime/lib/src/micro_scope.dart"
+        "packages/facetd/lib/facetd.dart",
+        "packages/facetd/lib/src/capability_grants.dart",
+        "packages/facetd/lib/src/dag_scope_pool.dart",
+        "packages/facetd/lib/src/facetd_loader.dart",
+        "packages/facetd/lib/src/micro_contract_bus.dart",
+        "packages/facetd/lib/src/micro_scope.dart"
       ],
       "tests": [
-        "packages/mfe_runtime/test/runtime_test.dart",
-        "packages/mfe_runtime/test/loader_acl_test.dart"
+        "packages/facetd/test/runtime_test.dart",
+        "packages/facetd/test/loader_acl_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
       "testCommand": "bash tool/test_pure_runtime.sh"
     },
     {
-      "id": "mfe_ui",
-      "path": "packages/mfe_ui",
+      "id": "facetd_ui",
+      "path": "packages/facetd_ui",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_tokens_core"],
+      "dependsOn": ["facetd_annotations", "facetd", "facetd_tokens_core"],
       "entryFiles": [
-        "packages/mfe_ui/lib/mfe_ui.dart",
-        "packages/mfe_ui/lib/src/nodes.dart",
-        "packages/mfe_ui/lib/src/view_controller.dart"
+        "packages/facetd_ui/lib/facetd_ui.dart",
+        "packages/facetd_ui/lib/src/nodes.dart",
+        "packages/facetd_ui/lib/src/view_controller.dart"
       ],
       "tests": [
-        "packages/mfe_ui/test/mfe_ui_test.dart"
+        "packages/facetd_ui/test/facetd_ui_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_ui && dart test"
+      "testCommand": "cd packages/facetd_ui && dart test"
     },
     {
-      "id": "mfe_ui_flutter",
-      "path": "packages/mfe_ui_flutter",
+      "id": "facetd_ui_flutter",
+      "path": "packages/facetd_ui_flutter",
       "layer": "flutter-runtime",
-      "dependsOn": ["mfe_core", "mfe_runtime", "mfe_ui", "mfe_tokens_core", "mfe_tokens_flutter"],
+      "dependsOn": ["facetd_flutter", "facetd", "facetd_ui", "facetd_tokens_core", "facetd_tokens_flutter"],
       "entryFiles": [
-        "packages/mfe_ui_flutter/lib/mfe_ui_flutter.dart",
-        "packages/mfe_ui_flutter/lib/src/flutter_node_renderer.dart",
-        "packages/mfe_ui_flutter/lib/src/flutter_view_host.dart",
-        "packages/mfe_ui_flutter/lib/src/token_mapping.dart"
+        "packages/facetd_ui_flutter/lib/facetd_ui_flutter.dart",
+        "packages/facetd_ui_flutter/lib/src/flutter_node_renderer.dart",
+        "packages/facetd_ui_flutter/lib/src/flutter_view_host.dart",
+        "packages/facetd_ui_flutter/lib/src/token_mapping.dart"
       ],
       "tests": [
-        "packages/mfe_ui_flutter/test/mfe_ui_flutter_test.dart"
+        "packages/facetd_ui_flutter/test/facetd_ui_flutter_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_ui_flutter && flutter test"
+      "testCommand": "cd packages/facetd_ui_flutter && flutter test"
     },
     {
-      "id": "mfe_jaspr",
-      "path": "packages/mfe_jaspr",
+      "id": "facetd_jaspr",
+      "path": "packages/facetd_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_annotations", "mfe_runtime"],
+      "dependsOn": ["facetd_annotations", "facetd"],
       "entryFiles": [
-        "packages/mfe_jaspr/lib/mfe_jaspr.dart",
-        "packages/mfe_jaspr/lib/src/jaspr_micro_app.dart",
-        "packages/mfe_jaspr/lib/src/jaspr_micro_router.dart"
+        "packages/facetd_jaspr/lib/facetd_jaspr.dart",
+        "packages/facetd_jaspr/lib/src/jaspr_micro_app.dart",
+        "packages/facetd_jaspr/lib/src/jaspr_micro_router.dart"
       ],
       "tests": [
-        "packages/mfe_jaspr/test/jaspr_micro_router_test.dart",
-        "packages/mfe_jaspr/test/jaspr_micro_boundary_test.dart"
+        "packages/facetd_jaspr/test/jaspr_micro_router_test.dart",
+        "packages/facetd_jaspr/test/jaspr_micro_boundary_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_jaspr && dart test"
+      "testCommand": "cd packages/facetd_jaspr && dart test"
     },
     {
-      "id": "mfe_ui_jaspr",
-      "path": "packages/mfe_ui_jaspr",
+      "id": "facetd_ui_jaspr",
+      "path": "packages/facetd_ui_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_tokens_core", "mfe_tokens_jaspr", "mfe_runtime", "mfe_jaspr", "mfe_ui"],
+      "dependsOn": ["facetd_tokens_core", "facetd_tokens_jaspr", "facetd", "facetd_jaspr", "facetd_ui"],
       "entryFiles": [
-        "packages/mfe_ui_jaspr/lib/mfe_ui_jaspr.dart",
-        "packages/mfe_ui_jaspr/lib/src/jaspr_node_renderer.dart",
-        "packages/mfe_ui_jaspr/lib/src/jaspr_view_host.dart"
+        "packages/facetd_ui_jaspr/lib/facetd_ui_jaspr.dart",
+        "packages/facetd_ui_jaspr/lib/src/jaspr_node_renderer.dart",
+        "packages/facetd_ui_jaspr/lib/src/jaspr_view_host.dart"
       ],
       "tests": [
-        "packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart"
+        "packages/facetd_ui_jaspr/test/facetd_ui_jaspr_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_ui_jaspr && dart test"
+      "testCommand": "cd packages/facetd_ui_jaspr && dart test"
     },
     {
-      "id": "mfe_jaspr_codegen",
-      "path": "packages/mfe_jaspr_codegen",
+      "id": "facetd_jaspr_codegen",
+      "path": "packages/facetd_jaspr_codegen",
       "layer": "build-codegen",
-      "dependsOn": ["mfe_annotations", "mfe_codegen", "mfe_jaspr"],
+      "dependsOn": ["facetd_annotations", "facetd_codegen", "facetd_jaspr"],
       "entryFiles": [
-        "packages/mfe_jaspr_codegen/lib/mfe_jaspr_codegen.dart",
-        "packages/mfe_jaspr_codegen/lib/src/jaspr_host_emitter.dart",
-        "packages/mfe_jaspr_codegen/lib/src/jaspr_module_generator.dart"
+        "packages/facetd_jaspr_codegen/lib/facetd_jaspr_codegen.dart",
+        "packages/facetd_jaspr_codegen/lib/src/jaspr_host_emitter.dart",
+        "packages/facetd_jaspr_codegen/lib/src/jaspr_module_generator.dart"
       ],
       "tests": [
-        "packages/mfe_jaspr_codegen/test/jaspr_emitters_test.dart"
+        "packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_jaspr_codegen && dart test"
+      "testCommand": "cd packages/facetd_jaspr_codegen && dart test"
     },
     {
       "id": "mmg_lints",
@@ -413,7 +413,7 @@
       "id": "launchpad_tasks_contract",
       "path": "contracts/launchpad_tasks_contract",
       "layer": "domain-contract",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
         "contracts/launchpad_tasks_contract/lib/launchpad_tasks_contract.dart",
         "contracts/launchpad_tasks_contract/lib/tasks_graph.dart",
@@ -430,7 +430,7 @@
       "id": "launchpad_tasks_feature",
       "path": "packages/launchpad_tasks_feature",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_tokens_core", "mfe_ui", "launchpad_tasks_contract"],
+      "dependsOn": ["facetd_annotations", "facetd", "facetd_tokens_core", "facetd_ui", "launchpad_tasks_contract"],
       "entryFiles": [
         "packages/launchpad_tasks_feature/lib/launchpad_tasks_feature.dart"
       ],
@@ -445,7 +445,7 @@
       "id": "launchpad_tasks_flutter_mfe",
       "path": "features/launchpad_tasks_flutter_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_ui", "mfe_ui_flutter", "mfe_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_ui", "facetd_ui_flutter", "facetd_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature"],
       "entryFiles": [
         "features/launchpad_tasks_flutter_mfe/lib/tasks_module.dart",
         "features/launchpad_tasks_flutter_mfe/lib/tasks_module.descriptor.g.dart",
@@ -463,7 +463,7 @@
       "id": "launchpad_tasks_jaspr_mfe",
       "path": "features/launchpad_tasks_jaspr_mfe",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_annotations", "mfe_runtime", "mfe_jaspr", "mfe_ui", "mfe_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature"],
+      "dependsOn": ["facetd_annotations", "facetd", "facetd_jaspr", "facetd_ui", "facetd_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature"],
       "entryFiles": [
         "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.dart",
         "features/launchpad_tasks_jaspr_mfe/lib/tasks_module.descriptor.g.dart",
@@ -480,7 +480,7 @@
       "id": "launchpad_flutter",
       "path": "apps/launchpad_flutter",
       "layer": "host-application",
-      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_ui", "mfe_ui_flutter", "mfe_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_flutter_mfe"],
+      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_ui", "facetd_ui_flutter", "facetd_tokens_flutter", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_flutter_mfe"],
       "entryFiles": [
         "apps/launchpad_flutter/lib/app.dart",
         "apps/launchpad_flutter/lib/app.host.g.dart",
@@ -497,7 +497,7 @@
       "id": "launchpad_jaspr",
       "path": "apps/launchpad_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_tokens_jaspr", "mfe_annotations", "mfe_runtime", "mfe_jaspr", "mfe_ui", "mfe_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_jaspr_mfe"],
+      "dependsOn": ["facetd_tokens_jaspr", "facetd_annotations", "facetd", "facetd_jaspr", "facetd_ui", "facetd_ui_jaspr", "launchpad_tasks_contract", "launchpad_tasks_feature", "launchpad_tasks_jaspr_mfe"],
       "entryFiles": [
         "apps/launchpad_jaspr/lib/app.dart",
         "apps/launchpad_jaspr/lib/app.jaspr_host.g.dart",
@@ -512,131 +512,131 @@
       "testCommand": "cd apps/launchpad_jaspr && dart test"
     },
     {
-      "id": "mfe_concurrency",
-      "path": "packages/mfe_concurrency",
+      "id": "facetd_concurrency",
+      "path": "packages/facetd_concurrency",
       "layer": "flutter-concurrency",
-      "dependsOn": ["mfe_annotations", "mfe_core"],
+      "dependsOn": ["facetd_annotations", "facetd_flutter"],
       "entryFiles": [
-        "packages/mfe_concurrency/lib/mfe_concurrency.dart",
-        "packages/mfe_concurrency/lib/src/data_envelope.dart",
-        "packages/mfe_concurrency/lib/src/headless_micro_module.dart",
-        "packages/mfe_concurrency/lib/src/isolate_manager.dart"
+        "packages/facetd_concurrency/lib/facetd_concurrency.dart",
+        "packages/facetd_concurrency/lib/src/data_envelope.dart",
+        "packages/facetd_concurrency/lib/src/headless_micro_module.dart",
+        "packages/facetd_concurrency/lib/src/isolate_manager.dart"
       ],
       "tests": [
-        "packages/mfe_concurrency/test/mfe_concurrency_test.dart"
+        "packages/facetd_concurrency/test/facetd_concurrency_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_concurrency && flutter test"
+      "testCommand": "cd packages/facetd_concurrency && flutter test"
     },
     {
-      "id": "mfe_tokens_core",
-      "path": "packages/mfe_tokens_core",
+      "id": "facetd_tokens_core",
+      "path": "packages/facetd_tokens_core",
       "layer": "pure-dart-foundation",
       "dependsOn": [],
       "entryFiles": [
-        "packages/mfe_tokens_core/lib/mfe_tokens_core.dart",
-        "packages/mfe_tokens_core/lib/ir.dart",
-        "packages/mfe_tokens_core/lib/src/dtcg_ir.dart"
+        "packages/facetd_tokens_core/lib/facetd_tokens_core.dart",
+        "packages/facetd_tokens_core/lib/ir.dart",
+        "packages/facetd_tokens_core/lib/src/dtcg_ir.dart"
       ],
       "tests": [
-        "packages/mfe_tokens_core/test/mfe_tokens_core_test.dart"
+        "packages/facetd_tokens_core/test/facetd_tokens_core_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_tokens_core && dart test"
+      "testCommand": "cd packages/facetd_tokens_core && dart test"
     },
     {
-      "id": "mfe_tokens_flutter",
-      "path": "packages/mfe_tokens_flutter",
+      "id": "facetd_tokens_flutter",
+      "path": "packages/facetd_tokens_flutter",
       "layer": "design-system",
-      "dependsOn": ["mfe_tokens_core"],
+      "dependsOn": ["facetd_tokens_core"],
       "entryFiles": [
-        "packages/mfe_tokens_flutter/build.yaml",
-        "packages/mfe_tokens_flutter/lib/src/builder.dart",
-        "packages/mfe_tokens_flutter/lib/src/flutter_token_emitter.dart",
-        "packages/mfe_tokens_flutter/lib/testing.dart",
-        "packages/mfe_tokens_flutter/lib/tokens/default.tokens.json",
-        "packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart"
+        "packages/facetd_tokens_flutter/build.yaml",
+        "packages/facetd_tokens_flutter/lib/src/builder.dart",
+        "packages/facetd_tokens_flutter/lib/src/flutter_token_emitter.dart",
+        "packages/facetd_tokens_flutter/lib/testing.dart",
+        "packages/facetd_tokens_flutter/lib/tokens/default.tokens.json",
+        "packages/facetd_tokens_flutter/lib/tokens/default.tokens.g.dart"
       ],
       "tests": [
-        "packages/mfe_tokens_flutter/test/mfe_tokens_flutter_test.dart",
-        "packages/mfe_tokens_flutter/test/goldens/tokens_golden_test.dart"
+        "packages/facetd_tokens_flutter/test/facetd_tokens_flutter_test.dart",
+        "packages/facetd_tokens_flutter/test/goldens/tokens_golden_test.dart"
       ],
       "generatedGlobs": ["*.tokens.g.dart"],
       "contracts": [],
-      "testCommand": "cd packages/mfe_tokens_flutter && flutter test --exclude-tags golden"
+      "testCommand": "cd packages/facetd_tokens_flutter && flutter test --exclude-tags golden"
     },
     {
-      "id": "mfe_tokens_jaspr",
-      "path": "packages/mfe_tokens_jaspr",
+      "id": "facetd_tokens_jaspr",
+      "path": "packages/facetd_tokens_jaspr",
       "layer": "pure-dart-foundation",
-      "dependsOn": ["mfe_tokens_core"],
+      "dependsOn": ["facetd_tokens_core"],
       "entryFiles": [
-        "packages/mfe_tokens_jaspr/build.yaml",
-        "packages/mfe_tokens_jaspr/lib/src/builder.dart",
-        "packages/mfe_tokens_jaspr/lib/src/css_token_emitter.dart",
-        "packages/mfe_tokens_jaspr/lib/src/jaspr_theme.dart",
-        "packages/mfe_tokens_jaspr/lib/tokens/default.tokens.json",
-        "packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart"
+        "packages/facetd_tokens_jaspr/build.yaml",
+        "packages/facetd_tokens_jaspr/lib/src/builder.dart",
+        "packages/facetd_tokens_jaspr/lib/src/css_token_emitter.dart",
+        "packages/facetd_tokens_jaspr/lib/src/jaspr_theme.dart",
+        "packages/facetd_tokens_jaspr/lib/tokens/default.tokens.json",
+        "packages/facetd_tokens_jaspr/lib/tokens/default.css_tokens.g.dart"
       ],
       "tests": [
-        "packages/mfe_tokens_jaspr/test/mfe_tokens_jaspr_test.dart"
+        "packages/facetd_tokens_jaspr/test/facetd_tokens_jaspr_test.dart"
       ],
       "generatedGlobs": ["*.css_tokens.g.dart"],
       "contracts": [],
-      "testCommand": "cd packages/mfe_tokens_jaspr && dart test"
+      "testCommand": "cd packages/facetd_tokens_jaspr && dart test"
     },
     {
-      "id": "mfe_codegen",
-      "path": "packages/mfe_codegen",
+      "id": "facetd_codegen",
+      "path": "packages/facetd_codegen",
       "layer": "build-codegen",
-      "dependsOn": ["mfe_annotations"],
+      "dependsOn": ["facetd_annotations"],
       "entryFiles": [
-        "packages/mfe_codegen/build.yaml",
-        "packages/mfe_codegen/lib/mfe_codegen.dart",
-        "packages/mfe_codegen/lib/src/mfe_descriptor_generator.dart",
-        "packages/mfe_codegen/lib/src/mfe_host_generator.dart",
-        "packages/mfe_codegen/lib/src/mfe_module_generator.dart",
-        "packages/mfe_codegen/lib/src/mfe_module_reader.dart",
-        "packages/mfe_codegen/lib/src/mfe_sandbox_generator.dart"
+        "packages/facetd_codegen/build.yaml",
+        "packages/facetd_codegen/lib/facetd_codegen.dart",
+        "packages/facetd_codegen/lib/src/facetd_descriptor_generator.dart",
+        "packages/facetd_codegen/lib/src/facetd_host_generator.dart",
+        "packages/facetd_codegen/lib/src/facetd_module_generator.dart",
+        "packages/facetd_codegen/lib/src/facetd_module_reader.dart",
+        "packages/facetd_codegen/lib/src/facetd_sandbox_generator.dart"
       ],
       "tests": [
-        "packages/mfe_codegen/test/mfe_codegen_test.dart",
-        "packages/mfe_codegen/test/mfe_descriptor_test.dart",
-        "packages/mfe_codegen/test/mfe_host_test.dart"
+        "packages/facetd_codegen/test/facetd_codegen_test.dart",
+        "packages/facetd_codegen/test/facetd_descriptor_test.dart",
+        "packages/facetd_codegen/test/facetd_host_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_codegen && dart test"
+      "testCommand": "cd packages/facetd_codegen && dart test"
     },
     {
-      "id": "mfe_lints",
-      "path": "packages/mfe_lints",
+      "id": "facetd_lints",
+      "path": "packages/facetd_lints",
       "layer": "static-analysis-cli",
       "dependsOn": [],
       "entryFiles": [
-        "packages/mfe_lints/bin/mfe_lint.dart",
-        "packages/mfe_lints/lib/mfe_lints.dart",
-        "packages/mfe_lints/lib/src/contract_surface.dart",
-        "packages/mfe_lints/lib/src/graph_descriptor_surface.dart",
-        "packages/mfe_lints/lib/src/lint_rules.dart",
-        "packages/mfe_lints/lib/src/workspace_scanner.dart"
+        "packages/facetd_lints/bin/facetd_lint.dart",
+        "packages/facetd_lints/lib/facetd_lints.dart",
+        "packages/facetd_lints/lib/src/contract_surface.dart",
+        "packages/facetd_lints/lib/src/graph_descriptor_surface.dart",
+        "packages/facetd_lints/lib/src/lint_rules.dart",
+        "packages/facetd_lints/lib/src/workspace_scanner.dart"
       ],
       "tests": [
-        "packages/mfe_lints/test/contract_surface_test.dart",
-        "packages/mfe_lints/test/graph_descriptor_surface_test.dart",
-        "packages/mfe_lints/test/mfe_lints_test.dart"
+        "packages/facetd_lints/test/contract_surface_test.dart",
+        "packages/facetd_lints/test/graph_descriptor_surface_test.dart",
+        "packages/facetd_lints/test/facetd_lints_test.dart"
       ],
       "generatedGlobs": [],
       "contracts": [],
-      "testCommand": "cd packages/mfe_lints && dart test"
+      "testCommand": "cd packages/facetd_lints && dart test"
     },
     {
       "id": "checkout_mfe",
       "path": "features/checkout_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_tokens_flutter", "checkout_contract"],
+      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_tokens_flutter", "checkout_contract"],
       "entryFiles": [
         "features/checkout_mfe/lib/checkout_module.dart",
         "features/checkout_mfe/lib/checkout_module.descriptor.g.dart",
@@ -656,7 +656,7 @@
       "id": "catalog_mfe",
       "path": "features/catalog_mfe",
       "layer": "ui-feature-mfe",
-      "dependsOn": ["mfe_annotations", "mfe_core", "mfe_tokens_flutter", "catalog_contract", "checkout_contract"],
+      "dependsOn": ["facetd_annotations", "facetd_flutter", "facetd_tokens_flutter", "catalog_contract", "checkout_contract"],
       "entryFiles": [
         "features/catalog_mfe/lib/catalog_module.dart",
         "features/catalog_mfe/lib/catalog_module.descriptor.g.dart",
@@ -676,7 +676,7 @@
       "id": "receipt_mfe",
       "path": "features/receipt_mfe",
       "layer": "headless-feature-mfe",
-      "dependsOn": ["mfe_core", "mfe_concurrency", "catalog_contract", "checkout_contract"],
+      "dependsOn": ["facetd_flutter", "facetd_concurrency", "catalog_contract", "checkout_contract"],
       "entryFiles": [
         "features/receipt_mfe/lib/receipt_module.dart"
       ],
@@ -692,10 +692,10 @@
       "path": "apps/host_shell",
       "layer": "host-application",
       "dependsOn": [
-        "mfe_core",
-        "mfe_annotations",
-        "mfe_concurrency",
-        "mfe_tokens_flutter",
+        "facetd_flutter",
+        "facetd_annotations",
+        "facetd_concurrency",
+        "facetd_tokens_flutter",
         "checkout_contract",
         "catalog_contract",
         "checkout_mfe",
@@ -718,8 +718,8 @@
     }
   ],
   "codegenOrder": [
-    "packages/mfe_tokens_flutter",
-    "packages/mfe_tokens_jaspr",
+    "packages/facetd_tokens_flutter",
+    "packages/facetd_tokens_jaspr",
     "features/checkout_mfe",
     "features/catalog_mfe",
     "apps/host_shell"

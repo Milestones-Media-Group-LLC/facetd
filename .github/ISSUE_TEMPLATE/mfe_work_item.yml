@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        GitHub Issues are the source of truth for flutter_mfe work. See `.context/orchestration/workflow.md`
+        GitHub Issues are the source of truth for Facetd work. See `.context/orchestration/workflow.md`
         for the state labels and the `yaml:agent-handoff` comment protocol.
   - type: input
     id: task_id
