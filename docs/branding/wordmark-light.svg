@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="112" viewBox="0 0 440 112" role="img" aria-labelledby="title"><title id="title">Facetd</title><g transform="translate(9 9)"><g stroke-linejoin="round">
+  <path d="M42 2 81 24 42 46 3 24Z" fill="#67E8F9"/>
+  <path d="M3 29 39 50 39 92 3 71Z" fill="#0891B2"/>
+  <path d="M45 50 81 29 81 71 45 92Z" fill="#6366F1"/>
+  <path d="M45 50 81 71 45 92Z" fill="#A5B4FC"/>
+  <path d="M3 29 39 50 3 71Z" fill="#22D3EE"/>
+</g></g><text x="110" y="79" font-family="system-ui, sans-serif" font-size="74" font-weight="750" letter-spacing="-3" fill="#101827">facet<tspan fill="#087E98">d</tspan></text></svg>
