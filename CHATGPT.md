@@ -1,4 +1,4 @@
-# ChatGPT / Codex — `flutter_mfe` Entrypoint
+# ChatGPT / Codex — Facetd Entrypoint
 
 Thin discovery shim; maintain all repository guidance once inside [`.context/`](.context/README.md).
 

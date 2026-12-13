@@ -46,7 +46,7 @@ Skip this step in `drift` mode.
    - If the target write scope covers >= 6 packages in `bootstrap` / `full`, ask for confirmation via `ask_question` before spawning package scouts or writing files.
 2. **Spawn Topological Parallel Read-Only Scouts:**
    - **Preferred Gear 2 for >= 3 packages (`run_workflow`):** Run `ScriptPath: ".agents/plugins/flutter-mfe-egm/workflows/peanuts_bootstrap.py"` with `Args: {"packages": [...], "model": "flash"}`. It partitions packages into topological dependency waves (`pipeline(waves, ...)` -> `parallel(..., scout)`), runs `mfe-context-scout` (`model="flash"`, strict Peanut JSON schema) with bottom-up dependency export propagation, retries failed scouts once, and writes extracts under `.agents/egm-artifacts/peanuts_extract/`.
-   - **Gear 1 Fallback (1–2 packages or non-Antigravity harnesses):** Partition target packages by architectural layer (`contracts/`, `packages/`, `features/`, `apps/`) and invoke `mfe-context-scout` (`invoke_subagent`, `Workspace: "inherit"`) directly in parallel per package (or per ~1,500-line chunk for `mfe_core` / `mfe_codegen`).
+    - **Gear 1 Fallback (1–2 packages or non-Antigravity harnesses):** Partition target packages by architectural layer (`contracts/`, `packages/`, `features/`, `apps/`) and invoke `mfe-context-scout` (`invoke_subagent`, `Workspace: "inherit"`) directly in parallel per package (or per ~1,500-line chunk for `facetd_flutter` / `facetd_codegen`).
 3. **Apply EGM Correction & Modification Policy:**
    - If `<pkg>/README.md` already exists, read it first and preserve accurate developer notes while updating `Public Interface`, `Contracts Owned & Consumed`, `Enforced Invariants`, `Side Effects & Generated Artifacts`, and `Verification` from the scout's verified JSON.
    - If creating `<pkg>/README.md`, use the **Component Package Peanut Template** from [peanut-hay-templates.md](../../resources/peanut-hay-templates.md).
@@ -70,5 +70,5 @@ Skip this step in `drift` mode.
    - For docs describing intended behavior that the code fails to satisfy, classify as `ESCALATE` and offer to open/update a GitHub issue or hand off to `mfe-task-loop` rather than modifying code inside `mfe-context-loop`.
 2. After applying approved doc/context updates:
    - Re-verify that every relative Markdown link across modified files resolves on disk.
-   - Run `dart run packages/mfe_lints/bin/mfe_lint.dart` (or `dart run melos run lint:invariants`) to verify zero workspace lint regressions.
+   - Run `dart run packages/facetd_lints/bin/facetd_lint.dart` (or `dart run melos run lint:invariants`) to verify zero workspace lint regressions.
 3. Conclude with the exact path to the drift/resolution artifact and remaining open items.

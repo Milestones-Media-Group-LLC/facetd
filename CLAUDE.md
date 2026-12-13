@@ -2,7 +2,7 @@
 
 Thin entrypoint for Claude Code and Air. Follow [`AGENTS.md`](AGENTS.md) and maintain all shared repository rules inside [`.context/`](.context/README.md).
 
-**Project:** Compile-time federated, runtime-isolated Flutter microfrontends (`flutter_mfe_workspace` — Dart 3.9+ Pub Workspace + Melos 8). Working trunk: `integration` (`main` is release-only; never backmerge).
+**Project:** Facetd — compile-time federated, runtime-isolated Dart, Flutter, and Jaspr microfrontends (`facetd_workspace` — Dart 3.9+ Pub Workspace + Melos 8). Working trunk: `integration` (`main` is release-only; never backmerge).
 
 | Need | Canonical Source |
 | --- | --- |

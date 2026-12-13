@@ -17,7 +17,7 @@ contracts:
     verification:
       - contracts/checkout_contract/test/checkout_contract_test.dart
       - features/checkout_mfe/test/checkout_module_test.dart
-      - packages/mfe_lints/test/contract_surface_test.dart
+      - packages/facetd_lints/test/contract_surface_test.dart
 
   - id: catalog
     contract_version: "1.1.0"
@@ -36,54 +36,54 @@ contracts:
       - features/catalog_mfe/test/catalog_module_test.dart
       - features/receipt_mfe/test/receipt_module_test.dart
 
-  - id: mfe_tokens
+  - id: facetd_tokens
     authority:
-      - packages/mfe_tokens_jaspr/lib/tokens/default.tokens.json
-      - packages/mfe_tokens_flutter/lib/tokens/default.tokens.json
+      - packages/facetd_tokens_jaspr/lib/tokens/default.tokens.json
+      - packages/facetd_tokens_flutter/lib/tokens/default.tokens.json
     implementation:
-      - packages/mfe_tokens_core/lib/src/dtcg_ir.dart
-      - packages/mfe_tokens_jaspr/lib/src/css_token_emitter.dart
-      - packages/mfe_tokens_jaspr/lib/src/builder.dart
-      - packages/mfe_tokens_jaspr/lib/src/jaspr_theme.dart
-      - packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart
-      - packages/mfe_tokens_flutter/lib/src/flutter_token_emitter.dart
-      - packages/mfe_tokens_flutter/lib/src/builder.dart
-      - packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart
+      - packages/facetd_tokens_core/lib/src/dtcg_ir.dart
+      - packages/facetd_tokens_jaspr/lib/src/css_token_emitter.dart
+      - packages/facetd_tokens_jaspr/lib/src/builder.dart
+      - packages/facetd_tokens_jaspr/lib/src/jaspr_theme.dart
+      - packages/facetd_tokens_jaspr/lib/tokens/default.css_tokens.g.dart
+      - packages/facetd_tokens_flutter/lib/src/flutter_token_emitter.dart
+      - packages/facetd_tokens_flutter/lib/src/builder.dart
+      - packages/facetd_tokens_flutter/lib/tokens/default.tokens.g.dart
     consumers:
-      - mfe_tokens_core
-      - mfe_tokens_flutter
-      - mfe_tokens_jaspr
-      - mfe_ui
-      - mfe_ui_flutter
-      - mfe_ui_jaspr
+      - facetd_tokens_core
+      - facetd_tokens_flutter
+      - facetd_tokens_jaspr
+      - facetd_ui
+      - facetd_ui_flutter
+      - facetd_ui_jaspr
       - checkout_mfe
       - catalog_mfe
       - host_shell
       - launchpad_tasks_feature
       - launchpad_jaspr
     verification:
-      - packages/mfe_tokens_core/test/mfe_tokens_core_test.dart
-      - packages/mfe_tokens_flutter/test/mfe_tokens_flutter_test.dart
-      - packages/mfe_tokens_flutter/test/goldens/tokens_golden_test.dart
-      - packages/mfe_tokens_jaspr/test/mfe_tokens_jaspr_test.dart
-      - packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart
+      - packages/facetd_tokens_core/test/facetd_tokens_core_test.dart
+      - packages/facetd_tokens_flutter/test/facetd_tokens_flutter_test.dart
+      - packages/facetd_tokens_flutter/test/goldens/tokens_golden_test.dart
+      - packages/facetd_tokens_jaspr/test/facetd_tokens_jaspr_test.dart
+      - packages/facetd_ui_jaspr/test/facetd_ui_jaspr_test.dart
 
   - id: navigation_graph
     authority:
-      - packages/mfe_annotations/lib/src/graph.dart
-      - packages/mfe_annotations/lib/src/graph_engine.dart
-      - packages/mfe_annotations/lib/src/host.dart
-      - packages/mfe_annotations/lib/src/mermaid.dart
+      - packages/facetd_annotations/lib/src/graph.dart
+      - packages/facetd_annotations/lib/src/graph_engine.dart
+      - packages/facetd_annotations/lib/src/host.dart
+      - packages/facetd_annotations/lib/src/mermaid.dart
     implementation:
-      - packages/mfe_codegen/lib/src/mfe_descriptor_emitter.dart
-      - packages/mfe_codegen/lib/src/mfe_host_emitter.dart
-      - packages/mfe_jaspr_codegen/lib/src/jaspr_host_emitter.dart
-      - packages/mfe_core/lib/src/micro_app.dart
-      - packages/mfe_core/lib/src/micro_router.dart
-      - packages/mfe_core/lib/src/shell_navigator.dart
-      - packages/mfe_core/lib/src/mfe_bundles_panel.dart
-      - packages/mfe_jaspr/lib/src/jaspr_micro_app.dart
-      - packages/mfe_jaspr/lib/src/jaspr_micro_router.dart
+      - packages/facetd_codegen/lib/src/facetd_descriptor_emitter.dart
+      - packages/facetd_codegen/lib/src/facetd_host_emitter.dart
+      - packages/facetd_jaspr_codegen/lib/src/jaspr_host_emitter.dart
+      - packages/facetd_flutter/lib/src/micro_app.dart
+      - packages/facetd_flutter/lib/src/micro_router.dart
+      - packages/facetd_flutter/lib/src/shell_navigator.dart
+      - packages/facetd_flutter/lib/src/facetd_bundles_panel.dart
+      - packages/facetd_jaspr/lib/src/jaspr_micro_app.dart
+      - packages/facetd_jaspr/lib/src/jaspr_micro_router.dart
       - features/checkout_mfe/lib/checkout_module.descriptor.g.dart
       - features/catalog_mfe/lib/catalog_module.descriptor.g.dart
       - features/launchpad_tasks_flutter_mfe/lib/tasks_module.descriptor.g.dart
@@ -92,12 +92,12 @@ contracts:
       - apps/launchpad_flutter/lib/app.host.g.dart
       - apps/launchpad_jaspr/lib/app.jaspr_host.g.dart
     consumers:
-      - mfe_annotations
-      - mfe_codegen
-      - mfe_jaspr_codegen
-      - mfe_core
-      - mfe_jaspr
-      - mfe_lints
+      - facetd_annotations
+      - facetd_codegen
+      - facetd_jaspr_codegen
+      - facetd_flutter
+      - facetd_jaspr
+      - facetd_lints
       - checkout_mfe
       - catalog_mfe
       - host_shell
@@ -107,14 +107,14 @@ contracts:
       - launchpad_flutter
       - launchpad_jaspr
     verification:
-      - packages/mfe_annotations/test/graph_test.dart
-      - packages/mfe_annotations/test/mermaid_test.dart
-      - packages/mfe_codegen/test/mfe_descriptor_test.dart
-      - packages/mfe_codegen/test/mfe_host_test.dart
-      - packages/mfe_jaspr_codegen/test/jaspr_emitters_test.dart
-      - packages/mfe_lints/test/graph_descriptor_surface_test.dart
-      - packages/mfe_core/test/micro_app_test.dart
-      - packages/mfe_jaspr/test/jaspr_micro_router_test.dart
+      - packages/facetd_annotations/test/graph_test.dart
+      - packages/facetd_annotations/test/mermaid_test.dart
+      - packages/facetd_codegen/test/facetd_descriptor_test.dart
+      - packages/facetd_codegen/test/facetd_host_test.dart
+      - packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart
+      - packages/facetd_lints/test/graph_descriptor_surface_test.dart
+      - packages/facetd_flutter/test/micro_app_test.dart
+      - packages/facetd_jaspr/test/jaspr_micro_router_test.dart
 
   - id: launchpad_tasks
     contract_version: "0.1.0"

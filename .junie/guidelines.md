@@ -1,4 +1,4 @@
-# JetBrains Junie — `flutter_mfe` Entrypoint
+# JetBrains Junie — Facetd Entrypoint
 
 Thin discovery shim; maintain all repository guidance once inside [`.context/`](../.context/README.md).
 

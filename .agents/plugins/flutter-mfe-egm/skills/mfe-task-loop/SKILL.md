@@ -56,9 +56,9 @@ This skill orchestrates the end-to-end **Task Engineering Loop** for `flutter_mf
    - Keep `sharedFilesGuard` files (`pubspec.yaml`, `.context/kanban/board.yaml`, `apps/host_shell/lib/app.host.g.dart`) under a single coordinator/final sequential wave, never edited concurrently.
    - Escalate to Lead Architect / Elephant on any unexpected contract conflict or plan deviation.
 2. **Regenerate Derived Artifacts (Strict Order):**
-   - Step A (if tokens changed): regenerate `packages/mfe_tokens_flutter` and `packages/mfe_tokens_jaspr` (`dart run build_runner build --delete-conflicting-outputs` inside each changed token package).
+   - Step A (if tokens changed): regenerate `packages/facetd_tokens_flutter` and `packages/facetd_tokens_jaspr` (`dart run build_runner build --delete-conflicting-outputs` inside each changed token package).
    - Step B (if annotations, modules, descriptors, or `@MicroHost` changed): `dart run melos run codegen`.
-   - Step C (if `@MicroContract` surface deliberately changed + version bumped): `dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks`.
+   - Step C (if `@MicroContract` surface deliberately changed + version bumped): `dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks`.
 3. **Execute Deterministic Verification Cascade (Offload Verbose Logs):**
    - Offload raw logs to `.agents/egm-artifacts/logs/` when noisy; keep only failing assertions and exit codes in chat.
    - Run `python3 .agents/plugins/flutter-mfe-egm/scripts/resolve_context.py --validate` plus targeted single-package tests first (`dart test` for pure-Dart packages; `flutter test` for Flutter packages).

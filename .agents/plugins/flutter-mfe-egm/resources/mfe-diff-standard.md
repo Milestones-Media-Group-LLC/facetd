@@ -11,13 +11,13 @@ This standard governs post-implementation branch diffs (`git diff origin/integra
 - No unrelated refactoring, drive-by edits to untouched packages, or dead/leftover files.
 - Any newly created workspace package is added to the root `pubspec.yaml` `workspace:` list and declares `resolution: workspace`.
 
-### B. Deep Architectural Invariants (`INV-01..INV-07` — Beyond Unresolved AST Lints)
-Check both what `packages/mfe_lints` enforces automatically and semantic details an unresolved AST scanner cannot see:
+### B. Deep Architectural Invariants (`INV-01..INV-08` — Beyond Unresolved AST Lints)
+Check both what `packages/facetd_lints` enforces automatically and semantic details an unresolved AST scanner cannot see:
 1. **INV-01:** `features/*_mfe` never imports another `features/*_mfe`; cross-MFE communication flows strictly via `contracts/*_contract` over `MicroContractBus`.
-2. **INV-02:** `packages/mfe_annotations` and `contracts/*_contract` remain 100% pure Dart (`package:flutter` and `dart:ui` strictly absent from `lib/` and `pubspec.yaml`).
+2. **INV-02:** `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`), and `contracts/*_contract` remain 100% pure Dart (`package:flutter` and `dart:ui` strictly absent from `lib/` and `pubspec.yaml`).
 3. **INV-03:**
    - `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated semantic tokens (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`) use `sealed` roots and `final` leaves; `MicroNodeAddress` leaves are `const` with `static const String nodeId`.
-   - Switches across `MicroNodeSpec` (incl. `ShellNodeSpec`), `ParamType` (incl. `RegexParam`), `AclDecision`, `MfeLoadState`, `MicroResolution<R>`, and `MatchResult` remain exhaustive.
+   - Switches across `MicroNodeSpec` (incl. `ShellNodeSpec`), `ParamType` (incl. `RegexParam`), `AclDecision`, `FacetdLoadState`, `MicroResolution<R>`, and `MatchResult` remain exhaustive.
 4. **INV-04:** Feature MFEs (including `lib/`, `test/`, and `*.sandbox.g.dart`) contain zero `Color(0x...)` or `Colors.*` literals; all visuals resolve via `context.tokens.resolve*(...)`.
 5. **INV-05:**
    - Every mounted MFE route uses `MicroBoundary` and builds pages via `buildPage` (not removed `handleRoute`/`onGenerateRoute`).
@@ -28,20 +28,20 @@ Check both what `packages/mfe_lints` enforces automatically and semantic details
    - Breaking contract changes bump major; additive changes bump minor.
    - MFEs declare accurate `@MicroFrontend(requires:)`; hosts enforce compatibility via `providedContracts`.
 7. **INV-07:**
-   - `*.descriptor.g.dart` is scanner-literal, imports only `mfe_annotations` and `*_contract`, has unique node ids (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
+   - `*.descriptor.g.dart` is scanner-literal, imports only `facetd_annotations` and `*_contract`, has unique node ids (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
    - External imports of UI MFEs use `deferred as` (eager exception: `*.descriptor.g.dart`; test/sandbox files exempt). Headless MFEs with no descriptor stay eager.
    - New host composition uses `@MicroHost` (`app.host.g.dart`) and `MicroApp` rather than adding hand-written `MfeManifest` lists.
 
 ### C. Generated Code & Lock Hygiene
 - Zero hand-edits to `*.tokens.g.dart`, `*.mfe.g.dart`, `*.sandbox.g.dart`, `*.descriptor.g.dart`, or `*.host.g.dart`.
 - `dart run melos run codegen:check` is expected clean (`git status --porcelain -- '*.g.dart'` empty).
-- `contracts/*/contract.lock.json` matches current contract AST (`mfe_lint` clean).
+- `contracts/*/contract.lock.json` matches current contract AST (`facetd_lint` clean).
 
 ### D. Runtime, Navigation, ACL, Loader, Concurrency & Testing
 - Route transitions inside MFEs use `MicroNavigation.of(context).push(...)` (not raw `Navigator.pushNamed`) so URLs stay synchronized.
 - Nested navigators via `ShellNodeSpec` mount `ShellNavigator` with a `NodeKey`-derived restoration scope.
 - Capability grants honor `CapabilityGrants.denied` precedence (deny-override) and reactive `reevaluateGrants()`.
-- `MfeLoader` backoff/retry uses injectable `MfeClock` (`FakeMfeClock` in tests) and respects `prefetchNear(k)` + on-demand preemption.
+- `FacetdLoader` backoff/retry uses injectable `FacetdClock` (`FakeFacetdClock` in tests) and respects `prefetchNear(k)` + on-demand preemption.
 - `TransferableDataEnvelope` and `IsolateManager` maintain web fallback compatibility.
 - Tests avoid the 5 documented `flutter_mfe` pitfalls: `warmUpFederatedLibraries` in `setUpAll`, fixed `pump(Duration)` over `pumpAndSettle` on the dashboard, inline `IsolateManager` (or `runAsync` alternation) instead of deadlocking `compute`, `find.text(...)` for `ElevatedButton.icon`, and `@Tags(['golden'])` + `loadGoldenFonts` for golden tests.
 - UI screens maintain accessibility checks (`test/accessibility_test.dart` patterns, semantics labels, contrast/tap targets).
