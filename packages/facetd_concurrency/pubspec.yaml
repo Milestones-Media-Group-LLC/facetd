@@ -1,0 +1,26 @@
+name: facetd_concurrency
+description: Isolate offloading, zero-copy transferable envelopes, and headless background modules for Facetd microfrontends.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - isolate
+  - concurrency
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+  flutter: ">=3.50.0"
+dependencies:
+  crypto: ^3.0.0
+  flutter:
+    sdk: flutter
+  facetd_annotations: ^0.1.0
+  facetd_flutter: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.25.0

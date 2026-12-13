@@ -9,11 +9,11 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  mfe_annotations: any
-  mfe_core: any
-  mfe_ui: any
-  mfe_ui_flutter: any
-  mfe_tokens_flutter: any
+  facetd_annotations: any
+  facetd_flutter: any
+  facetd_ui: any
+  facetd_ui_flutter: any
+  facetd_tokens_flutter: any
   launchpad_tasks_contract: any
   launchpad_tasks_feature: any
   launchpad_tasks_flutter_mfe: any
@@ -21,6 +21,6 @@ dev_dependencies:
   build_runner: ^2.4.0
   flutter_test:
     sdk: flutter
-  mfe_codegen: any
+  facetd_codegen: any
 flutter:
   uses-material-design: true

@@ -29,7 +29,7 @@ class $LaunchpadTasksModuleFederation implements JasprMicroModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/tasks',
-        builder: (context) => MfeJasprViewHost(
+        builder: (context) => FacetdJasprViewHost(
           params: params,
           controllerFactory: (viewContext) =>
               LaunchpadTasksFeature.tasksPage(viewContext),

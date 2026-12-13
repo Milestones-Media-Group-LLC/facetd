@@ -1,0 +1,25 @@
+name: facetd_ui_jaspr
+description: Pure-Dart Jaspr SSR/HTML/CSS renderer for Facetd UI primitives and view controllers styled via CSS custom properties.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - jaspr
+  - css
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  jaspr: ^0.23.0
+  facetd_jaspr: ^0.1.0
+  facetd: ^0.1.0
+  facetd_tokens_core: ^0.1.0
+  facetd_tokens_jaspr: ^0.1.0
+  facetd_ui: ^0.1.0
+
+dev_dependencies:
+  jaspr_test: ^0.23.0
+  test: ^1.25.0

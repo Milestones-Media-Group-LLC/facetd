@@ -7,9 +7,9 @@
 
 // Generated Jaspr host composition for LaunchpadJasprHost.
 // validate() ran at build time; errors fail this build.
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_jaspr/mfe_jaspr.dart';
-import 'package:mfe_runtime/mfe_runtime.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_jaspr/facetd_jaspr.dart';
+import 'package:facetd/facetd.dart';
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.dart'
     deferred as launchpad_tasks_jaspr_mfe;
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.descriptor.g.dart';
@@ -60,7 +60,7 @@ class $LaunchpadJasprHostJasprMicroApp {
   JasprFederationRegistry get registry => app.registry;
 }
 
-const MfeGraphDescriptor _hostDescriptor = MfeGraphDescriptor(
+const FacetdGraphDescriptor _hostDescriptor = FacetdGraphDescriptor(
   mfeId: 'host',
   moduleUri: 'package:launchpad_jaspr/app.dart',
   nodes: [

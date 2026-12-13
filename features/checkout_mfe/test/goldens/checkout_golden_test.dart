@@ -2,7 +2,7 @@
 library;
 
 import 'package:checkout_mfe/checkout_module.dart';
-import 'package:mfe_tokens_flutter/testing.dart';
+import 'package:facetd_tokens_flutter/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +20,8 @@ void main() {
           debugShowCheckedModeBanner: false,
           theme: tokenTheme(tokens, dark: dark),
           home: Builder(
-            builder: (context) => CheckoutModule.checkoutPage(context, 'cart_42'),
+            builder: (context) =>
+                CheckoutModule.checkoutPage(context, 'cart_42'),
           ),
         ),
       );

@@ -41,7 +41,7 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/tasks',
-        child: MfeFlutterViewHost(
+        child: FacetdFlutterViewHost(
           params: params,
           controllerFactory: (viewContext) =>
               LaunchpadTasksFeature.tasksPage(viewContext),
@@ -78,7 +78,7 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/tasks',
-          child: MfeFlutterViewHost(
+          child: FacetdFlutterViewHost(
             params: uri.queryParameters,
             controllerFactory: (viewContext) =>
                 LaunchpadTasksFeature.tasksPage(viewContext),

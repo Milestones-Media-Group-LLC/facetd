@@ -3,7 +3,7 @@
 @MicroContract('catalog', version: '1.1.0')
 library;
 
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
 
 /// Version of this contract; must match `@MicroContract` (checked by INV-06).
 const String catalogContractVersion = '1.1.0';
@@ -84,7 +84,7 @@ final class ReceiptGeneratedEvent implements MicroEvent {
   final DateTime issuedAt;
 
   /// The zero-copy receipt payload (a `TransferableDataEnvelope` from
-  /// `mfe_concurrency`). Typed as [Object] so this contract stays pure Dart
+  /// `facetd_concurrency`). Typed as [Object] so this contract stays pure Dart
   /// (INV-02); consumers pattern-match on the concrete type and may
   /// materialize it repeatedly thanks to the envelope's internal cache.
   final Object receiptEnvelope;

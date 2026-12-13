@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';
-import 'package:mfe_core/mfe_core.dart';
-import 'package:mfe_ui_flutter/mfe_ui_flutter.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_ui_flutter/facetd_ui_flutter.dart';
 
 import 'app.host.g.dart';
 
@@ -24,7 +24,7 @@ final class LaunchpadSession {
     _hostMicroApp = $LaunchpadHostMicroApp(
       bus: bus,
       rootScope: rootScope,
-      homeBuilder: (context, params) => MfeFlutterViewHost<int>(
+      homeBuilder: (context, params) => FacetdFlutterViewHost<int>(
         params: params,
         controllerFactory: LaunchpadHomeController.new,
       ),
@@ -80,8 +80,10 @@ class _LaunchpadAppState extends State<LaunchpadApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'Launchpad',
     debugShowCheckedModeBanner: false,
-    theme: MfeDesignTokens.baseline().toThemeData(),
-    darkTheme: MfeDesignTokens.dark().toThemeData(brightness: Brightness.dark),
+    theme: FacetdDesignTokens.baseline().toThemeData(),
+    darkTheme: FacetdDesignTokens.dark().toThemeData(
+      brightness: Brightness.dark,
+    ),
     routerConfig: _router,
   );
 }

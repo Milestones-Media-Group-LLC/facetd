@@ -7,7 +7,7 @@ Inherits from root [`AGENTS.md`](../AGENTS.md) and `pure-dart-foundation` ([`.co
 - **INV-03 (Sealed Unions):** `MicroIntent`, `MicroResult`, and `MicroNodeAddress` hierarchies must be `sealed` with `final` leaves; address leaves must be `const` with `static const String nodeId`.
 - **INV-06 (Contract Versioning):** Bump `@MicroContract(version:)` (major for breaking, minor for additive) and regenerate `contract.lock.json` whenever a contract surface changes:
   ```bash
-  dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
+  dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks
   ```
 
 ## Canonical References

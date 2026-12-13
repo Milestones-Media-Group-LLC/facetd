@@ -7,8 +7,8 @@
 
 // Generated host composition for LaunchpadHost.
 // validate() ran at build time; errors fail this build.
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:launchpad_tasks_flutter_mfe/tasks_module.dart'
     deferred as launchpad_tasks_flutter_mfe;
 import 'package:launchpad_tasks_flutter_mfe/tasks_module.descriptor.g.dart';
@@ -22,7 +22,7 @@ class $LaunchpadHostMicroApp {
     Map<NodeKey, MicroScopeConfigurator> mountScopes = const {},
     Map<NodeKey, MicroScopeConfigurator> shellScopes = const {},
     MicroScope? rootScope,
-    MfeChunkInstaller? chunkInstaller,
+    FacetdChunkInstaller? chunkInstaller,
     String initialLocation = '/',
     CapabilityGrantController? grantController,
     CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),
@@ -66,7 +66,7 @@ class $LaunchpadHostMicroApp {
   ];
 }
 
-const MfeGraphDescriptor _hostDescriptor = MfeGraphDescriptor(
+const FacetdGraphDescriptor _hostDescriptor = FacetdGraphDescriptor(
   mfeId: 'host',
   moduleUri: 'package:launchpad_flutter/app.dart',
   nodes: [

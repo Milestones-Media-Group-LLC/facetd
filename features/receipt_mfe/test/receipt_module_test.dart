@@ -2,8 +2,8 @@ import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mfe_concurrency/mfe_concurrency.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_concurrency/facetd_concurrency.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:receipt_mfe/receipt_module.dart';
 
 void main() {

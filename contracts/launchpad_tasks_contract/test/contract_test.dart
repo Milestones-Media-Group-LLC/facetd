@@ -1,6 +1,6 @@
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_contract/tasks_graph.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -13,12 +13,13 @@ void main() {
   });
 
   test('the shared graph resolves the public task route', () {
-    final matchResult = match(
-      [launchpadTasksGraph],
-      Uri.parse(LaunchpadRoutes.tasks),
-    );
+    final matchResult = match([
+      launchpadTasksGraph,
+    ], Uri.parse(LaunchpadRoutes.tasks));
     expect(matchResult, isA<MatchedChain>());
-    expect((matchResult as MatchedChain).frames.single.nodeId,
-        LaunchpadTasksAddress.nodeId);
+    expect(
+      (matchResult as MatchedChain).frames.single.nodeId,
+      LaunchpadTasksAddress.nodeId,
+    );
   });
 }

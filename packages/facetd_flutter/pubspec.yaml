@@ -1,0 +1,28 @@
+name: facetd_flutter
+description: Flutter host runtime for Facetd microfrontends with crash boundaries, graph routing, and deferred loading.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - flutter
+  - routing
+  - dependency-injection
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  facetd_annotations: ^0.1.0
+  facetd: ^0.1.0
+  pub_semver: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  fake_async: ^1.3.3

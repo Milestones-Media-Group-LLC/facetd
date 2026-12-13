@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:host_shell/main.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 
 void main() {
   for (final preset in [ThemePreset.baseline, ThemePreset.dark]) {
-    testWidgets('dashboard meets accessibility guidelines (${preset.label})', (tester) async {
+    testWidgets('dashboard meets accessibility guidelines (${preset.label})', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1200, 6000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
