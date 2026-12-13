@@ -5,7 +5,7 @@ import 'package:launchpad_jaspr/launchpad_jaspr_app.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_contract/tasks_graph.dart';
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.descriptor.g.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_ui_jaspr/facetd_ui_jaspr.dart';
 
 void main() {

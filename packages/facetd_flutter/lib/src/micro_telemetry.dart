@@ -1,10 +1,10 @@
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
-export 'package:facetd/facetd.dart'
+export 'package:facetd_runtime/facetd_runtime.dart'
     show
         MicroSpanOutcome,
         MicroTraceSpan,

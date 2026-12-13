@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 import 'micro_fault_reporter.dart';
 import 'micro_scope.dart';

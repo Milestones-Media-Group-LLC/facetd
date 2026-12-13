@@ -1,23 +1,19 @@
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'facetd_host_emitter.dart';
 
 const _frontendChecker = TypeChecker.any([
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
+    'package:facetd_core/src/annotations.dart#MicroFrontendTarget',
   ),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontendTarget',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/facetd_core.dart#MicroFrontendTarget',
   ),
 ]);
 

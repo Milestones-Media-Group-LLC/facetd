@@ -1,5 +1,5 @@
 version: 1
-graph_id: facetd
+graph_id: facetd_runtime
 path_base: repository_root
 
 invariants:
@@ -10,7 +10,7 @@ invariants:
     enforced_by: packages/facetd_lints/lib/src/lint_rules.dart
   - id: INV-02
     title: Pure Dart Contracts & Annotations
-    summary: packages/facetd_annotations, packages/facetd, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.
+    summary: packages/facetd_core, packages/facetd_runtime, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.
     authority: .context/standards/invariants.md
     enforced_by: packages/facetd_lints/lib/src/lint_rules.dart
   - id: INV-03
@@ -35,7 +35,7 @@ invariants:
     enforced_by: packages/facetd_lints/lib/src/contract_surface.dart
   - id: INV-07
     title: Descriptor & Deferred Chunk Imports
-    summary: "*.descriptor.g.dart is scanner-literal importing only facetd_annotations and *_contract with unique node ids and valid mount addressIds; UI MFEs are imported deferred as outside their package."
+    summary: "*.descriptor.g.dart is scanner-literal importing only facetd_core and *_contract with unique node ids and valid mount addressIds; UI MFEs are imported deferred as outside their package."
     authority: .context/standards/invariants.md
     enforced_by: packages/facetd_lints/lib/src/graph_descriptor_surface.dart
   - id: INV-08
@@ -126,31 +126,31 @@ layers:
       - dart run melos run budget:check
 
 nodes:
-  - id: facetd_annotations
-    path: packages/facetd_annotations
+  - id: facetd_core
+    path: packages/facetd_core
     layer: pure-dart-foundation
-    related: [facetd, facetd_flutter, facetd_codegen, facetd_lints, checkout_contract, catalog_contract]
+    related: [facetd_runtime, facetd_flutter, facetd_codegen, facetd_lints, checkout_contract, catalog_contract]
     tests:
-      - packages/facetd_annotations/test/resolution_test.dart
-      - packages/facetd_annotations/test/graph_test.dart
-      - packages/facetd_annotations/test/mermaid_test.dart
+      - packages/facetd_core/test/resolution_test.dart
+      - packages/facetd_core/test/graph_test.dart
+      - packages/facetd_core/test/mermaid_test.dart
     contracts: [navigation_graph]
 
-  - id: facetd
-    path: packages/facetd
+  - id: facetd_runtime
+    path: packages/facetd_runtime
     layer: pure-dart-foundation
-    depends_on: [facetd_annotations]
+    depends_on: [facetd_core]
     related: [facetd_flutter]
     tests:
-      - packages/facetd/test/runtime_test.dart
-      - packages/facetd/test/loader_acl_test.dart
+      - packages/facetd_runtime/test/runtime_test.dart
+      - packages/facetd_runtime/test/loader_acl_test.dart
     invariants: [INV-02]
 
   - id: facetd_flutter
     path: packages/facetd_flutter
     layer: flutter-runtime
-    depends_on: [facetd_annotations, facetd]
-    related: [facetd_annotations, facetd_codegen, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
+    depends_on: [facetd_core, facetd_runtime]
+    related: [facetd_core, facetd_codegen, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
     tests:
       - packages/facetd_flutter/test/facetd_flutter_test.dart
       - packages/facetd_flutter/test/facetd_bundles_panel_test.dart
@@ -195,7 +195,7 @@ nodes:
   - id: facetd_ui
     path: packages/facetd_ui
     layer: pure-dart-foundation
-    depends_on: [facetd_annotations, facetd, facetd_tokens_core]
+    depends_on: [facetd_core, facetd_runtime, facetd_tokens_core]
     related: [facetd_ui_flutter, facetd_ui_jaspr, launchpad_tasks_feature]
     tests:
       - packages/facetd_ui/test/facetd_ui_test.dart
@@ -205,7 +205,7 @@ nodes:
   - id: facetd_ui_flutter
     path: packages/facetd_ui_flutter
     layer: flutter-runtime
-    depends_on: [facetd_flutter, facetd, facetd_ui, facetd_tokens_core, facetd_tokens_flutter]
+    depends_on: [facetd_flutter, facetd_runtime, facetd_ui, facetd_tokens_core, facetd_tokens_flutter]
     related: [facetd_ui_jaspr, launchpad_tasks_flutter_mfe, launchpad_flutter]
     tests:
       - packages/facetd_ui_flutter/test/facetd_ui_flutter_test.dart
@@ -214,7 +214,7 @@ nodes:
   - id: facetd_jaspr
     path: packages/facetd_jaspr
     layer: pure-dart-foundation
-    depends_on: [facetd_annotations, facetd]
+    depends_on: [facetd_core, facetd_runtime]
     related: [facetd_jaspr_codegen, facetd_ui_jaspr, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
     tests:
       - packages/facetd_jaspr/test/jaspr_micro_router_test.dart
@@ -225,7 +225,7 @@ nodes:
   - id: facetd_ui_jaspr
     path: packages/facetd_ui_jaspr
     layer: pure-dart-foundation
-    depends_on: [facetd_tokens_core, facetd_tokens_jaspr, facetd, facetd_jaspr, facetd_ui]
+    depends_on: [facetd_tokens_core, facetd_tokens_jaspr, facetd_runtime, facetd_jaspr, facetd_ui]
     related: [facetd_ui_flutter, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
     tests:
       - packages/facetd_ui_jaspr/test/facetd_ui_jaspr_test.dart
@@ -235,8 +235,8 @@ nodes:
   - id: facetd_codegen
     path: packages/facetd_codegen
     layer: build-codegen
-    depends_on: [facetd_annotations, facetd_flutter]
-    related: [facetd_annotations, facetd_flutter, facetd_jaspr_codegen, checkout_mfe, catalog_mfe, host_shell, launchpad_tasks_flutter_mfe, launchpad_flutter]
+    depends_on: [facetd_core, facetd_flutter]
+    related: [facetd_core, facetd_flutter, facetd_jaspr_codegen, checkout_mfe, catalog_mfe, host_shell, launchpad_tasks_flutter_mfe, launchpad_flutter]
     tests:
       - packages/facetd_codegen/test/facetd_codegen_test.dart
       - packages/facetd_codegen/test/facetd_descriptor_test.dart
@@ -246,7 +246,7 @@ nodes:
   - id: facetd_jaspr_codegen
     path: packages/facetd_jaspr_codegen
     layer: build-codegen
-    depends_on: [facetd_annotations, facetd_codegen, facetd_jaspr]
+    depends_on: [facetd_core, facetd_codegen, facetd_jaspr]
     related: [facetd_codegen, facetd_jaspr, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
     tests:
       - packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart
@@ -264,8 +264,8 @@ nodes:
   - id: facetd_lints
     path: packages/facetd_lints
     layer: static-analysis-cli
-    depends_on: [facetd_annotations]
-    related: [facetd_annotations, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
+    depends_on: [facetd_core]
+    related: [facetd_core, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe, host_shell]
     tests:
       - packages/facetd_lints/test/facetd_lints_test.dart
       - packages/facetd_lints/test/contract_surface_test.dart
@@ -275,8 +275,8 @@ nodes:
   - id: checkout_contract
     path: contracts/checkout_contract
     layer: domain-contract
-    depends_on: [facetd_annotations]
-    related: [facetd_annotations, checkout_mfe, catalog_mfe, receipt_mfe, host_shell, facetd_lints]
+    depends_on: [facetd_core]
+    related: [facetd_core, checkout_mfe, catalog_mfe, receipt_mfe, host_shell, facetd_lints]
     tests:
       - contracts/checkout_contract/test/checkout_contract_test.dart
     contracts: [checkout]
@@ -284,8 +284,8 @@ nodes:
   - id: catalog_contract
     path: contracts/catalog_contract
     layer: domain-contract
-    depends_on: [facetd_annotations]
-    related: [facetd_annotations, catalog_mfe, receipt_mfe, host_shell, facetd_lints]
+    depends_on: [facetd_core]
+    related: [facetd_core, catalog_mfe, receipt_mfe, host_shell, facetd_lints]
     tests:
       - contracts/catalog_contract/test/catalog_contract_test.dart
     contracts: [catalog]
@@ -293,8 +293,8 @@ nodes:
   - id: checkout_mfe
     path: features/checkout_mfe
     layer: ui-feature-mfe
-    depends_on: [facetd_annotations, facetd_flutter, facetd_tokens_flutter, checkout_contract]
-    related: [checkout_contract, facetd_annotations, facetd_flutter, facetd_tokens_flutter, facetd_codegen, host_shell]
+    depends_on: [facetd_core, facetd_flutter, facetd_tokens_flutter, checkout_contract]
+    related: [checkout_contract, facetd_core, facetd_flutter, facetd_tokens_flutter, facetd_codegen, host_shell]
     tests:
       - features/checkout_mfe/test/checkout_module_test.dart
       - features/checkout_mfe/test/accessibility_test.dart
@@ -304,8 +304,8 @@ nodes:
   - id: catalog_mfe
     path: features/catalog_mfe
     layer: ui-feature-mfe
-    depends_on: [facetd_annotations, facetd_flutter, facetd_tokens_flutter, catalog_contract, checkout_contract]
-    related: [catalog_contract, checkout_contract, facetd_annotations, facetd_flutter, facetd_tokens_flutter, facetd_codegen, host_shell]
+    depends_on: [facetd_core, facetd_flutter, facetd_tokens_flutter, catalog_contract, checkout_contract]
+    related: [catalog_contract, checkout_contract, facetd_core, facetd_flutter, facetd_tokens_flutter, facetd_codegen, host_shell]
     tests:
       - features/catalog_mfe/test/catalog_module_test.dart
       - features/catalog_mfe/test/accessibility_test.dart
@@ -315,7 +315,7 @@ nodes:
   - id: receipt_mfe
     path: features/receipt_mfe
     layer: headless-feature-mfe
-    depends_on: [facetd_annotations, facetd_flutter, facetd_concurrency, catalog_contract, checkout_contract]
+    depends_on: [facetd_core, facetd_flutter, facetd_concurrency, catalog_contract, checkout_contract]
     related: [catalog_contract, checkout_contract, facetd_concurrency, facetd_flutter, host_shell]
     tests:
       - features/receipt_mfe/test/receipt_module_test.dart
@@ -324,8 +324,8 @@ nodes:
   - id: host_shell
     path: apps/host_shell
     layer: host-application
-    depends_on: [facetd_annotations, facetd_flutter, facetd_tokens_flutter, facetd_concurrency, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
-    related: [facetd_annotations, facetd_flutter, facetd_tokens_flutter, facetd_concurrency, facetd_codegen, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    depends_on: [facetd_core, facetd_flutter, facetd_tokens_flutter, facetd_concurrency, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    related: [facetd_core, facetd_flutter, facetd_tokens_flutter, facetd_concurrency, facetd_codegen, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
     tests:
       - apps/host_shell/test/host_shell_test.dart
       - apps/host_shell/test/federation_integration_test.dart
@@ -335,7 +335,7 @@ nodes:
   - id: launchpad_tasks_contract
     path: contracts/launchpad_tasks_contract
     layer: domain-contract
-    depends_on: [facetd_annotations]
+    depends_on: [facetd_core]
     tests:
       - contracts/launchpad_tasks_contract/test/contract_test.dart
     contracts: [launchpad_tasks]
@@ -343,7 +343,7 @@ nodes:
   - id: launchpad_tasks_feature
     path: packages/launchpad_tasks_feature
     layer: pure-dart-foundation
-    depends_on: [facetd_annotations, facetd, facetd_tokens_core, facetd_ui, launchpad_tasks_contract]
+    depends_on: [facetd_core, facetd_runtime, facetd_tokens_core, facetd_ui, launchpad_tasks_contract]
     related: [launchpad_tasks_flutter_mfe, launchpad_tasks_jaspr_mfe, launchpad_flutter, launchpad_jaspr]
     tests:
       - packages/launchpad_tasks_feature/test/launchpad_tasks_feature_test.dart
@@ -353,7 +353,7 @@ nodes:
   - id: launchpad_tasks_flutter_mfe
     path: features/launchpad_tasks_flutter_mfe
     layer: ui-feature-mfe
-    depends_on: [facetd_annotations, facetd_flutter, facetd_ui, facetd_ui_flutter, facetd_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature]
+    depends_on: [facetd_core, facetd_flutter, facetd_ui, facetd_ui_flutter, facetd_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature]
     related: [launchpad_flutter, launchpad_tasks_jaspr_mfe]
     tests:
       - apps/launchpad_flutter/test/launchpad_test.dart
@@ -362,7 +362,7 @@ nodes:
   - id: launchpad_tasks_jaspr_mfe
     path: features/launchpad_tasks_jaspr_mfe
     layer: pure-dart-foundation
-    depends_on: [facetd_annotations, facetd, facetd_jaspr, facetd_ui, facetd_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature]
+    depends_on: [facetd_core, facetd_runtime, facetd_jaspr, facetd_ui, facetd_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature]
     related: [launchpad_jaspr, launchpad_tasks_flutter_mfe]
     tests:
       - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart
@@ -372,7 +372,7 @@ nodes:
   - id: launchpad_flutter
     path: apps/launchpad_flutter
     layer: host-application
-    depends_on: [facetd_annotations, facetd_flutter, facetd_ui, facetd_ui_flutter, facetd_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_flutter_mfe]
+    depends_on: [facetd_core, facetd_flutter, facetd_ui, facetd_ui_flutter, facetd_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_flutter_mfe]
     related: [launchpad_jaspr]
     tests:
       - apps/launchpad_flutter/test/launchpad_test.dart
@@ -381,7 +381,7 @@ nodes:
   - id: launchpad_jaspr
     path: apps/launchpad_jaspr
     layer: pure-dart-foundation
-    depends_on: [facetd_tokens_jaspr, facetd_annotations, facetd, facetd_jaspr, facetd_ui, facetd_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_jaspr_mfe]
+    depends_on: [facetd_tokens_jaspr, facetd_core, facetd_runtime, facetd_jaspr, facetd_ui, facetd_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_jaspr_mfe]
     related: [launchpad_flutter]
     tests:
       - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart

@@ -97,7 +97,7 @@ jobs:
           elif [[ "$GRADUATE" == "true" ]]; then
             args+=(--graduate)
           elif [[ -n "$MANUAL_VERSION" ]]; then
-            args+=(-V "facetd:${MANUAL_VERSION}")
+            args+=(-V "facetd_core:${MANUAL_VERSION}")
           fi
 
           printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/melos-version-args.txt"

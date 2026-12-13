@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_annotations: any
+  facetd_core: any
   facetd_flutter: any
   facetd_tokens_flutter: any
   catalog_contract: any

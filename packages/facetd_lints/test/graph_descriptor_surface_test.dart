@@ -46,7 +46,7 @@ void main() {
 class \$CatalogModuleFederation {}
 ''');
       File('${lib.path}/catalog_module.descriptor.g.dart').writeAsStringSync('''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const FacetdGraphDescriptor catalogDescriptor = FacetdGraphDescriptor(
   mfeId: 'catalog',
@@ -65,7 +65,7 @@ const FacetdGraphDescriptor catalogDescriptor = FacetdGraphDescriptor(
 
     test('parses implicit and explicit const node constructors', () {
       const implicit = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 
 const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
@@ -111,7 +111,7 @@ const FacetdGraphDescriptor sampleDescriptor = const FacetdGraphDescriptor(
       final implicitSurface = GraphDescriptorSurface.fromSources([implicit]);
       expect(implicitSurface.problems, isEmpty);
       expect(implicitSurface.imports, [
-        'package:facetd_annotations/facetd_annotations.dart',
+        'package:facetd_core/facetd_core.dart',
         'package:checkout_contract/checkout_contract.dart',
       ]);
       expect(implicitSurface.requires, {'checkout': '^1.0.0'});
@@ -162,7 +162,7 @@ const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
 
     test('parses maskCaps and deniedCaps on MountNodeSpec cleanly', () {
       const source = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
   mfeId: 'sample',

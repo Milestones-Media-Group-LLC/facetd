@@ -8,20 +8,16 @@ import 'facetd_federation_emitter.dart';
 import 'facetd_module_reader.dart';
 
 const _sandboxFrontendChecker = TypeChecker.any([
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
 ]);
 
 const _sandboxTargetChecker = TypeChecker.any([
   TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/src/annotations.dart#MicroFrontendTarget',
   ),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/facetd_core.dart#MicroFrontendTarget',
   ),
 ]);
 
@@ -115,9 +111,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln();
     buffer.writeln("import 'package:material_ui/material_ui.dart';");
     buffer.writeln("import 'package:facetd_flutter/facetd_flutter.dart';");
-    buffer.writeln(
-      "import 'package:facetd_annotations/facetd_annotations.dart';",
-    );
+    buffer.writeln("import 'package:facetd_core/facetd_core.dart';");
     if (hasTokens) buffer.writeln("import '$tokensImport';");
     buffer.writeln("import '$sourceFileName';");
     buffer.writeln();

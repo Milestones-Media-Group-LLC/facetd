@@ -8,20 +8,16 @@ import 'facetd_federation_emitter.dart';
 import 'facetd_module_reader.dart';
 
 const _moduleFrontendChecker = TypeChecker.any([
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
 ]);
 
 const _moduleTargetChecker = TypeChecker.any([
   TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/src/annotations.dart#MicroFrontendTarget',
   ),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/facetd_core.dart#MicroFrontendTarget',
   ),
 ]);
 

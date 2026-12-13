@@ -1,4 +1,4 @@
-export 'package:facetd/facetd.dart'
+export 'package:facetd_runtime/facetd_runtime.dart'
     show
         BusSubscription,
         IntentHandler,

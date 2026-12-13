@@ -1,4 +1,4 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 import 'launchpad_tasks_contract.dart';
 

@@ -2,7 +2,6 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
-import 'package:facetd/facetd.dart';
 
 void main() {
   testComponents('traps a route-builder fault and recovers on retry', (

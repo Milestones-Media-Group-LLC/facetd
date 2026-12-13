@@ -1,13 +1,7 @@
-/// Jaspr SSR/hydration adapters over [facetd] and the shared navigation graph.
+/// Jaspr SSR/hydration adapters over [facetd_runtime] and the shared navigation graph.
 library;
 
-export 'package:facetd/facetd.dart'
-    show
-        CapabilityRevocationStrategy,
-        PreserveInPlace,
-        RuntimeCapabilityGrantController,
-        TruncateToAllowed,
-        TruncateWithDenialPage;
+export 'package:facetd_runtime/facetd_runtime.dart';
 
 export 'src/jaspr_chunk_loader.dart';
 export 'src/jaspr_federation_registry.dart';

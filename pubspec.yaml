@@ -8,9 +8,9 @@ workspace:
   - apps/host_shell
   - apps/launchpad_flutter
   - apps/launchpad_jaspr
-  - packages/facetd_annotations
+  - packages/facetd_core
   - packages/facetd_flutter
-  - packages/facetd
+  - packages/facetd_runtime
   - packages/facetd_codegen
   - packages/facetd_jaspr
   - packages/facetd_jaspr_codegen

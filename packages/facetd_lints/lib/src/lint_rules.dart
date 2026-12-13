@@ -38,7 +38,7 @@ class FacetdLintViolation {
 /// * **INV-01** — `features/<pkg>_mfe` never imports another `*_mfe`
 ///   package. Cross-MFE communication goes through `contracts/*` over the
 ///   `MicroContractBus`.
-/// * **INV-02** — `contracts/*` and `facetd_annotations` are pure Dart: they
+/// * **INV-02** — `contracts/*` and `facetd_core` are pure Dart: they
 ///   must not import `package:flutter` or `dart:ui`.
 /// * **INV-03** — contract classes implementing `MicroIntent` / `MicroResult`
 ///   / `MicroNodeAddress` must be `sealed` or `final`, and subclasses of a
@@ -55,7 +55,7 @@ class FacetdLintViolation {
 ///   Address `nodeId` constants and typed constructor params are part of
 ///   that surface. Checked per package by [FacetdWorkspaceScanner], not per file.
 /// * **INV-07** — `*.descriptor.g.dart` is scanner-literal, imports only
-///   `facetd_annotations` and `*_contract`, and has unique node ids. A mount
+///   `facetd_core` and `*_contract`, and has unique node ids. A mount
 ///   `addressId` must be a contract `nodeId` (DanglingAddress; workspace
 ///   scan). Outside its own package, a UI MFE (one that ships a descriptor)
 ///   is imported `deferred as`, except `*.descriptor.g.dart`.
@@ -120,9 +120,9 @@ class FacetdLinter {
 
 /// `true` when [uri] may appear in a `*.descriptor.g.dart` library.
 ///
-/// Allowed: `package:facetd_annotations/...` and `package:<name>_contract/...`.
+/// Allowed: `package:facetd_core/...` and `package:<name>_contract/...`.
 bool descriptorImportAllowed(String uri) {
-  if (uri.startsWith('package:facetd_annotations/')) return true;
+  if (uri.startsWith('package:facetd_core/')) return true;
   if (!uri.startsWith('package:')) return false;
   return _packageNameOf(uri).endsWith('_contract');
 }
@@ -180,8 +180,8 @@ class _FileContext {
   _FileContext(this.filePath);
 
   static const Set<String> _pureDartPackages = <String>{
-    'facetd_annotations',
-    'facetd',
+    'facetd_core',
+    'facetd_runtime',
     'facetd_tokens_core',
     'facetd_tokens_jaspr',
     'facetd_ui',
@@ -367,13 +367,13 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
         _report(
           'INV-07',
           'Descriptor import whitelist: "$uri" must be a plain import of '
-              'facetd_annotations or a *_contract library.',
+              'facetd_core or a *_contract library.',
           node,
         );
       } else if (uri.isEmpty || !descriptorImportAllowed(uri)) {
         _report(
           'INV-07',
-          'Descriptor import whitelist: "$uri" is not package:facetd_annotations '
+          'Descriptor import whitelist: "$uri" is not package:facetd_core '
               'or a *_contract library.',
           node,
         );

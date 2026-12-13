@@ -7,7 +7,7 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  facetd_annotations: any
+  facetd_core: any
 
 dev_dependencies:
   test: ^1.25.0

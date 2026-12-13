@@ -1,5 +1,5 @@
-import 'package:facetd_annotations/facetd_annotations.dart' as graph;
-import 'package:facetd/facetd.dart';
+import 'package:facetd_core/facetd_core.dart' as graph;
+import 'package:facetd_runtime/facetd_runtime.dart';
 
 import 'jaspr_chunk_loader.dart';
 import 'jaspr_federation_registry.dart';

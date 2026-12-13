@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
-export 'package:facetd/facetd.dart'
+export 'package:facetd_runtime/facetd_runtime.dart'
     show
         MicroScopeConfigurator,
         MicroScope,

@@ -1,4 +1,4 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart';
 import 'package:source_gen/source_gen.dart';

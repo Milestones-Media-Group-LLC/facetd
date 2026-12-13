@@ -8,20 +8,16 @@ import 'package:source_gen/source_gen.dart';
 import 'jaspr_federation_emitter.dart';
 
 const _jasprFrontendChecker = TypeChecker.any([
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
 ]);
 
 const _jasprTargetChecker = TypeChecker.any([
   TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/src/annotations.dart#MicroFrontendTarget',
   ),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/facetd_core.dart#MicroFrontendTarget',
   ),
 ]);
 

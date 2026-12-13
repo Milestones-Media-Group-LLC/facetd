@@ -70,10 +70,10 @@ contracts:
 
   - id: navigation_graph
     authority:
-      - packages/facetd_annotations/lib/src/graph.dart
-      - packages/facetd_annotations/lib/src/graph_engine.dart
-      - packages/facetd_annotations/lib/src/host.dart
-      - packages/facetd_annotations/lib/src/mermaid.dart
+      - packages/facetd_core/lib/src/graph.dart
+      - packages/facetd_core/lib/src/graph_engine.dart
+      - packages/facetd_core/lib/src/host.dart
+      - packages/facetd_core/lib/src/mermaid.dart
     implementation:
       - packages/facetd_codegen/lib/src/facetd_descriptor_emitter.dart
       - packages/facetd_codegen/lib/src/facetd_host_emitter.dart
@@ -92,7 +92,7 @@ contracts:
       - apps/launchpad_flutter/lib/app.host.g.dart
       - apps/launchpad_jaspr/lib/app.jaspr_host.g.dart
     consumers:
-      - facetd_annotations
+      - facetd_core
       - facetd_codegen
       - facetd_jaspr_codegen
       - facetd_flutter
@@ -107,8 +107,8 @@ contracts:
       - launchpad_flutter
       - launchpad_jaspr
     verification:
-      - packages/facetd_annotations/test/graph_test.dart
-      - packages/facetd_annotations/test/mermaid_test.dart
+      - packages/facetd_core/test/graph_test.dart
+      - packages/facetd_core/test/mermaid_test.dart
       - packages/facetd_codegen/test/facetd_descriptor_test.dart
       - packages/facetd_codegen/test/facetd_host_test.dart
       - packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart

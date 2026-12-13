@@ -1,5 +1,5 @@
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:test/test.dart';
 
 // Exhaustive switches without a default branch: if either hierarchy stops

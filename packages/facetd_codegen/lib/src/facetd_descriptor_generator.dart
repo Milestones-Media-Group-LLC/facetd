@@ -6,27 +6,23 @@ import 'facetd_descriptor_emitter.dart';
 import 'facetd_module_reader.dart';
 
 const _descriptorFrontendChecker = TypeChecker.any([
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontend',
-  ),
-  TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontend',
-  ),
+  TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),
+  TypeChecker.fromUrl('package:facetd_core/facetd_core.dart#MicroFrontend'),
 ]);
 
 const _descriptorTargetChecker = TypeChecker.any([
   TypeChecker.fromUrl(
-    'package:facetd_annotations/src/annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/src/annotations.dart#MicroFrontendTarget',
   ),
   TypeChecker.fromUrl(
-    'package:facetd_annotations/facetd_annotations.dart#MicroFrontendTarget',
+    'package:facetd_core/facetd_core.dart#MicroFrontendTarget',
   ),
 ]);
 
 /// Generates the eagerly importable `<module>.descriptor.g.dart` library for
 /// `@MicroFrontend` and `@MicroFrontendTarget` classes.
 ///
-/// The file's import closure is `facetd_annotations` plus the contract libraries
+/// The file's import closure is `facetd_core` plus the contract libraries
 /// that declare the MFE's intents. It never imports the module.
 class MicroDescriptorGenerator extends Generator {
   const MicroDescriptorGenerator();

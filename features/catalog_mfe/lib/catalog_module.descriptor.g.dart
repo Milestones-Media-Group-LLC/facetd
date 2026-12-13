@@ -6,7 +6,7 @@
 // **************************************************************************
 
 // Eager graph spec for `catalog`. Import this library instead of the deferred module.
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:catalog_contract/catalog_contract.dart';
 
 const FacetdGraphDescriptor catalogDescriptor = FacetdGraphDescriptor(

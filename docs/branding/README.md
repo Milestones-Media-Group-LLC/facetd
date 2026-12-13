@@ -7,7 +7,7 @@ Facetd (pronounced *faceted*) is the contract-driven microfrontend framework for
 
 ## Identity
 
-Use **Facetd** in prose and `facetd` as the wordmark and technical package namespace (`facetd`, `facetd_flutter`, `facetd_jaspr`, `facetd_*`). Use "facet" as an informal description of a feature, not a new API primitive. GitHub repository renaming and public package publication are tracked separately as maintainer release actions.
+Use **Facetd** in prose and `facetd` as the wordmark and technical package namespace (`facetd_core`, `facetd_runtime`, `facetd_flutter`, `facetd_jaspr`, `facetd_*`). Use "facet" as an informal description of a feature, not a new API primitive. GitHub repository renaming and public package publication are tracked separately as maintainer release actions.
 
 | Asset | Purpose |
 | --- | --- |
@@ -50,7 +50,7 @@ Be precise: compile-time federation is not independent remote deployment. A rend
 
 ## Launch sequence
 
-1. Verify package availability and naming clearance on pub.dev for the `facetd` and `facetd_*` packages.
+1. Verify package availability and naming clearance on pub.dev for the `facetd_*` packages.
 2. Verify release gates and publish only with maintainer approval; do not advertise unverified availability.
 3. Demonstrate Launchpad in both renderers using the same supported feature implementation; record a short video showing a contract interaction, contained rendering error, and rejected illegal dependency.
 4. Publish quick-start and migration documentation, package links and reproducible build measurements.
