@@ -1,0 +1,20 @@
+name: facetd_jaspr_codegen
+description: build_runner generators emitting Jaspr component routes, graph descriptors, and host composition for Facetd.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - jaspr
+  - codegen
+resolution: "workspace"
+environment:
+  sdk: "^3.14.0"
+dependencies:
+  analyzer: ^13.3.0
+  build: ^4.0.7
+  facetd_annotations: ^0.1.0
+  facetd_codegen: ^0.1.0
+  source_gen: ^4.2.4
+dev_dependencies:
+  test: ^1.25.0

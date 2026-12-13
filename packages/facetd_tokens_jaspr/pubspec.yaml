@@ -1,0 +1,25 @@
+name: facetd_tokens_jaspr
+description: Pure-Dart CSS custom properties and Jaspr theme helpers compiled from W3C DTCG design tokens for Facetd.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - design-tokens
+  - dtcg
+  - jaspr
+  - css
+  - codegen
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  build: ^4.0.7
+  jaspr: ^0.23.0
+  facetd_tokens_core: ^0.1.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  jaspr_test: ^0.23.0
+  test: ^1.25.0

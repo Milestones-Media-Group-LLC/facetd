@@ -1,0 +1,19 @@
+targets:
+  $default:
+    builders:
+      facetd_tokens_jaspr|w3cCssTokenBuilder:
+        enabled: true
+
+builders:
+  w3cCssTokenBuilder:
+    import: "package:facetd_tokens_jaspr/src/builder.dart"
+    builder_factories: ["w3cCssTokenBuilder"]
+    build_extensions: {".tokens.json": [".css_tokens.g.dart"]}
+    auto_apply: none
+    build_to: source
+  w3cCssThemeTokenBuilder:
+    import: "package:facetd_tokens_jaspr/src/builder.dart"
+    builder_factories: ["w3cCssThemeTokenBuilder"]
+    build_extensions: {".theme.tokens.json": [".theme.css_tokens.g.dart"]}
+    auto_apply: dependents
+    build_to: source

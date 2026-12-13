@@ -1,0 +1,412 @@
+import '../tokens/default.css_tokens.g.dart';
+
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+
+/// Exposes [FacetdCssDesignTokens] (and optional dark tokens) to a Jaspr subtree.
+class FacetdJasprThemeProvider extends InheritedComponent {
+  final FacetdCssDesignTokens tokens;
+  final FacetdCssDesignTokens? darkTokens;
+  final bool dark;
+
+  const FacetdJasprThemeProvider({
+    super.key,
+    required this.tokens,
+    this.darkTokens,
+    this.dark = false,
+    required super.child,
+  });
+
+  /// Returns the nearest [FacetdCssDesignTokens], or `null` when none is mounted.
+  static FacetdCssDesignTokens? maybeOf(BuildContext context) {
+    final provider = context
+        .dependOnInheritedComponentOfExactType<FacetdJasprThemeProvider>();
+    if (provider == null) return null;
+    if (provider.dark) {
+      return provider.darkTokens ?? FacetdCssDesignTokens.dark();
+    }
+    return provider.tokens;
+  }
+
+  /// Returns the nearest [FacetdCssDesignTokens], defaulting to
+  /// [FacetdCssDesignTokens.baseline].
+  static FacetdCssDesignTokens of(BuildContext context) =>
+      maybeOf(context) ?? FacetdCssDesignTokens.baseline();
+
+  @override
+  bool updateShouldNotify(FacetdJasprThemeProvider oldComponent) =>
+      oldComponent.tokens != tokens ||
+      oldComponent.darkTokens != darkTokens ||
+      oldComponent.dark != dark;
+}
+
+/// Convenience getter for tokenized CSS metadata inside Jaspr build methods.
+extension FacetdJasprTokensContext on BuildContext {
+  FacetdCssDesignTokens get cssTokens => FacetdJasprThemeProvider.of(this);
+}
+
+/// Builds the full CSS stylesheet (W3C DTCG custom properties plus Material 3
+/// layout, surface, typography, input, button, card, and tile rules) shared by
+/// Jaspr MFEs and hosts.
+String facetdUiStylesheet({
+  FacetdCssDesignTokens? light,
+  FacetdCssDesignTokens? dark,
+}) {
+  final resolvedLight = light ?? FacetdCssDesignTokens.baseline();
+  final resolvedDark = dark ?? FacetdCssDesignTokens.dark();
+  final buffer = StringBuffer()
+    ..writeln(resolvedLight.toCssStylesheet(darkTokens: resolvedDark))
+    ..writeln(_facetdComponentCss);
+  return buffer.toString();
+}
+
+/// Renders an inline `<style>` element containing [facetdUiStylesheet].
+Component facetdUiStyleElement({
+  FacetdCssDesignTokens? light,
+  FacetdCssDesignTokens? dark,
+  Key? key,
+}) {
+  return Component.element(
+    tag: 'style',
+    key: key,
+    children: <Component>[
+      RawText(facetdUiStylesheet(light: light, dark: dark)),
+    ],
+  );
+}
+
+const String _facetdComponentCss = '''
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--facetd-surface-background);
+  color: var(--facetd-surface-text-primary);
+  font-family: var(--facetd-typography-body-md-font-family);
+  font-size: var(--facetd-typography-body-md-font-size);
+  font-weight: var(--facetd-typography-body-md-font-weight);
+  line-height: var(--facetd-typography-body-md-line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+.facetd-scaffold {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--facetd-surface-text-primary);
+}
+
+.facetd-app-bar {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--facetd-spacing-sm);
+  padding: 0 var(--facetd-spacing-md);
+  background-color: var(--facetd-surface-surface);
+  color: var(--facetd-surface-text-primary);
+  border-bottom: 1px solid var(--facetd-surface-border);
+}
+
+.facetd-app-bar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--facetd-surface-text-primary);
+  cursor: pointer;
+}
+
+.facetd-app-bar-back:hover {
+  opacity: 0.8;
+}
+
+.facetd-app-bar-title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--facetd-surface-text-primary);
+}
+
+.facetd-app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--facetd-spacing-sm);
+}
+
+.facetd-scaffold-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.facetd-centered {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.facetd-constrained {
+  width: 100%;
+}
+
+.facetd-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.facetd-column-scroll {
+  overflow-y: auto;
+}
+
+.facetd-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.facetd-card {
+  display: block;
+}
+
+.facetd-card-bordered {
+  border: 1px solid var(--facetd-surface-border);
+}
+
+.facetd-elevation-none {
+  box-shadow: var(--facetd-elevation-none);
+}
+
+.facetd-elevation-low {
+  box-shadow: var(--facetd-elevation-low);
+}
+
+.facetd-elevation-medium {
+  box-shadow: var(--facetd-elevation-medium);
+}
+
+.facetd-elevation-high {
+  box-shadow: var(--facetd-elevation-high);
+}
+
+.facetd-type-heading-lg {
+  font-family: var(--facetd-typography-heading-lg-font-family);
+  font-size: var(--facetd-typography-heading-lg-font-size);
+  font-weight: var(--facetd-typography-heading-lg-font-weight);
+  line-height: var(--facetd-typography-heading-lg-line-height);
+  letter-spacing: var(--facetd-typography-heading-lg-letter-spacing, normal);
+}
+
+.facetd-type-heading-md {
+  font-family: var(--facetd-typography-heading-md-font-family);
+  font-size: var(--facetd-typography-heading-md-font-size);
+  font-weight: var(--facetd-typography-heading-md-font-weight);
+  line-height: var(--facetd-typography-heading-md-line-height);
+  letter-spacing: var(--facetd-typography-heading-md-letter-spacing, normal);
+}
+
+.facetd-type-body-md {
+  font-family: var(--facetd-typography-body-md-font-family);
+  font-size: var(--facetd-typography-body-md-font-size);
+  font-weight: var(--facetd-typography-body-md-font-weight);
+  line-height: var(--facetd-typography-body-md-line-height);
+  letter-spacing: var(--facetd-typography-body-md-letter-spacing, normal);
+}
+
+.facetd-type-caption {
+  font-family: var(--facetd-typography-caption-font-family);
+  font-size: var(--facetd-typography-caption-font-size);
+  font-weight: var(--facetd-typography-caption-font-weight);
+  line-height: var(--facetd-typography-caption-line-height);
+  letter-spacing: var(--facetd-typography-caption-letter-spacing, normal);
+}
+
+.facetd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.facetd-field-label {
+  font-family: var(--facetd-typography-caption-font-family);
+  font-size: var(--facetd-typography-caption-font-size);
+  font-weight: var(--facetd-typography-caption-font-weight);
+  line-height: var(--facetd-typography-caption-line-height);
+  color: var(--facetd-surface-text-secondary);
+}
+
+.facetd-field-form {
+  margin: 0;
+  padding: 0;
+}
+
+.facetd-field-input {
+  width: 100%;
+  padding: 14px 12px;
+  border: 1px solid var(--facetd-surface-border);
+  border-radius: var(--facetd-radius-small);
+  background-color: var(--facetd-surface-surface);
+  color: var(--facetd-surface-text-primary);
+  font-family: var(--facetd-typography-body-md-font-family);
+  font-size: var(--facetd-typography-body-md-font-size);
+  line-height: var(--facetd-typography-body-md-line-height);
+  outline: none;
+  transition: border-color var(--facetd-motion-fast) ease;
+}
+
+.facetd-field-input:focus {
+  border-color: var(--facetd-surface-primary);
+  border-width: 2px;
+  padding: 13px 11px;
+}
+
+.facetd-field--error .facetd-field-input {
+  border-color: var(--facetd-surface-error);
+}
+
+.facetd-field--error .facetd-field-label {
+  color: var(--facetd-surface-error);
+}
+
+.facetd-field-error {
+  font-family: var(--facetd-typography-caption-font-family);
+  font-size: var(--facetd-typography-caption-font-size);
+  font-weight: var(--facetd-typography-caption-font-weight);
+  line-height: var(--facetd-typography-caption-line-height);
+  color: var(--facetd-surface-error);
+}
+
+.facetd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--facetd-spacing-sm);
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0 var(--facetd-spacing-md);
+  border-radius: var(--facetd-radius-medium);
+  font-family: var(--facetd-typography-body-md-font-family);
+  font-size: var(--facetd-typography-body-md-font-size);
+  font-weight: 500;
+  line-height: var(--facetd-typography-body-md-line-height);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity var(--facetd-motion-fast) ease;
+}
+
+.facetd-btn:hover:not(:disabled) {
+  opacity: 0.92;
+  text-decoration: none;
+}
+
+.facetd-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.facetd-btn-filled {
+  background-color: var(--facetd-surface-primary);
+  color: var(--facetd-surface-on-primary);
+  border: none;
+}
+
+.facetd-btn-outlined {
+  background-color: transparent;
+  color: var(--facetd-surface-primary);
+  border: 1px solid var(--facetd-surface-border);
+}
+
+.facetd-btn-text {
+  background-color: transparent;
+  color: var(--facetd-surface-primary);
+  border: none;
+}
+
+.facetd-list-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--facetd-spacing-md);
+  min-height: 48px;
+  padding: var(--facetd-spacing-sm) var(--facetd-spacing-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.facetd-list-tile:hover {
+  text-decoration: none;
+}
+
+.facetd-list-tile-clickable {
+  cursor: pointer;
+}
+
+.facetd-list-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--facetd-surface-primary);
+  flex-shrink: 0;
+}
+
+.facetd-list-tile-content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.facetd-list-tile-title {
+  color: var(--facetd-surface-text-primary);
+}
+
+.facetd-list-tile-subtitle {
+  color: var(--facetd-surface-text-secondary);
+}
+
+.facetd-list-tile-trailing {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.facetd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px var(--facetd-spacing-sm);
+  border-radius: var(--facetd-radius-large);
+  font-family: var(--facetd-typography-caption-font-family);
+  font-size: var(--facetd-typography-caption-font-size);
+  font-weight: 500;
+  line-height: var(--facetd-typography-caption-line-height);
+}
+
+.facetd-divider {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--facetd-surface-border);
+  margin: 0;
+}
+
+.facetd-spacer {
+  flex-shrink: 0;
+}
+
+.facetd-boundary-fallback,
+.facetd-capability-denied {
+  display: flex;
+  flex-direction: column;
+  gap: var(--facetd-spacing-sm);
+  padding: var(--facetd-spacing-md);
+  border: 1px solid var(--facetd-surface-border);
+  border-radius: var(--facetd-radius-medium);
+  background-color: var(--facetd-surface-surface);
+  color: var(--facetd-surface-error);
+}
+''';

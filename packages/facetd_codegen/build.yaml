@@ -1,0 +1,40 @@
+targets:
+  $default:
+    builders:
+      facetd_codegen|facetd_module_builder:
+        enabled: true
+      facetd_codegen|facetd_sandbox_builder:
+        enabled: true
+      facetd_codegen|facetd_descriptor_builder:
+        enabled: true
+      facetd_codegen|facetd_host_builder:
+        enabled: true
+
+builders:
+  facetd_module_builder:
+    import: "package:facetd_codegen/facetd_codegen.dart"
+    builder_factories: ["facetdModuleBuilder"]
+    build_extensions: {".dart": [".mfe.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+
+  facetd_sandbox_builder:
+    import: "package:facetd_codegen/facetd_codegen.dart"
+    builder_factories: ["facetdSandboxBuilder"]
+    build_extensions: {".dart": [".sandbox.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+
+  facetd_descriptor_builder:
+    import: "package:facetd_codegen/facetd_codegen.dart"
+    builder_factories: ["facetdDescriptorBuilder"]
+    build_extensions: {".dart": [".descriptor.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+
+  facetd_host_builder:
+    import: "package:facetd_codegen/facetd_codegen.dart"
+    builder_factories: ["facetdHostBuilder"]
+    build_extensions: {".dart": [".host.g.dart"]}
+    auto_apply: dependents
+    build_to: source

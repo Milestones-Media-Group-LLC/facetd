@@ -6,10 +6,10 @@
 // **************************************************************************
 
 // Eager graph spec for `catalog`. Import this library instead of the deferred module.
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
 import 'package:catalog_contract/catalog_contract.dart';
 
-const MfeGraphDescriptor catalogDescriptor = MfeGraphDescriptor(
+const FacetdGraphDescriptor catalogDescriptor = FacetdGraphDescriptor(
   mfeId: 'catalog',
   moduleUri: 'package:catalog_mfe/catalog_module.dart',
   requires: {'checkout': '^1.0.0'},

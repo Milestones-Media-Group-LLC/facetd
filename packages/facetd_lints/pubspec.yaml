@@ -1,0 +1,22 @@
+name: facetd_lints
+description: Static checks and the facetd_lint CLI enforcing Facetd isolation, pure contracts, versioning, and deferred imports.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - lints
+  - architecture
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+executables:
+  facetd_lint: facetd_lint
+dependencies:
+  analyzer: ^13.3.0
+  pub_semver: ^2.1.4
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,5 +1,5 @@
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
 import 'package:test/test.dart';
 
 // Exhaustive switches without a default branch: if either hierarchy stops
@@ -21,7 +21,10 @@ void main() {
 
     test('cart builds a path under the prefix', () {
       expect(CheckoutRoutes.cart('cart-42'), '/checkout/cart-42');
-      expect(CheckoutRoutes.cart('cart-42'), startsWith('${CheckoutRoutes.prefix}/'));
+      expect(
+        CheckoutRoutes.cart('cart-42'),
+        startsWith('${CheckoutRoutes.prefix}/'),
+      );
     });
   });
 

@@ -1,0 +1,414 @@
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+import 'package:facetd_ui/facetd_ui.dart';
+
+import 'jaspr_icons.dart';
+
+/// Builder hook for rendering a [FacetdCustomSlot] in Jaspr.
+typedef FacetdJasprCustomSlotBuilder = Component Function(
+  BuildContext context,
+  Map<String, Object?> props,
+);
+
+/// Lowers a pure-Dart [FacetdNode] tree into semantic Jaspr HTML components
+/// styled with CSS custom properties matching Flutter Material 3 rendering.
+Component renderFacetdNodeToJaspr(
+  BuildContext context,
+  FacetdNode node, {
+  Map<String, FacetdJasprCustomSlotBuilder> customSlots =
+      const <String, FacetdJasprCustomSlotBuilder>{},
+  void Function()? defaultOnBack,
+}) {
+  Component render(FacetdNode child) => renderFacetdNodeToJaspr(
+    context,
+    child,
+    customSlots: customSlots,
+    defaultOnBack: defaultOnBack,
+  );
+
+  return switch (node) {
+    FacetdScaffold(
+      :final title,
+      :final showBackButton,
+      :final onBack,
+      :final background,
+      :final actions,
+      :final body,
+    ) =>
+      div(
+        <Component>[
+          if (title != null || showBackButton || actions.isNotEmpty)
+            header(<Component>[
+              if (showBackButton)
+                button(
+                  <Component>[renderJasprIcon(FacetdIcon.arrowBack)],
+                  type: ButtonType.button,
+                  classes: 'facetd-app-bar-back',
+                  onClick: onBack ?? defaultOnBack,
+                  attributes: const <String, String>{
+                    'aria-label': 'Back',
+                    'title': 'Back',
+                  },
+                ),
+              if (title != null)
+                span(
+                  <Component>[Component.text(title)],
+                  classes:
+                      'facetd-app-bar-title ${FacetdTypographyRole.headingMd.cssClass}',
+                ),
+              if (actions.isNotEmpty)
+                div(<Component>[
+                  for (final action in actions) render(action),
+                ], classes: 'facetd-app-bar-actions'),
+            ], classes: 'facetd-app-bar'),
+          main_(<Component>[render(body)], classes: 'facetd-scaffold-body'),
+        ],
+        classes: 'facetd-scaffold',
+        styles: Styles(
+          raw: <String, String>{'background-color': background.cssVar},
+        ),
+      ),
+
+    FacetdCenteredContainer(:final maxWidth, :final padding, :final child) =>
+      div(<Component>[
+        div(
+          <Component>[render(child)],
+          classes: 'facetd-constrained',
+          styles: Styles(
+            raw: <String, String>{
+              'max-width': '${_fmtPx(maxWidth)}px',
+              if (padding != FacetdSpacingRole.none) 'padding': padding.cssVar,
+            },
+          ),
+        ),
+      ], classes: 'facetd-centered'),
+
+    FacetdColumn(
+      :final gap,
+      :final mainAxisAlignment,
+      :final crossAxisAlignment,
+      :final scrollable,
+      :final shrinkWrap,
+      :final padding,
+      :final children,
+    ) =>
+      div(
+        <Component>[for (final child in children) render(child)],
+        classes: scrollable
+            ? 'facetd-column facetd-column-scroll'
+            : 'facetd-column',
+        styles: Styles(
+          raw: <String, String>{
+            if (gap != FacetdSpacingRole.none) 'gap': gap.cssVar,
+            if (padding != FacetdSpacingRole.none) 'padding': padding.cssVar,
+            'justify-content': _justifyContent(mainAxisAlignment),
+            'align-items': _alignItems(crossAxisAlignment),
+            if (!shrinkWrap && !scrollable) 'flex': '1 1 auto',
+          },
+        ),
+      ),
+
+    FacetdRow(
+      :final gap,
+      :final mainAxisAlignment,
+      :final crossAxisAlignment,
+      :final children,
+    ) =>
+      div(
+        <Component>[for (final child in children) render(child)],
+        classes: 'facetd-row',
+        styles: Styles(
+          raw: <String, String>{
+            if (gap != FacetdSpacingRole.none) 'gap': gap.cssVar,
+            'justify-content': _justifyContent(mainAxisAlignment),
+            'align-items': _alignItems(crossAxisAlignment),
+          },
+        ),
+      ),
+
+    FacetdCard(
+      :final surface,
+      :final radius,
+      :final elevation,
+      :final padding,
+      :final bordered,
+      :final child,
+    ) =>
+      div(
+        <Component>[render(child)],
+        classes: bordered
+            ? 'facetd-card facetd-card-bordered ${elevation.cssClass}'
+            : 'facetd-card ${elevation.cssClass}',
+        styles: Styles(
+          raw: <String, String>{
+            'background-color': surface.cssVar,
+            'border-radius': radius.cssVar,
+            if (padding != FacetdSpacingRole.none) 'padding': padding.cssVar,
+          },
+        ),
+      ),
+
+    FacetdText(
+      :final text,
+      :final typography,
+      :final color,
+      :final testId,
+      :final semanticsLabel,
+    ) =>
+      span(
+        <Component>[Component.text(text)],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        classes: typography.cssClass,
+        styles: Styles(raw: <String, String>{'color': color.cssVar}),
+        attributes: <String, String>{
+          'data-testid': ?testId,
+          'aria-label': ?semanticsLabel,
+        },
+      ),
+
+    FacetdTextField(
+      :final fieldKey,
+      :final label,
+      :final value,
+      :final errorText,
+      :final placeholder,
+      :final enabled,
+      :final onChanged,
+      :final onSubmitted,
+    ) =>
+      () {
+        final inputComponent = input<String>(
+          key: ValueKey<String>('field:$fieldKey'),
+          id: fieldKey,
+          type: InputType.text,
+          classes: 'facetd-field-input',
+          value: value,
+          disabled: !enabled,
+          onInput: onChanged,
+          attributes: <String, String>{
+            'data-testid': fieldKey,
+            'placeholder': ?placeholder,
+            if (errorText != null) 'aria-invalid': 'true',
+          },
+        );
+        return div(
+          <Component>[
+            Component.element(
+              tag: 'label',
+              classes: 'facetd-field-label',
+              attributes: <String, String>{'for': fieldKey},
+              children: <Component>[Component.text(label)],
+            ),
+            if (onSubmitted != null)
+              form(
+                <Component>[inputComponent],
+                classes: 'facetd-field-form',
+                events: <String, EventCallback>{
+                  'submit': (event) {
+                    if (kIsWeb) {
+                      event.preventDefault();
+                    }
+                    onSubmitted(value);
+                  },
+                },
+              )
+            else
+              inputComponent,
+            if (errorText != null)
+              span(
+                <Component>[Component.text(errorText)],
+                classes: 'facetd-field-error',
+                attributes: const <String, String>{'role': 'alert'},
+              ),
+          ],
+          classes: errorText != null
+              ? 'facetd-field facetd-field--error'
+              : 'facetd-field',
+        );
+      }(),
+
+    FacetdButton(
+      :final label,
+      :final variant,
+      :final icon,
+      :final enabled,
+      :final loading,
+      :final testId,
+      :final href,
+      :final onPressed,
+    ) =>
+      () {
+        final children = <Component>[
+          if (icon != null) renderJasprIcon(icon, size: 18),
+          Component.text(label),
+        ];
+        final classes = 'facetd-btn ${_buttonVariantClass(variant)}';
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        final attributes = testId != null
+            ? <String, String>{'data-testid': testId}
+            : null;
+        if (href != null && enabled && !loading) {
+          return a(
+            children,
+            key: key,
+            href: href,
+            classes: classes,
+            attributes: attributes,
+            events: onPressed != null
+                ? <String, EventCallback>{
+                    'click': (event) {
+                      if (kIsWeb) {
+                        event.preventDefault();
+                      }
+                      onPressed();
+                    },
+                  }
+                : null,
+          );
+        }
+        return button(
+          children,
+          key: key,
+          type: ButtonType.button,
+          classes: classes,
+          disabled: !enabled || loading,
+          onClick: (enabled && !loading) ? onPressed : null,
+          attributes: attributes,
+        );
+      }(),
+
+    FacetdListTile(
+      :final title,
+      :final subtitle,
+      :final leadingIcon,
+      :final trailing,
+      :final testId,
+      :final href,
+      :final onTap,
+    ) =>
+      () {
+        final children = <Component>[
+          if (leadingIcon != null)
+            span(<Component>[
+              renderJasprIcon(leadingIcon, size: 22),
+            ], classes: 'facetd-list-tile-icon'),
+          div(<Component>[
+            span(
+              <Component>[Component.text(title)],
+              classes:
+                  'facetd-list-tile-title ${FacetdTypographyRole.bodyMd.cssClass}',
+            ),
+            if (subtitle != null)
+              span(
+                <Component>[Component.text(subtitle)],
+                classes:
+                    'facetd-list-tile-subtitle ${FacetdTypographyRole.caption.cssClass}',
+              ),
+          ], classes: 'facetd-list-tile-content'),
+          if (trailing != null)
+            span(<Component>[
+              render(trailing),
+            ], classes: 'facetd-list-tile-trailing'),
+        ];
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        if (href != null) {
+          return a(
+            children,
+            key: key,
+            href: href,
+            classes: 'facetd-list-tile facetd-list-tile-clickable',
+            attributes: testId != null
+                ? <String, String>{'data-testid': testId}
+                : null,
+            events: onTap != null
+                ? <String, EventCallback>{
+                    'click': (event) {
+                      if (kIsWeb) {
+                        event.preventDefault();
+                      }
+                      onTap();
+                    },
+                  }
+                : null,
+          );
+        }
+        return div(
+          children,
+          key: key,
+          classes: onTap != null
+              ? 'facetd-list-tile facetd-list-tile-clickable'
+              : 'facetd-list-tile',
+          attributes: <String, String>{
+            'data-testid': ?testId,
+            if (onTap != null) 'role': 'button',
+            if (onTap != null) 'tabindex': '0',
+          },
+          events: onTap != null
+              ? <String, EventCallback>{'click': (_) => onTap()}
+              : null,
+        );
+      }(),
+
+    FacetdBadge(
+      :final label,
+      :final surface,
+      :final foreground,
+      :final testId,
+    ) =>
+      span(
+        <Component>[Component.text(label)],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        classes: 'facetd-badge',
+        styles: Styles(
+          raw: <String, String>{
+            'background-color': surface.cssVar,
+            'color': foreground.cssVar,
+          },
+        ),
+        attributes: testId != null
+            ? <String, String>{'data-testid': testId}
+            : null,
+      ),
+
+    FacetdDivider(:final spacing) => div(const <Component>[
+      Component.element(tag: 'hr', classes: 'facetd-divider'),
+    ], styles: Styles(raw: <String, String>{'padding': '${spacing.cssVar} 0'})),
+
+    FacetdSpacer(:final size) => div(
+      const <Component>[],
+      classes: 'facetd-spacer',
+      styles: Styles(
+        raw: <String, String>{'width': size.cssVar, 'height': size.cssVar},
+      ),
+    ),
+
+    FacetdCustomSlot(:final slotId, :final props, :final fallback) =>
+      customSlots[slotId]?.call(context, props) ??
+          (fallback != null ? render(fallback) : const Component.empty()),
+  };
+}
+
+String _buttonVariantClass(FacetdButtonVariant variant) => switch (variant) {
+  FacetdButtonVariant.filled => 'facetd-btn-filled',
+  FacetdButtonVariant.outlined => 'facetd-btn-outlined',
+  FacetdButtonVariant.text => 'facetd-btn-text',
+};
+
+String _justifyContent(FacetdMainAxisAlignment alignment) =>
+    switch (alignment) {
+      FacetdMainAxisAlignment.start => 'flex-start',
+      FacetdMainAxisAlignment.center => 'center',
+      FacetdMainAxisAlignment.end => 'flex-end',
+      FacetdMainAxisAlignment.spaceBetween => 'space-between',
+    };
+
+String _alignItems(FacetdCrossAxisAlignment alignment) => switch (alignment) {
+  FacetdCrossAxisAlignment.start => 'flex-start',
+  FacetdCrossAxisAlignment.center => 'center',
+  FacetdCrossAxisAlignment.end => 'flex-end',
+  FacetdCrossAxisAlignment.stretch => 'stretch',
+};
+
+String _fmtPx(double value) => value == value.roundToDouble()
+    ? value.round().toString()
+    : value.toString();

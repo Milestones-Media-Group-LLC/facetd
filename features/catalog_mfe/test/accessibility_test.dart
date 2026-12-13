@@ -1,5 +1,5 @@
 import 'package:catalog_mfe/catalog_module.dart';
-import 'package:mfe_tokens_flutter/testing.dart';
+import 'package:facetd_tokens_flutter/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,7 +15,9 @@ void main() {
       ('catalog', CatalogModule.catalogPage),
       ('product', (context) => CatalogModule.productPage(context, 'p-watch')),
     ]) {
-      testWidgets('$screen meets accessibility guidelines ($name)', (tester) async {
+      testWidgets('$screen meets accessibility guidelines ($name)', (
+        tester,
+      ) async {
         final semantics = tester.ensureSemantics();
         tester.view.physicalSize = const Size(390, 1400);
         tester.view.devicePixelRatio = 1;

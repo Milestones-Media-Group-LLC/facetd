@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';
-import 'package:mfe_runtime/mfe_runtime.dart';
-import 'package:mfe_ui/mfe_ui.dart';
+import 'package:facetd/facetd.dart';
+import 'package:facetd_ui/facetd_ui.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -23,7 +23,7 @@ void main() {
     LaunchpadTasksFeature.onRegister(bus, moduleScope);
 
     final locations = <String>[];
-    final nav = CallbackMfeNavigator(
+    final nav = CallbackFacetdNavigator(
       onPush: (loc) async => locations.add(loc),
       onGo: (_) {},
       onPop: () => locations.add('pop'),
@@ -32,17 +32,17 @@ void main() {
     );
 
     final homeController = LaunchpadHomeController(
-      MfeViewContext(scope: root, navigator: nav),
+      FacetdViewContext(scope: root, navigator: nav),
     )..init();
     expect(homeController.state, 0);
     expect(
-      findMfeNodes<MfeText>(homeController.build(homeController.state))
+      findFacetdNodes<FacetdText>(homeController.build(homeController.state))
           .map((t) => t.text),
       contains('Tasks added: 0'),
     );
 
     final tasksController = LaunchpadTasksFeature.tasksPage(
-      MfeViewContext(scope: routeScope, navigator: nav),
+      FacetdViewContext(scope: routeScope, navigator: nav),
     ) as LaunchpadTasksController;
     tasksController.init();
     expect(tasksController.state.tasks, isEmpty);

@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:mfe_concurrency/mfe_concurrency.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_concurrency/facetd_concurrency.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 
 /// Headless (UI-less) MFE that turns every [PaymentAuthorized] event into a
 /// tamper-evident receipt.
@@ -63,20 +63,26 @@ class ReceiptServiceModule extends HeadlessMicroModule {
 
   void _onPaymentAuthorized(PaymentAuthorized payment) {
     late final Future<void> work;
-    work = generateReceipt(payment).then<void>(
-      (_) {},
-      onError: (Object error, StackTrace stackTrace) {
-        _onError?.call(error, stackTrace);
-      },
-    ).whenComplete(() => _inFlight.remove(work));
+    work = generateReceipt(payment)
+        .then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stackTrace) {
+            _onError?.call(error, stackTrace);
+          },
+        )
+        .whenComplete(() => _inFlight.remove(work));
     _inFlight.add(work);
   }
 
   /// Builds, hashes and broadcasts the receipt for [payment].
-  Future<ReceiptGeneratedEvent> generateReceipt(PaymentAuthorized payment) async {
+  Future<ReceiptGeneratedEvent> generateReceipt(
+    PaymentAuthorized payment,
+  ) async {
     final bus = _bus;
     if (bus == null) {
-      throw StateError('ReceiptServiceModule.registerOnBus must run before generating receipts.');
+      throw StateError(
+        'ReceiptServiceModule.registerOnBus must run before generating receipts.',
+      );
     }
 
     final issuedAt = _clock();

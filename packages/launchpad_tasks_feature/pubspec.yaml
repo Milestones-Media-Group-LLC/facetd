@@ -9,11 +9,11 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  mfe_tokens_core: any
+  facetd_tokens_core: any
   launchpad_tasks_contract: any
-  mfe_annotations: any
-  mfe_runtime: any
-  mfe_ui: any
+  facetd_annotations: any
+  facetd: any
+  facetd_ui: any
 
 dev_dependencies:
   test: ^1.25.0

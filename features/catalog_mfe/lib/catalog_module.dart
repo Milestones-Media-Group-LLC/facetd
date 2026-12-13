@@ -1,9 +1,9 @@
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 
 part 'catalog_module.mfe.g.dart';
 
@@ -54,7 +54,8 @@ class CatalogRepository {
     CatalogProduct(
       id: 'p-watch',
       name: 'Photon Smartwatch',
-      tagline: 'Always-on display, 10-day battery, isolate-powered health sync.',
+      tagline:
+          'Always-on display, 10-day battery, isolate-powered health sync.',
       category: 'Wearables',
       priceCents: 39900,
     ),
@@ -95,16 +96,22 @@ class CatalogModule {
   /// Registers the catalog's own contract handlers, resolving
   /// [CatalogRepository] from [scope] when bound (falling back to demo).
   static void onRegister(MicroContractBus bus, MicroScope scope) {
-    bus.registerIntentHandler<BrowseCatalogIntent, CatalogResult>((intent) async {
-      final repo = scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
+    bus.registerIntentHandler<BrowseCatalogIntent, CatalogResult>((
+      intent,
+    ) async {
+      final repo =
+          scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
       final products = repo.browse(category: intent.category);
       return MicroCompleted(
         CatalogBrowsedResult(productIds: [for (final p in products) p.id]),
       );
     });
 
-    bus.registerIntentHandler<InspectProductIntent, CatalogResult>((intent) async {
-      final repo = scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
+    bus.registerIntentHandler<InspectProductIntent, CatalogResult>((
+      intent,
+    ) async {
+      final repo =
+          scope.maybeGet<CatalogRepository>() ?? CatalogRepository.demo;
       final product = repo.byId(intent.productId);
       if (product == null) {
         return MicroCancelled('Unknown product "${intent.productId}".');
@@ -140,9 +147,10 @@ Future<void> _buyNow(BuildContext context, CatalogProduct product) async {
   final messenger = ScaffoldMessenger.of(context);
   String message;
   try {
-    final resolution = await bus.dispatch<OneClickBuyIntent, CartModifiedResult>(
-      OneClickBuyIntent(productId: product.id),
-    );
+    final resolution = await bus
+        .dispatch<OneClickBuyIntent, CartModifiedResult>(
+          OneClickBuyIntent(productId: product.id),
+        );
     switch (resolution) {
       case MicroCompleted<CartModifiedResult>(:final result):
         bus.fireEvent(CartUpdatedEvent(cartId: result.cartId, itemCount: 1));
@@ -170,9 +178,10 @@ Future<void> _startCheckout(
   final messenger = ScaffoldMessenger.of(context);
   final cartId = 'cart_${product.id}';
   try {
-    final resolution = await bus.dispatch<StartCheckoutIntent, CartModifiedResult>(
-      StartCheckoutIntent(cartId: cartId),
-    );
+    final resolution = await bus
+        .dispatch<StartCheckoutIntent, CartModifiedResult>(
+          StartCheckoutIntent(cartId: cartId),
+        );
     switch (resolution) {
       case MicroCompleted<CartModifiedResult>(:final result):
         bus.fireEvent(
@@ -181,10 +190,14 @@ Future<void> _startCheckout(
         await navigation.push<Object?>(CheckoutRoutes.cart(result.cartId));
       case MicroCancelled<CartModifiedResult>(:final reason):
         messenger.showSnackBar(
-          SnackBar(content: Text('Checkout cancelled: ${reason ?? 'no reason given'}')),
+          SnackBar(
+            content: Text('Checkout cancelled: ${reason ?? 'no reason given'}'),
+          ),
         );
       case MicroFaulted<CartModifiedResult>(:final error):
-        messenger.showSnackBar(SnackBar(content: Text('Checkout failed: $error')));
+        messenger.showSnackBar(
+          SnackBar(content: Text('Checkout failed: $error')),
+        );
     }
   } on StateError catch (error) {
     messenger.showSnackBar(
@@ -206,9 +219,9 @@ class _CatalogListPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Catalog MFE',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
-          ),
+          style: tokens
+              .resolveTypography(tokens.typographyHeadingMd)
+              .copyWith(color: tokens.resolveSurface(tokens.surfaceOnPrimary)),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
         foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
@@ -219,8 +232,7 @@ class _CatalogListPage extends StatelessWidget {
         itemCount: products.length,
         separatorBuilder: (_, _) =>
             SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
-        itemBuilder: (context, index) =>
-            _ProductCard(product: products[index]),
+        itemBuilder: (context, index) => _ProductCard(product: products[index]),
       ),
     );
   }
@@ -234,7 +246,9 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final radius = BorderRadius.circular(tokens.resolveRadius(tokens.radiusMedium));
+    final radius = BorderRadius.circular(
+      tokens.resolveRadius(tokens.radiusMedium),
+    );
 
     return Material(
       color: tokens.resolveSurface(tokens.surfaceSurface),
@@ -242,7 +256,9 @@ class _ProductCard extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: () => MicroNavigation.of(context).push<void>(CatalogRoutes.product(product.id)),
+        onTap: () =>
+            MicroNavigation.of(context)
+                .push<void>(CatalogRoutes.product(product.id)),
         child: Padding(
           padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
           child: Column(
@@ -253,36 +269,48 @@ class _ProductCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       product.name,
-                      style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                      ),
+                      style: tokens
+                          .resolveTypography(tokens.typographyHeadingMd)
+                          .copyWith(
+                            color: tokens.resolveSurface(
+                              tokens.surfaceTextPrimary,
+                            ),
+                          ),
                     ),
                   ),
                   Text(
                     product.priceLabel,
-                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                      color: tokens.resolveSurface(tokens.surfacePrimary),
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: tokens
+                        .resolveTypography(tokens.typographyBodyMd)
+                        .copyWith(
+                          color: tokens.resolveSurface(tokens.surfacePrimary),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                 ],
               ),
               SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
               Text(
                 product.tagline,
-                style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                  color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                ),
+                style: tokens
+                    .resolveTypography(tokens.typographyBodyMd)
+                    .copyWith(
+                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    ),
               ),
               SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
               Row(
                 children: [
                   Text(
                     product.category.toUpperCase(),
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                      letterSpacing: 1.2,
-                    ),
+                    style: tokens
+                        .resolveTypography(tokens.typographyCaption)
+                        .copyWith(
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextSecondary,
+                          ),
+                          letterSpacing: 1.2,
+                        ),
                   ),
                   const Spacer(),
                   ElevatedButton.icon(
@@ -290,8 +318,12 @@ class _ProductCard extends StatelessWidget {
                     icon: const Icon(Icons.flash_on, size: 16),
                     label: const Text('Buy now'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                      backgroundColor: tokens.resolveSurface(
+                        tokens.surfacePrimary,
+                      ),
+                      foregroundColor: tokens.resolveSurface(
+                        tokens.surfaceOnPrimary,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
                           tokens.resolveRadius(tokens.radiusSmall),
@@ -354,9 +386,9 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
       appBar: AppBar(
         title: Text(
           'Product Details',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
-          ),
+          style: tokens
+              .resolveTypography(tokens.typographyHeadingMd)
+              .copyWith(color: tokens.resolveSurface(tokens.surfaceOnPrimary)),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
         foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
@@ -366,9 +398,11 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
           ? Center(
               child: Text(
                 'Product not found: $productId',
-                style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                  color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                ),
+                style: tokens
+                    .resolveTypography(tokens.typographyBodyMd)
+                    .copyWith(
+                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                    ),
               ),
             )
           : SingleChildScrollView(
@@ -383,36 +417,60 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       tokens.resolveRadius(tokens.radiusLarge),
                     ),
                     child: Padding(
-                      padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingLg)),
+                      padding: EdgeInsets.all(
+                        tokens.resolveSpacing(tokens.spacingLg),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             product.name,
-                            style: tokens.resolveTypography(tokens.typographyHeadingLg).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                            ),
+                            style: tokens
+                                .resolveTypography(tokens.typographyHeadingLg)
+                                .copyWith(
+                                  color: tokens.resolveSurface(
+                                    tokens.surfaceTextPrimary,
+                                  ),
+                                ),
                           ),
-                          SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
+                          SizedBox(
+                            height: tokens.resolveSpacing(tokens.spacingSm),
+                          ),
                           Text(
                             product.priceLabel,
-                            style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                              color: tokens.resolveSurface(tokens.surfacePrimary),
-                            ),
+                            style: tokens
+                                .resolveTypography(tokens.typographyHeadingMd)
+                                .copyWith(
+                                  color: tokens.resolveSurface(
+                                    tokens.surfacePrimary,
+                                  ),
+                                ),
                           ),
-                          SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+                          SizedBox(
+                            height: tokens.resolveSpacing(tokens.spacingMd),
+                          ),
                           Text(
                             product.tagline,
-                            style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                            ),
+                            style: tokens
+                                .resolveTypography(tokens.typographyBodyMd)
+                                .copyWith(
+                                  color: tokens.resolveSurface(
+                                    tokens.surfaceTextSecondary,
+                                  ),
+                                ),
                           ),
-                          SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
+                          SizedBox(
+                            height: tokens.resolveSpacing(tokens.spacingMd),
+                          ),
                           Text(
                             'SKU: ${product.id} · ${product.category}',
-                            style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                              color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                            ),
+                            style: tokens
+                                .resolveTypography(tokens.typographyCaption)
+                                .copyWith(
+                                  color: tokens.resolveSurface(
+                                    tokens.surfaceTextSecondary,
+                                  ),
+                                ),
                           ),
                         ],
                       ),
@@ -431,9 +489,13 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       ),
                       Text(
                         'Quantity: ${_quantity.value}',
-                        style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                        ),
+                        style: tokens
+                            .resolveTypography(tokens.typographyBodyMd)
+                            .copyWith(
+                              color: tokens.resolveSurface(
+                                tokens.surfaceTextPrimary,
+                              ),
+                            ),
                       ),
                       IconButton(
                         tooltip: 'Increase quantity',
@@ -456,8 +518,12 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       icon: const Icon(Icons.shopping_cart_checkout),
                       label: const Text('Checkout'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                        backgroundColor: tokens.resolveSurface(
+                          tokens.surfacePrimary,
+                        ),
+                        foregroundColor: tokens.resolveSurface(
+                          tokens.surfaceOnPrimary,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             tokens.resolveRadius(tokens.radiusSmall),
@@ -474,9 +540,13 @@ class _ProductDetailPageState extends MicroRestorableState<_ProductDetailPage> {
                       icon: const Icon(Icons.flash_on),
                       label: const Text('Buy now (1-click)'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveSurface(
+                          tokens.surfaceTextPrimary,
+                        ),
                         side: BorderSide(
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextSecondary,
+                          ),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(

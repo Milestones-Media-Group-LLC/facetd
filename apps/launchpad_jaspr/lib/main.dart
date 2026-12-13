@@ -1,5 +1,5 @@
 import 'package:jaspr/server.dart';
-import 'package:mfe_ui_jaspr/mfe_ui_jaspr.dart';
+import 'package:facetd_ui_jaspr/facetd_ui_jaspr.dart';
 
 import 'launchpad_jaspr_app.dart';
 
@@ -8,7 +8,7 @@ void main() {
   runApp(
     Document(
       title: 'Launchpad',
-      head: <Component>[mfeUiStyleElement()],
+      head: <Component>[facetdUiStyleElement()],
       body: const LaunchpadJasprApp(),
     ),
   );
