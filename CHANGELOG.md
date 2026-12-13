@@ -1,4 +1,7 @@
-# Changelog
+# Change Log
+
+All notable changes to this project will be documented in this file.
+See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
 ## Unreleased
 
@@ -19,10 +22,9 @@
 - Default fault screens (`MicroBoundary`, `JasprMicroBoundary`, deferred load failure, `FacetdRetryPage`, incompatible contract) use theme colors and plain copy, and show exception text only in debug builds.
 - `facetd_codegen` sandboxes no longer import `package:facetd_tokens_flutter` when the package cannot resolve it, and generated sandboxes ignore `deprecated_member_use`.
 - `facetd_tokens_flutter/testing.dart` finds its bundled golden fonts through `package_config.json`, so it works outside this workspace.
-- Melos auto-versioning enabled.
-  - Each package has its own `version` and `CHANGELOG.md`.
-  - `dart run melos version` bumps only the packages that changed (from conventional commits).
-  - The root changelog records the set of compatible package versions that ship together as a repo release.
+- Melos lockstep auto-versioning configured (`mode: fixed`, `workspaceTag: true`):
+  - Conventional Commits drive synchronized bumps, inter-package constraints, per-package changelogs, and the root workspace changelog under a single `vX.Y.Z` tag.
+  - `tool/sync_version.dart` keeps root `VERSION` aligned with the publishable packages via Melos `preCommit` and release/publish workflow gates.
 - `MicroFederationRegistry` now uses `FacetdBundleRegistration` and `buildPage`-only dispatch; `INV-05` AST rule inspects `buildPage` in `features/*_mfe`.
 
 ### Removed

@@ -1,8 +1,10 @@
 name: Release
 
-# Melos-driven release.
-# Validates VERSION / tag readiness, previews or executes `melos version`,
-# and tags the repo release that locks the compatible package set.
+# Melos lockstep release automation.
+# Computes bumped versions from Conventional Commits (`mode: fixed`,
+# `workspaceTag: true`), updates per-package CHANGELOG.md and root CHANGELOG.md,
+# syncs root VERSION via `tool/sync_version.dart`, creates the `vX.Y.Z` tag,
+# pushes to `main`, and creates a GitHub Release.
 #
 # Trigger manually from main. Requires contents: write.
 
@@ -10,9 +12,21 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run (no commit or tag)"
+        description: "Preview version bump and changelogs without committing or tagging"
+        type: boolean
+        default: true
+      prerelease:
+        description: "Cut a prerelease (e.g. X.Y.Z-dev.0)"
         type: boolean
         default: false
+      graduate:
+        description: "Graduate current prereleases to stable"
+        type: boolean
+        default: false
+      manual_version:
+        description: "Optional exact SemVer override (e.g. 0.2.0 or 1.0.0)"
+        type: string
+        default: ""
 
 concurrency:
   group: release-${{ github.ref }}
@@ -34,7 +48,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - uses: subosito/flutter-action@v2
         with:
@@ -46,49 +60,122 @@ jobs:
 
       - run: dart pub get
 
-      - name: Validate VERSION and pre-flight tag status
-        run: |
-          set -euo pipefail
-          if [[ ! -f VERSION ]]; then
-            echo "VERSION file is missing" >&2
-            exit 1
-          fi
-          VERSION=$(tr -d '[:space:]' < VERSION)
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Invalid VERSION '$VERSION' (expected X.Y.Z)" >&2
-            exit 1
-          fi
-          TAG="v${VERSION}"
-          git fetch --tags --force
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "Release tag $TAG already exists; bump VERSION on integration and promote before releasing" >&2
-            exit 1
-          fi
-          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Fetch release tags
+        run: git fetch --tags --force
 
       - name: Configure git
+        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Melos version
-        if: ${{ !inputs.dry_run }}
-        run: dart run melos version --yes
+      - name: Build Melos version arguments
+        id: args
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+          GRADUATE: ${{ inputs.graduate }}
+          MANUAL_VERSION: ${{ inputs.manual_version }}
+        run: |
+          set -euo pipefail
+          MANUAL_VERSION="${MANUAL_VERSION//[[:space:]]/}"
+          if [[ "$PRERELEASE" == "true" && "$GRADUATE" == "true" ]]; then
+            echo "Error: cannot combine prerelease and graduate." >&2
+            exit 1
+          fi
+          if [[ -n "$MANUAL_VERSION" && ( "$PRERELEASE" == "true" || "$GRADUATE" == "true" ) ]]; then
+            echo "Error: cannot combine manual_version with prerelease or graduate." >&2
+            exit 1
+          fi
+          if [[ -n "$MANUAL_VERSION" && ! "$MANUAL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Error: invalid SemVer manual_version '$MANUAL_VERSION'." >&2
+            exit 1
+          fi
 
-      - name: Melos version (dry run)
+          args=(--yes)
+          if [[ "$PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          elif [[ "$GRADUATE" == "true" ]]; then
+            args+=(--graduate)
+          elif [[ -n "$MANUAL_VERSION" ]]; then
+            args+=(-V "facetd:${MANUAL_VERSION}")
+          fi
+
+          printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/melos-version-args.txt"
+          echo "Loaded ${#args[@]} Melos argument(s)."
+
+      - name: Preview Melos version (dry run)
         if: ${{ inputs.dry_run }}
-        run: dart run melos version --yes --dry-run
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < "$RUNNER_TEMP/melos-version-args.txt"
+          MELOS_NO_STAGE=1 dart run melos version "${ARGS[@]}" --no-git-commit-version --no-git-tag-version
 
-      - name: Tag repo release
+          {
+            echo "### Melos Lockstep Version Preview (Dry Run)"
+            echo ""
+            echo "**VERSION:** \`$(tr -d '[:space:]' < VERSION)\`"
+            echo ""
+            echo '```'
+            git status --short
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          git status --short
+          git --no-pager diff
+
+      - name: Run Melos version and tag
+        id: release
         if: ${{ !inputs.dry_run }}
         run: |
           set -euo pipefail
-          TAG="${RELEASE_TAG}"
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "Tag $TAG already exists; skipping"
+          mapfile -t ARGS < "$RUNNER_TEMP/melos-version-args.txt"
+          BEFORE_SHA="$(git rev-parse HEAD)"
+
+          dart run melos version "${ARGS[@]}"
+          AFTER_SHA="$(git rev-parse HEAD)"
+
+          if [[ "$BEFORE_SHA" == "$AFTER_SHA" ]]; then
+            echo "did_release=false" >> "$GITHUB_OUTPUT"
+            echo "No versionable commits since last release tag; nothing to release." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git tag -a "$TAG" -m "Release $TAG"
-          git push origin "refs/tags/${TAG}"
-          echo "Tagged $TAG"
+
+          NEW_VERSION="$(tr -d '[:space:]' < VERSION)"
+          dart run tool/sync_version.dart --check --expect "${NEW_VERSION}"
+
+          TAG="v${NEW_VERSION}"
+          TAG_SHA="$(git rev-parse "refs/tags/${TAG}")"
+          if [[ "$TAG_SHA" != "$AFTER_SHA" ]]; then
+            echo "Error: expected tag ${TAG} at ${AFTER_SHA}, found ${TAG_SHA}." >&2
+            exit 1
+          fi
+
+          echo "did_release=true" >> "$GITHUB_OUTPUT"
+          echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Push release commit and tag
+        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        run: git push origin main --follow-tags
+
+      - name: Create GitHub Release
+        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          git tag -l --format='%(contents)' "${TAG}" > "$NOTES_FILE"
+
+          extra_flags=()
+          if [[ "$NEW_VERSION" == *-* ]]; then
+            extra_flags+=(--prerelease)
+          fi
+
+          gh release create "${TAG}" \
+            --verify-tag \
+            --title "${TAG}" \
+            --notes-file "$NOTES_FILE" \
+            "${extra_flags[@]}"
