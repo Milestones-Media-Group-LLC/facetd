@@ -8,8 +8,30 @@ on:
   # main is covered by the `goldens` job in hardening.yml; running both doubled macOS minutes.
   pull_request:
     branches: [integration]
+    paths:
+      - 'packages/mfe_tokens_core/**'
+      - 'packages/mfe_tokens_flutter/**'
+      - 'packages/mfe_core/**'
+      - 'packages/mfe_ui/**'
+      - 'packages/mfe_ui_flutter/**'
+      - 'features/catalog_mfe/**'
+      - 'features/checkout_mfe/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/goldens.yaml'
   push:
     branches: [integration]
+    paths:
+      - 'packages/mfe_tokens_core/**'
+      - 'packages/mfe_tokens_flutter/**'
+      - 'packages/mfe_core/**'
+      - 'packages/mfe_ui/**'
+      - 'packages/mfe_ui_flutter/**'
+      - 'features/catalog_mfe/**'
+      - 'features/checkout_mfe/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/goldens.yaml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,13 +39,22 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 env:
   FLUTTER_VERSION: "3.50.1"
 
 jobs:
+  tree:
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-tree-gate.yml@integration
+    with:
+      name: flutter-mfe-goldens
+      enabled: ${{ vars.LAYERED_CI == 'true' }}
+
   goldens:
     name: Goldens (macOS)
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -44,3 +75,17 @@ jobs:
           name: golden-failures
           path: "**/test/goldens/failures/"
           if-no-files-found: ignore
+
+  record:
+    needs: [tree, goldens]
+    if: >-
+      vars.LAYERED_CI == 'true' && needs.tree.outputs.hit != 'true' &&
+      needs.goldens.result == 'success' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    permissions:
+      contents: write
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-tree-gate-record.yml@integration
+    with:
+      name: flutter-mfe-goldens
+      enabled: ${{ vars.LAYERED_CI == 'true' }}

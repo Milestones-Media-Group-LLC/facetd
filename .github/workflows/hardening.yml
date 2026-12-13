@@ -17,13 +17,22 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 env:
   FLUTTER_VERSION: "3.50.1"
 
 jobs:
+  tree:
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-tree-gate.yml@integration
+    with:
+      name: flutter-mfe-hardening
+      enabled: ${{ vars.LAYERED_CI == 'true' }}
+
   analyze:
     name: Analyze
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,6 +49,8 @@ jobs:
 
   context:
     name: Context
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -56,6 +67,8 @@ jobs:
 
   lint:
     name: Invariants
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -72,6 +85,8 @@ jobs:
 
   test:
     name: Test
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -92,6 +107,8 @@ jobs:
 
   codegen:
     name: Codegen drift
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -108,6 +125,8 @@ jobs:
 
   web:
     name: Web build
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -128,6 +147,8 @@ jobs:
 
   goldens:
     name: Goldens
+    needs: tree
+    if: needs.tree.outputs.hit != 'true'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -148,3 +169,20 @@ jobs:
           name: golden-failures
           path: "**/test/goldens/failures/"
           if-no-files-found: ignore
+
+  record:
+    needs: [tree, analyze, context, lint, test, codegen, web, goldens]
+    if: >-
+      vars.LAYERED_CI == 'true' && needs.tree.outputs.hit != 'true' &&
+      needs.analyze.result == 'success' && needs.context.result == 'success' &&
+      needs.lint.result == 'success' && needs.test.result == 'success' &&
+      needs.codegen.result == 'success' && needs.web.result == 'success' &&
+      needs.goldens.result == 'success' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    permissions:
+      contents: write
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-tree-gate-record.yml@integration
+    with:
+      name: flutter-mfe-hardening
+      enabled: ${{ vars.LAYERED_CI == 'true' }}
