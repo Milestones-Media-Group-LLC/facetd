@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_core/mfe_core.dart';
 
 /// Dashboard panel that lists every MFE the loader has observed.

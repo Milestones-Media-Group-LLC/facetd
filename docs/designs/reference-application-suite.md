@@ -112,7 +112,7 @@ SHAmen may start its own client SDK work in parallel but should pin a tested fra
 
 ## Implementation status
 
-Single-source Launchpad vertical slice is implemented via pure-Dart [`launchpad_tasks_feature`](../../packages/launchpad_tasks_feature/README.md) (`LaunchpadTasksFeature` + `mfe_ui` + `design_tokens_core`), compiling via `@MicroFrontendTarget` and `@MicroHost` codegen into both Flutter ([`launchpad_flutter`](../../apps/launchpad_flutter/README.md)) and Jaspr ([`launchpad_jaspr`](../../apps/launchpad_jaspr/README.md)), plus [M27 Unified UI & Token Codegen](m27-unified-ui-codegen.md). Native mobile runner scaffolding, FieldDesk (`#124`/`#120`), and Studio hybrid islands (`#125`) remain next.
+Single-source Launchpad vertical slice is implemented via pure-Dart [`launchpad_tasks_feature`](../../packages/launchpad_tasks_feature/README.md) (`LaunchpadTasksFeature` + `mfe_ui` + `mfe_tokens_core`), compiling via `@MicroFrontendTarget` and `@MicroHost` codegen into both Flutter ([`launchpad_flutter`](../../apps/launchpad_flutter/README.md)) and Jaspr ([`launchpad_jaspr`](../../apps/launchpad_jaspr/README.md)), plus [M27 Unified UI & Token Codegen](m27-unified-ui-codegen.md). Native mobile runner scaffolding, FieldDesk (`#124`/`#120`), and Studio hybrid islands (`#125`) remain next.
 
 ## 6. Review checklist
 

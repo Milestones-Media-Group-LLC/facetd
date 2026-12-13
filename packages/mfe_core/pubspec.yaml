@@ -11,11 +11,13 @@ topics:
 resolution: "workspace"
 
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
+  flutter: ">=3.50.0"
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_annotations: ^0.1.0
   mfe_runtime: ^0.1.0
   pub_semver: ^2.1.4

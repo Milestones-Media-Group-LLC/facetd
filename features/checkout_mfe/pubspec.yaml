@@ -4,14 +4,16 @@ publish_to: "none"
 resolution: "workspace"
 
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
+  flutter: ">=3.50.0"
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_annotations: any
   mfe_core: any
-  design_tokens_flutter: any
+  mfe_tokens_flutter: any
   checkout_contract: any
 
 dev_dependencies:

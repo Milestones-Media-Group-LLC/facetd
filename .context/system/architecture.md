@@ -7,7 +7,7 @@ Compile-time federated, runtime-isolated Dart/Flutter microfrontends (`flutter_m
 ```text
 apps/host_shell
   ├── packages/mfe_core
-  ├── packages/design_tokens_flutter
+  ├── packages/mfe_tokens_flutter
   ├── packages/mfe_concurrency
   ├── contracts/*_contract
   ├── features/receipt_mfe              (headless, eager)
@@ -15,6 +15,9 @@ apps/host_shell
   └── deferred as features/*_mfe      (UI MFE modules loaded on demand)
 
 packages/mfe_core       ──► packages/mfe_runtime ──► packages/mfe_annotations
+packages/mfe_tokens_core
+packages/mfe_tokens_flutter ──► packages/mfe_tokens_core
+packages/mfe_tokens_jaspr   ──► packages/mfe_tokens_core
 packages/mfe_codegen    ──► packages/mfe_annotations
 packages/mfe_lints      ──► packages/mfe_annotations
 packages/mfe_concurrency──► flutter
@@ -37,8 +40,9 @@ Adding a new package requires registering it in the root `pubspec.yaml` `workspa
   - Router API (`micro_router.dart`, `micro_page.dart`, `micro_restoration.dart`, `shell_navigator.dart`, `dag_scope_pool.dart`, `capability_grant_controller.dart`): `MicroRouteInformationParser`, `MicroRouteConfiguration`, `MicroRouterDelegate` (direct `NodeKey` dispatch via `MicroAppModule.builders[nodeId]` with `buildPage` fallback, `RedirectTo` resolution, host transitions/ACLs, reactive `CapabilityGrantController` + `CapabilityRevocationStrategy` [`TruncateToAllowed`, `TruncateWithDenialPage`, `PreserveInPlace`], `DagScopeLease` wrapping for host/MFE pages and shells, `hostPageBuilder`, `stackBuilder`, `push` completing with pop result, `reevaluateGrants()`, and automatic deep-link parallel loading + 1-hop `prefetchNear`), `CapabilityBusInterceptor`, persistent `ShellNavigator` grouping with inner-first back unwinding & `RestorationMixin` keyed by `ShellNodeSpec` `NodeKey`, `MicroRouterConfig`, `MicroNavigation.of(context).push(location)` (keeps browser/router URLs synchronized), transition-aware `MicroPage`, and `MicroRestorableState`.
   - Host composition & deferred loading (`micro_app.dart`, `mfe_loader.dart`, `mfe_chunk_installer.dart`, `mfe_bundles_panel.dart`, `micro_federation_registry.dart`): `MicroApp` binds `@MicroHost` descriptors (`rootDescriptors: [host]`), `addressBindings`, `canonicalMounts`, `hostBuilders`, `guards`, deferred `loaders`, `moduleBuilders`, `providedContracts`, `mountMaskCaps`/`mountDeniedCaps`, `mountScopes`/`shellScopes`, reactive `grantController`/`revocationStrategy`, and optional `MfeChunkInstaller` (`NoOpChunkInstaller`, `AndroidDeferredComponentInstaller`, `wrapWithChunkInstaller`), running `graph.validate()`, delegating ACL checks to `evaluateAcl`, and installing `MfeLoader` (sealed `MfeLoadState`: `MfeIdle`, `MfeLoading`, `MfeLoaded`, `MfeLoadFailed`; `MfeLoadReport`s; `MfeClock`; `onDemand` / `eager` / `prefetchWhenIdle` with `prefetchNear(k)`, urgent preemption, and `retryNow()` cancellable backoff) plus `MfeBundlesPanel` (seeded idle state + retry button) for observing live bundle load states. `MicroFederationRegistry` registers `MfeBundleRegistration` entries and dispatches routes via `builders` / `buildPage`.
   - Observability (`micro_telemetry.dart`, `micro_fault_reporter.dart`): opt-in `MicroTraceInterceptor` emitting `MicroTraceSpan`s to `MicroTelemetrySink`s (`InMemoryTelemetrySink` with p50/p95 stats, `DeveloperTimelineSink`) and `InMemoryFaultReporter` recording `MicroFaultReport`s.
-- **`packages/design_tokens_core`** — Pure-Dart W3C DTCG token IR (`dtcg_ir.dart`), `FlutterTokenEmitter`, `CssTokenEmitter`, and `W3cCssTokenBuilder` compiling `lib/tokens/default.tokens.json` into `lib/tokens/default.css_tokens.g.dart` (`MfeCssDesignTokens`, `--mfe-*` CSS variables, light/dark sheets).
-- **`packages/design_tokens_flutter`** — Reuses `design_tokens_core`'s IR via `W3cDesignTokenBuilder` to emit `lib/tokens/default.tokens.g.dart`: sealed `SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, and `MotionToken`; `MfeDesignTokens extends ThemeExtension<MfeDesignTokens>` (`baseline()`, `dark()` from `semantic.dark.*`, `fromRemoteJson()`, `resolve*()`, `copyWith()`, `lerp()`); and `context.tokens` extension. Also exports `package:design_tokens_flutter/testing.dart` (`loadGoldenFonts`, `tokenTheme`, `goldenThemes`).
+- **`packages/mfe_tokens_core`** — Pure-Dart W3C DTCG token IR (`dtcg_ir.dart`) and semantic role enums (`MfeSurfaceRole`, `MfeSpacingRole`, `MfeRadiusRole`, `MfeTypographyRole`, `MfeElevationRole`, `MfeMotionRole`).
+- **`packages/mfe_tokens_flutter`** — Reuses `mfe_tokens_core`'s IR via `FlutterTokenEmitter` and `W3cDesignTokenBuilder` to emit `lib/tokens/default.tokens.g.dart`: sealed `SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, and `MotionToken`; `MfeDesignTokens extends ThemeExtension<MfeDesignTokens>` (`baseline()`, `dark()` from `semantic.dark.*`, `fromRemoteJson()`, `resolve*()`, `copyWith()`, `lerp()`); and `context.tokens` extension. Also exports `package:mfe_tokens_flutter/testing.dart` (`loadGoldenFonts`, `tokenTheme`, `goldenThemes`).
+- **`packages/mfe_tokens_jaspr`** — Pure-Dart CSS emitter (`CssTokenEmitter`), `W3cCssTokenBuilder`, and Jaspr theme helpers (`jaspr_theme.dart`) compiling `lib/tokens/default.tokens.json` into `lib/tokens/default.css_tokens.g.dart` (`MfeCssDesignTokens`, `--mfe-*` CSS variables, light/dark sheets).
 - **`packages/mfe_ui`** — Pure-Dart declarative UI node AST (`MfeNode`, `MfeColumnNode`, `MfeCardNode`, `MfeTextFieldNode`, `MfeButtonNode`, `MfeListTileNode`, `MfeCustomSlot`, etc.) and `MfeViewController<TState>` (`MfeNavigator`, tree queries).
 - **`packages/mfe_ui_flutter` & `packages/mfe_ui_jaspr`** — Target renderers (`MfeFlutterViewHost`, `MfeJasprViewHost`, `MfeJasprThemeProvider`, `mfeUiStylesheet()`) translating pure-Dart `mfe_ui` trees + DTCG tokens into Flutter Material 3 widgets and matched Jaspr HTML/CSS DOM trees.
 - **`packages/mfe_jaspr`** — Pure-Dart Jaspr MFE runtime (`JasprMicroApp`, `JasprMicroBoundary`, `JasprMicroScopeProvider`, `JasprMicroRouter`, `JasprNavigator`, reactive ACL grant/revocation handling, and `JasprFederationRegistry`).

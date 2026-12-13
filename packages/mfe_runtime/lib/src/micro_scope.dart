@@ -70,7 +70,7 @@ class DefaultMicroScope implements MicroScope {
   final List<FutureOr<void> Function()> _disposers = [];
   bool _isDisposed = false;
 
-  DefaultMicroScope({required this.bus, MicroScope? parent}) : _parent = parent;
+  DefaultMicroScope({required this.bus, this._parent});
 
   @override
   bool get isDisposed => _isDisposed;

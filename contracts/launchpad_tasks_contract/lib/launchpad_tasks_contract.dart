@@ -1,5 +1,5 @@
 @MicroContract('launchpad_tasks', version: '0.1.0')
-library launchpad_tasks_contract;
+library;
 
 import 'package:mfe_annotations/mfe_annotations.dart';
 

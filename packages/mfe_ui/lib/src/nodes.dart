@@ -1,4 +1,4 @@
-import 'package:design_tokens_core/ir.dart';
+import 'package:mfe_tokens_core/ir.dart';
 
 /// Semantic icons shared across Flutter (`Icons.*`) and Jaspr (inline SVG).
 enum MfeIcon {

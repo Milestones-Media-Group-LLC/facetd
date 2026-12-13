@@ -137,8 +137,10 @@ class _JasprMicroBoundaryState extends State<JasprMicroBoundary> {
     if (custom != null) return custom(context, error);
     return div(
       [
-        div(const [Component.text('This section stopped working')]),
-        div(const [Component.text('Retry it, or keep using the rest of the app.')]),
+        const div([Component.text('This section stopped working')]),
+        const div([
+          Component.text('Retry it, or keep using the rest of the app.'),
+        ]),
         // Exception text helps developers, not end users.
         if (kDebugMode) div([Component.text(error.toString())]),
         button(

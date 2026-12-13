@@ -3,15 +3,17 @@ version: 0.1.0
 publish_to: "none"
 resolution: workspace
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
+  flutter: ">=3.50.0"
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   mfe_annotations: any
   mfe_core: any
   mfe_ui: any
   mfe_ui_flutter: any
-  design_tokens_flutter: any
+  mfe_tokens_flutter: any
   launchpad_tasks_contract: any
   launchpad_tasks_feature: any
 dev_dependencies:

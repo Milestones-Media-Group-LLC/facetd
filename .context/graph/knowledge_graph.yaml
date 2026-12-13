@@ -10,7 +10,7 @@ invariants:
     enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
   - id: INV-02
     title: Pure Dart Contracts & Annotations
-    summary: packages/mfe_annotations and contracts/*_contract must not depend on package:flutter or dart:ui.
+    summary: packages/mfe_annotations, pure-Dart packages, and contracts/*_contract must not depend on package:flutter, package:material_ui, package:cupertino_ui, or dart:ui.
     authority: .context/standards/invariants.md
     enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
   - id: INV-03
@@ -38,6 +38,11 @@ invariants:
     summary: "*.descriptor.g.dart is scanner-literal importing only mfe_annotations and *_contract with unique node ids and valid mount addressIds; UI MFEs are imported deferred as outside their package."
     authority: .context/standards/invariants.md
     enforced_by: packages/mfe_lints/lib/src/graph_descriptor_surface.dart
+  - id: INV-08
+    title: Separated UI Libraries
+    summary: Flutter packages, features, and hosts import package:material_ui/material_ui.dart and package:cupertino_ui/cupertino_ui.dart rather than legacy bundled flutter/material.dart or flutter/cupertino.dart.
+    authority: .context/standards/invariants.md
+    enforced_by: packages/mfe_lints/lib/src/lint_rules.dart
 
 # OCI-style layer deltas: each layer inherits from its parent(s) and adds only
 # the invariants, docs, and commands introduced at that architectural boundary.
@@ -60,6 +65,7 @@ layers:
       - dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
 
   flutter-runtime:
+    invariants: [INV-08]
     docs:
       - .context/system/architecture.md
       - .context/system/testing-gotchas.md
@@ -86,7 +92,7 @@ layers:
 
   static-analysis-cli:
     inherits: [pure-dart-foundation]
-    invariants: [INV-01, INV-04, INV-05, INV-06, INV-07]
+    invariants: [INV-01, INV-04, INV-05, INV-06, INV-07, INV-08]
     docs:
       - .context/standards/invariants.md
     commands:
@@ -157,43 +163,53 @@ nodes:
     contracts: [navigation_graph]
     invariants: [INV-05, INV-06, INV-07]
 
-  - id: design_tokens_core
-    path: packages/design_tokens_core
+  - id: mfe_tokens_core
+    path: packages/mfe_tokens_core
     layer: pure-dart-foundation
-    related: [design_tokens_flutter, mfe_ui, mfe_ui_flutter, mfe_ui_jaspr]
+    related: [mfe_tokens_flutter, mfe_tokens_jaspr, mfe_ui, mfe_ui_flutter, mfe_ui_jaspr]
     tests:
-      - packages/design_tokens_core/test/design_tokens_core_test.dart
-    contracts: [design_tokens_flutter]
+      - packages/mfe_tokens_core/test/mfe_tokens_core_test.dart
+    contracts: [mfe_tokens]
     invariants: [INV-02, INV-03]
 
-  - id: design_tokens_flutter
-    path: packages/design_tokens_flutter
+  - id: mfe_tokens_flutter
+    path: packages/mfe_tokens_flutter
     layer: design-system
-    depends_on: [design_tokens_core]
-    related: [design_tokens_core, mfe_ui_flutter, checkout_mfe, catalog_mfe, host_shell]
+    depends_on: [mfe_tokens_core]
+    related: [mfe_tokens_core, mfe_tokens_jaspr, mfe_ui_flutter, checkout_mfe, catalog_mfe, host_shell]
     tests:
-      - packages/design_tokens_flutter/test/design_tokens_flutter_test.dart
-      - packages/design_tokens_flutter/test/goldens/tokens_golden_test.dart
-    contracts: [design_tokens_flutter]
+      - packages/mfe_tokens_flutter/test/mfe_tokens_flutter_test.dart
+      - packages/mfe_tokens_flutter/test/goldens/tokens_golden_test.dart
+    contracts: [mfe_tokens]
+
+  - id: mfe_tokens_jaspr
+    path: packages/mfe_tokens_jaspr
+    layer: pure-dart-foundation
+    depends_on: [mfe_tokens_core]
+    related: [mfe_tokens_core, mfe_tokens_flutter, mfe_ui_jaspr, launchpad_jaspr]
+    tests:
+      - packages/mfe_tokens_jaspr/test/mfe_tokens_jaspr_test.dart
+    contracts: [mfe_tokens]
+    invariants: [INV-02]
 
   - id: mfe_ui
     path: packages/mfe_ui
     layer: pure-dart-foundation
-    depends_on: [mfe_annotations, mfe_runtime, design_tokens_core]
+    depends_on: [mfe_annotations, mfe_runtime, mfe_tokens_core]
     related: [mfe_ui_flutter, mfe_ui_jaspr, launchpad_tasks_feature]
     tests:
       - packages/mfe_ui/test/mfe_ui_test.dart
-    contracts: [design_tokens_flutter]
+    contracts: [mfe_tokens]
     invariants: [INV-02, INV-03]
 
   - id: mfe_ui_flutter
     path: packages/mfe_ui_flutter
     layer: flutter-runtime
-    depends_on: [mfe_core, mfe_runtime, mfe_ui, design_tokens_core, design_tokens_flutter]
+    depends_on: [mfe_core, mfe_runtime, mfe_ui, mfe_tokens_core, mfe_tokens_flutter]
     related: [mfe_ui_jaspr, launchpad_tasks_flutter_mfe, launchpad_flutter]
     tests:
       - packages/mfe_ui_flutter/test/mfe_ui_flutter_test.dart
-    contracts: [design_tokens_flutter]
+    contracts: [mfe_tokens]
 
   - id: mfe_jaspr
     path: packages/mfe_jaspr
@@ -209,11 +225,11 @@ nodes:
   - id: mfe_ui_jaspr
     path: packages/mfe_ui_jaspr
     layer: pure-dart-foundation
-    depends_on: [design_tokens_core, mfe_runtime, mfe_jaspr, mfe_ui]
+    depends_on: [mfe_tokens_core, mfe_tokens_jaspr, mfe_runtime, mfe_jaspr, mfe_ui]
     related: [mfe_ui_flutter, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
     tests:
       - packages/mfe_ui_jaspr/test/mfe_ui_jaspr_test.dart
-    contracts: [design_tokens_flutter]
+    contracts: [mfe_tokens]
     invariants: [INV-02]
 
   - id: mfe_codegen
@@ -277,24 +293,24 @@ nodes:
   - id: checkout_mfe
     path: features/checkout_mfe
     layer: ui-feature-mfe
-    depends_on: [mfe_annotations, mfe_core, design_tokens_flutter, checkout_contract]
-    related: [checkout_contract, mfe_annotations, mfe_core, design_tokens_flutter, mfe_codegen, host_shell]
+    depends_on: [mfe_annotations, mfe_core, mfe_tokens_flutter, checkout_contract]
+    related: [checkout_contract, mfe_annotations, mfe_core, mfe_tokens_flutter, mfe_codegen, host_shell]
     tests:
       - features/checkout_mfe/test/checkout_module_test.dart
       - features/checkout_mfe/test/accessibility_test.dart
       - features/checkout_mfe/test/goldens/checkout_golden_test.dart
-    contracts: [checkout, design_tokens_flutter, navigation_graph]
+    contracts: [checkout, mfe_tokens, navigation_graph]
 
   - id: catalog_mfe
     path: features/catalog_mfe
     layer: ui-feature-mfe
-    depends_on: [mfe_annotations, mfe_core, design_tokens_flutter, catalog_contract, checkout_contract]
-    related: [catalog_contract, checkout_contract, mfe_annotations, mfe_core, design_tokens_flutter, mfe_codegen, host_shell]
+    depends_on: [mfe_annotations, mfe_core, mfe_tokens_flutter, catalog_contract, checkout_contract]
+    related: [catalog_contract, checkout_contract, mfe_annotations, mfe_core, mfe_tokens_flutter, mfe_codegen, host_shell]
     tests:
       - features/catalog_mfe/test/catalog_module_test.dart
       - features/catalog_mfe/test/accessibility_test.dart
       - features/catalog_mfe/test/goldens/catalog_golden_test.dart
-    contracts: [catalog, checkout, design_tokens_flutter, navigation_graph]
+    contracts: [catalog, checkout, mfe_tokens, navigation_graph]
 
   - id: receipt_mfe
     path: features/receipt_mfe
@@ -308,13 +324,13 @@ nodes:
   - id: host_shell
     path: apps/host_shell
     layer: host-application
-    depends_on: [mfe_annotations, mfe_core, design_tokens_flutter, mfe_concurrency, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
-    related: [mfe_annotations, mfe_core, design_tokens_flutter, mfe_concurrency, mfe_codegen, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    depends_on: [mfe_annotations, mfe_core, mfe_tokens_flutter, mfe_concurrency, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
+    related: [mfe_annotations, mfe_core, mfe_tokens_flutter, mfe_concurrency, mfe_codegen, checkout_contract, catalog_contract, checkout_mfe, catalog_mfe, receipt_mfe]
     tests:
       - apps/host_shell/test/host_shell_test.dart
       - apps/host_shell/test/federation_integration_test.dart
       - apps/host_shell/test/accessibility_test.dart
-    contracts: [checkout, catalog, design_tokens_flutter, navigation_graph]
+    contracts: [checkout, catalog, mfe_tokens, navigation_graph]
 
   - id: launchpad_tasks_contract
     path: contracts/launchpad_tasks_contract
@@ -327,21 +343,21 @@ nodes:
   - id: launchpad_tasks_feature
     path: packages/launchpad_tasks_feature
     layer: pure-dart-foundation
-    depends_on: [mfe_annotations, mfe_runtime, design_tokens_core, mfe_ui, launchpad_tasks_contract]
+    depends_on: [mfe_annotations, mfe_runtime, mfe_tokens_core, mfe_ui, launchpad_tasks_contract]
     related: [launchpad_tasks_flutter_mfe, launchpad_tasks_jaspr_mfe, launchpad_flutter, launchpad_jaspr]
     tests:
       - packages/launchpad_tasks_feature/test/launchpad_tasks_feature_test.dart
-    contracts: [launchpad_tasks, navigation_graph, design_tokens_flutter]
+    contracts: [launchpad_tasks, navigation_graph, mfe_tokens]
     invariants: [INV-02, INV-03]
 
   - id: launchpad_tasks_flutter_mfe
     path: features/launchpad_tasks_flutter_mfe
     layer: ui-feature-mfe
-    depends_on: [mfe_annotations, mfe_core, mfe_ui, mfe_ui_flutter, design_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature]
+    depends_on: [mfe_annotations, mfe_core, mfe_ui, mfe_ui_flutter, mfe_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature]
     related: [launchpad_flutter, launchpad_tasks_jaspr_mfe]
     tests:
       - apps/launchpad_flutter/test/launchpad_test.dart
-    contracts: [launchpad_tasks, navigation_graph, design_tokens_flutter]
+    contracts: [launchpad_tasks, navigation_graph, mfe_tokens]
 
   - id: launchpad_tasks_jaspr_mfe
     path: features/launchpad_tasks_jaspr_mfe
@@ -350,24 +366,24 @@ nodes:
     related: [launchpad_jaspr, launchpad_tasks_flutter_mfe]
     tests:
       - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart
-    contracts: [launchpad_tasks, navigation_graph, design_tokens_flutter]
+    contracts: [launchpad_tasks, navigation_graph, mfe_tokens]
     invariants: [INV-01, INV-02, INV-05, INV-06, INV-07]
 
   - id: launchpad_flutter
     path: apps/launchpad_flutter
     layer: host-application
-    depends_on: [mfe_annotations, mfe_core, mfe_ui, mfe_ui_flutter, design_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_flutter_mfe]
+    depends_on: [mfe_annotations, mfe_core, mfe_ui, mfe_ui_flutter, mfe_tokens_flutter, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_flutter_mfe]
     related: [launchpad_jaspr]
     tests:
       - apps/launchpad_flutter/test/launchpad_test.dart
-    contracts: [launchpad_tasks, navigation_graph, design_tokens_flutter]
+    contracts: [launchpad_tasks, navigation_graph, mfe_tokens]
 
   - id: launchpad_jaspr
     path: apps/launchpad_jaspr
     layer: pure-dart-foundation
-    depends_on: [design_tokens_core, mfe_annotations, mfe_runtime, mfe_jaspr, mfe_ui, mfe_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_jaspr_mfe]
+    depends_on: [mfe_tokens_jaspr, mfe_annotations, mfe_runtime, mfe_jaspr, mfe_ui, mfe_ui_jaspr, launchpad_tasks_contract, launchpad_tasks_feature, launchpad_tasks_jaspr_mfe]
     related: [launchpad_flutter]
     tests:
       - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart
-    contracts: [launchpad_tasks, navigation_graph, design_tokens_flutter]
+    contracts: [launchpad_tasks, navigation_graph, mfe_tokens]
     invariants: [INV-02, INV-06, INV-07]

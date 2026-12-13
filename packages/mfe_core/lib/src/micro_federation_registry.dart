@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:mfe_runtime/mfe_runtime.dart' show UnknownMfeException, MfeIncompatibleContractException;
@@ -103,10 +103,8 @@ class CallbackRouteGuard extends MicroRouteGuard {
 
   const CallbackRouteGuard(
     FutureOr<bool> Function(RouteSettings settings) predicate, {
-    Widget Function(BuildContext context, RouteSettings settings)?
-    rejectedBuilder,
-  }) : _predicate = predicate,
-       _rejectedBuilder = rejectedBuilder;
+    this._rejectedBuilder,
+  }) : _predicate = predicate;
 
   @override
   FutureOr<bool> canActivate(RouteSettings settings) => _predicate(settings);

@@ -174,12 +174,12 @@ void main() {
       final result = match(
         [
           _descriptor('catalog', [
-            GroupNodeSpec(
+            const GroupNodeSpec(
               id: 'category',
               segments: [
                 ParamSegment(
                   'slug',
-                  type: const RegexParam(r'^[a-z0-9-]+$'),
+                  type: RegexParam(r'^[a-z0-9-]+$'),
                 ),
               ],
             ),
@@ -423,7 +423,7 @@ void main() {
       final descriptors = _dag();
       final bindings = {'item': 'items'};
       // m1's NodeKey is (empty mountPath, 'm1') — the mount itself sits at the host root.
-      final viaA = const NodeKey('', 'm1');
+      const viaA = NodeKey('', 'm1');
       final key = locate(
         descriptors,
         'item',
@@ -437,7 +437,7 @@ void main() {
   group('RegexParam (M18.5)', () {
     test('binds when pattern matches', () {
       final descriptors = [
-        MfeGraphDescriptor(
+        const MfeGraphDescriptor(
           mfeId: 'catalog',
           moduleUri: 'package:catalog/catalog.dart',
           nodes: [
@@ -458,7 +458,7 @@ void main() {
 
     test('rejects non-matching segment', () {
       final descriptors = [
-        MfeGraphDescriptor(
+        const MfeGraphDescriptor(
           mfeId: 'catalog',
           moduleUri: 'package:catalog/catalog.dart',
           nodes: [
@@ -478,7 +478,7 @@ void main() {
 
     test('validate rejects ill-formed regex', () {
       final descriptors = [
-        MfeGraphDescriptor(
+        const MfeGraphDescriptor(
           mfeId: 'bad',
           moduleUri: 'package:bad/bad.dart',
           nodes: [
@@ -1046,7 +1046,7 @@ void main() {
 MfeGraphDescriptor _descriptor(String id, List<MicroNodeSpec> nodes) {
   return MfeGraphDescriptor(
     mfeId: id,
-    moduleUri: 'package:$id/${id}.dart',
+    moduleUri: 'package:$id/$id.dart',
     nodes: nodes,
   );
 }

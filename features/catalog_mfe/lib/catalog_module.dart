@@ -1,7 +1,7 @@
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
-import 'package:flutter/material.dart';
+import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
 

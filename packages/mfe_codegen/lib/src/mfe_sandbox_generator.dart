@@ -109,7 +109,7 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
     buffer.writeln('// ignore_for_file: deprecated_member_use');
     buffer.writeln();
-    buffer.writeln("import 'package:flutter/material.dart';");
+    buffer.writeln("import 'package:material_ui/material_ui.dart';");
     buffer.writeln("import 'package:mfe_core/mfe_core.dart';");
     buffer.writeln("import 'package:mfe_annotations/mfe_annotations.dart';");
     if (hasTokens) buffer.writeln("import '$tokensImport';");
@@ -322,7 +322,7 @@ class MicroSandboxGenerator extends Generator {
     return buffer.toString();
   }
 
-  static const _defaultTokensImport = 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
+  static const _defaultTokensImport = 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
 }
 
 Future<bool> _canRead(BuildStep buildStep, String importUri) async {

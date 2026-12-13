@@ -7,12 +7,13 @@ The `mfe_lint` command enforces the architecture rules of [flutter_mfe](https://
 | Rule | Checks that |
 | --- | --- |
 | INV-01 | Feature MFEs never import other feature MFEs. |
-| INV-02 | Contracts and `mfe_annotations` do not import Flutter or `dart:ui`. |
+| INV-02 | Contracts and pure-Dart packages do not import Flutter, `material_ui`, `cupertino_ui`, or `dart:ui`. |
 | INV-03 | Intents, results, and addresses are sealed hierarchies with final leaves. |
 | INV-04 | Feature MFEs do not use raw `Color(0x…)` or `Colors.*` literals. |
 | INV-05 | Mounted routes are wrapped in `MicroBoundary` with a child scope. |
 | INV-06 | Contracts declare a version and commit a `contract.lock.json` that matches their public surface. |
 | INV-07 | Generated descriptors stay import-free, and hosts import UI MFEs only `deferred as`. |
+| INV-08 | Flutter packages, features, and apps use `material_ui` / `cupertino_ui` instead of `package:flutter/material.dart` or `package:flutter/cupertino.dart`. |
 
 ## Workspace layout
 

@@ -114,17 +114,14 @@ final class FakeMfeClock implements MfeClock {
 /// queued id starts immediately.
 final class RuntimeMfeLoader<M extends Object> {
   RuntimeMfeLoader({
-    required Future<M> Function(String mfeId) ensureLoaded,
+    required this._ensureLoaded,
     RuntimeStateCell<MfeLoadState<M>> Function(MfeLoadState<M>)? createStateCell,
-    MfeClock clock = const SystemMfeClock(),
+    this._clock = const SystemMfeClock(),
     List<Duration> backoff = defaultBackoff,
-    int maxAttempts = defaultMaxAttempts,
+    this._maxAttempts = defaultMaxAttempts,
     bool Function(Object error)? retryable,
-  }) : _ensureLoaded = ensureLoaded,
-       _createStateCell = createStateCell ?? RuntimeValue<MfeLoadState<M>>.new,
-       _clock = clock,
+  }) : _createStateCell = createStateCell ?? RuntimeValue<MfeLoadState<M>>.new,
        _backoff = List<Duration>.unmodifiable(backoff),
-       _maxAttempts = maxAttempts,
        _retryable = retryable ?? _defaultRetryable;
 
   static const List<Duration> defaultBackoff = <Duration>[

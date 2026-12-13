@@ -167,7 +167,7 @@ void main() {
             isStatic: true,
             path: '/catalog',
             nodeId: 'catalog.home',
-            parameters: const [MfeParamSpec.context()],
+            parameters: [MfeParamSpec.context()],
           ),
         ],
         hasOnRegisterHook: false,

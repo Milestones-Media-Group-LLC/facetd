@@ -10,10 +10,10 @@ topics:
 resolution: "workspace"
 
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
 dependencies:
-  design_tokens_core: ^0.1.0
+  mfe_tokens_core: ^0.1.0
   meta: ^1.16.0
   mfe_annotations: ^0.1.0
   mfe_runtime: ^0.1.0

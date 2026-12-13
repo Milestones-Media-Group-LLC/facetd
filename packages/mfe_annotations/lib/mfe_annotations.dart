@@ -1,4 +1,4 @@
-library mfe_annotations;
+library;
 
 export 'src/annotations.dart';
 export 'src/contracts.dart';

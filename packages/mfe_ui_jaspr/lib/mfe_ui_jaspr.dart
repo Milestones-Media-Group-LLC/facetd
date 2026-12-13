@@ -2,7 +2,13 @@
 /// controllers.
 library;
 
+export 'package:mfe_tokens_jaspr/mfe_tokens_jaspr.dart'
+    show
+        MfeJasprThemeProvider,
+        MfeJasprTokensContext,
+        mfeUiStyleElement,
+        mfeUiStylesheet;
+
 export 'src/jaspr_icons.dart';
 export 'src/jaspr_node_renderer.dart';
-export 'src/jaspr_theme.dart';
 export 'src/jaspr_view_host.dart';

@@ -20,7 +20,7 @@ Operational Dart 3.9+ and Flutter engineering standards for `flutter_mfe`.
 - **Ordinary generated implementation files are build artifacts.** Do not start committing them for new non-reference packages (nor untrack legacy showcase outputs in drive-by feature changes).
 - **Intentionally committed reference artifacts** (executable documentation, verified by `codegen:check`):
   - reference-application federation (`*.mfe.g.dart`, `*.jaspr.g.dart`), descriptors (`*.descriptor.g.dart`), hosts (`*.host.g.dart`, `*.jaspr_host.g.dart`), and sandboxes (`*.sandbox.g.dart`), including Flutter/Jaspr Launchpad and showcase MFEs
-  - distribution-required generated token APIs today: `packages/design_tokens_flutter/lib/tokens/default.tokens.g.dart` and `packages/design_tokens_core/lib/tokens/default.css_tokens.g.dart`
+  - distribution-required generated token APIs today: `packages/mfe_tokens_flutter/lib/tokens/default.tokens.g.dart` and `packages/mfe_tokens_jaspr/lib/tokens/default.css_tokens.g.dart`
   - any other output an explicit review agrees to version
 - **Versioned verification artifacts**, not generator scratch: `contract.lock.json` and golden-test baselines.
 - **Never commit** compiled application bundles, `.dart_tool/`, build caches, or temporary generation logs.

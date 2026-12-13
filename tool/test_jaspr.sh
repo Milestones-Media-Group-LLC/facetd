@@ -10,22 +10,27 @@ cp "$root/analysis_options.yaml" "$scratch/analysis_options.yaml"
 cat > "$scratch/pubspec.yaml" <<'YAML'
 name: pure_dart_jaspr_workspace
 environment:
-  sdk: "^3.9.0"
+  sdk: "^3.14.0"
 
 workspace:
   - packages/mfe_annotations
   - packages/mfe_runtime
-  - packages/design_tokens_core
+  - packages/mfe_tokens_core
+  - packages/mfe_tokens_jaspr
   - packages/mfe_ui
   - packages/mfe_jaspr
   - packages/mfe_ui_jaspr
   - packages/mfe_codegen
   - packages/mfe_jaspr_codegen
   - packages/mfe_lints
+  - packages/mmg_lints
   - contracts/launchpad_tasks_contract
   - packages/launchpad_tasks_feature
   - features/launchpad_tasks_jaspr_mfe
   - apps/launchpad_jaspr
+
+dev_dependencies:
+  mmg_lints: any
 YAML
 
 copy_pkg() {
@@ -38,13 +43,15 @@ copy_pkg() {
 for pkg in \
   packages/mfe_annotations \
   packages/mfe_runtime \
-  packages/design_tokens_core \
+  packages/mfe_tokens_core \
+  packages/mfe_tokens_jaspr \
   packages/mfe_ui \
   packages/mfe_jaspr \
   packages/mfe_ui_jaspr \
   packages/mfe_codegen \
   packages/mfe_jaspr_codegen \
   packages/mfe_lints \
+  packages/mmg_lints \
   contracts/launchpad_tasks_contract \
   packages/launchpad_tasks_feature \
   features/launchpad_tasks_jaspr_mfe \
@@ -60,7 +67,8 @@ done
   for pkg in \
     packages/mfe_annotations \
     packages/mfe_runtime \
-    packages/design_tokens_core \
+    packages/mfe_tokens_core \
+    packages/mfe_tokens_jaspr \
     packages/mfe_ui \
     packages/mfe_jaspr \
     packages/mfe_ui_jaspr \

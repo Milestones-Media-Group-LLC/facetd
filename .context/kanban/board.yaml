@@ -45,7 +45,7 @@ milestones:
     completed_at: "2026-11-01T03:33:32Z"
 
   - id: "M3"
-    title: "W3C DTCG Design Token Compiler (`packages/design_tokens`)"
+    title: "W3C DTCG Design Token Compiler (`packages/design_tokens_flutter`)"
     status: DONE
     depends_on: ["M0"]
     spec_ref: ".context/docs/archive/m0-m7-agent-handoff-prompt.yaml"
@@ -123,7 +123,7 @@ milestones:
       - "[x] mfe_core_test.dart: 41 tests (scope DI, interceptors, timeouts, unregistration, retry recovery, registry)"
 
   - id: "M9"
-    title: "Expanded W3C DTCG Design Tokens — Typography, Elevation, Motion & Dark Mode (`packages/design_tokens`)"
+    title: "Expanded W3C DTCG Design Tokens — Typography, Elevation, Motion & Dark Mode (`packages/design_tokens_flutter`)"
     status: DONE
     depends_on: ["M3"]
     spec_ref: ".context/docs/plans/m8-m12-mfe-development-phases.plan.md#phase-2-milestone-m9"
@@ -325,7 +325,7 @@ milestones:
       - "[x] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96); design_tokens renamed design_tokens_flutter for pub.dev"
       - "[x] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
       - "[ ] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
-      - "[x] M22.4: Decouple design_tokens barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
+      - "[x] M22.4: Decouple design_tokens_flutter barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
       - "[ ] M22.5: Add mfe_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
 
   - id: "M23"
@@ -390,7 +390,7 @@ milestones:
     spec_ref: "docs/designs/m27-unified-ui-codegen.md"
     checklist:
       - "[x] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
-      - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/design_tokens_core & packages/design_tokens (#123)"
+      - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/design_tokens_core & packages/design_tokens_flutter (#123)"
       - "[x] M27.3: Ship packages/mfe_jaspr, mfe_jaspr_codegen, mfe_ui, mfe_ui_flutter, mfe_ui_jaspr & unified Launchpad Flutter/Jaspr vertical proof (#124)"
       - "[ ] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
 

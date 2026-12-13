@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
@@ -245,7 +245,7 @@ void main() {
           host: hostDesc,
           modules: const [checkoutDesc],
           addressBindings: const {'checkout.cart': 'checkout'},
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           loaders: {'checkout': () async {}},
           moduleBuilders: {
             'checkout': (scope) => _BuilderOnlyModule(
@@ -377,7 +377,7 @@ void main() {
           host: hostDesc,
           modules: const [checkoutDesc],
           addressBindings: const {'checkout.cart': 'checkout'},
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           loaders: {
             'checkout': () async {
               bundleLoads++;
@@ -494,7 +494,7 @@ void main() {
           host: hostDesc,
           modules: const [mfeADesc, mfeBDesc],
           addressBindings: const {'a.home': 'mfeA', 'b.page': 'mfeB'},
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           loaders: {'mfeA': () async {}, 'mfeB': () async {}},
           moduleBuilders: {
             'mfeA': (scope) => _BuilderOnlyModule(
@@ -759,7 +759,7 @@ void main() {
             'catalog.items': 'catalog',
             'fault.boom': 'fault',
           },
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           loaders: {
             'catalog': () => loadGate.future,
             'fault': () async {},
@@ -840,7 +840,7 @@ void main() {
         addTearDown(bus.dispose);
 
         final controller = CapabilityGrantController(
-          const CapabilityGrants(const {}),
+          const CapabilityGrants({}),
         );
         var configCalls = 0;
         var mountDisposed = false;
@@ -875,7 +875,7 @@ void main() {
           host: hostDesc,
           modules: const [adminDesc],
           addressBindings: const {'admin.panel': 'admin'},
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           grantController: controller,
           revocationStrategy: const PreserveInPlace(),
           loaders: {'admin': () async {}},
@@ -978,7 +978,7 @@ void main() {
           host: hostDesc,
           modules: const [adminDesc],
           addressBindings: const {'admin.panel': 'admin'},
-          hostBuilders: {'home': (_, __) => const Text('Home')},
+          hostBuilders: {'home': (_, _) => const Text('Home')},
           grantController: controller,
           revocationStrategy: const TruncateToAllowed(),
           loaders: {'admin': () async {}},

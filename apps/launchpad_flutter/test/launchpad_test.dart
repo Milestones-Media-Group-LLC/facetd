@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:launchpad_flutter/main.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
@@ -10,7 +10,7 @@ void main() {
   setUpAll(warmUpLaunchpad);
 
   test('generated descriptor agrees with the shared contract graph', () {
-    final generated = launchpad_tasksDescriptor;
+    const generated = launchpad_tasksDescriptor;
     expect(generated.mfeId, launchpadTasksGraph.mfeId);
     expect(generated.requires, launchpadTasksGraph.requires);
     expect(generated.intents, launchpadTasksGraph.intents);

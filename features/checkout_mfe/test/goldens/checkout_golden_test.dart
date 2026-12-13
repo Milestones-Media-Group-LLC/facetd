@@ -2,8 +2,8 @@
 library;
 
 import 'package:checkout_mfe/checkout_module.dart';
-import 'package:design_tokens_flutter/testing.dart';
-import 'package:flutter/material.dart';
+import 'package:mfe_tokens_flutter/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

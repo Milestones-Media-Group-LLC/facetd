@@ -1,4 +1,4 @@
-library mfe_concurrency;
+library;
 
 export 'src/data_envelope.dart';
 export 'src/isolate_manager.dart';

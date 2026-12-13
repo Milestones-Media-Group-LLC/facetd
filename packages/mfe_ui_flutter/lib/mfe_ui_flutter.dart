@@ -1,4 +1,4 @@
-library mfe_ui_flutter;
+library;
 
 export 'src/flutter_node_renderer.dart';
 export 'src/flutter_view_host.dart';

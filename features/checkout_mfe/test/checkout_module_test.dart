@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
 import 'package:mfe_core/mfe_core.dart';
-import 'package:design_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart';
 import 'package:checkout_mfe/checkout_module.descriptor.g.dart';

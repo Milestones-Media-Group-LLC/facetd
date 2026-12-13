@@ -56,7 +56,7 @@ This skill orchestrates the end-to-end **Task Engineering Loop** for `flutter_mf
    - Keep `sharedFilesGuard` files (`pubspec.yaml`, `.context/kanban/board.yaml`, `apps/host_shell/lib/app.host.g.dart`) under a single coordinator/final sequential wave, never edited concurrently.
    - Escalate to Lead Architect / Elephant on any unexpected contract conflict or plan deviation.
 2. **Regenerate Derived Artifacts (Strict Order):**
-   - Step A (if tokens changed): regenerate `packages/design_tokens_flutter` (`dart run build_runner build --delete-conflicting-outputs` inside `packages/design_tokens_flutter`).
+   - Step A (if tokens changed): regenerate `packages/mfe_tokens_flutter` and `packages/mfe_tokens_jaspr` (`dart run build_runner build --delete-conflicting-outputs` inside each changed token package).
    - Step B (if annotations, modules, descriptors, or `@MicroHost` changed): `dart run melos run codegen`.
    - Step C (if `@MicroContract` surface deliberately changed + version bumped): `dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks`.
 3. **Execute Deterministic Verification Cascade (Offload Verbose Logs):**

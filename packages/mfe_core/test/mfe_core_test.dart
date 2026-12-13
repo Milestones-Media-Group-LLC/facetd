@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfe_core/mfe_core.dart';
 import 'package:mfe_annotations/mfe_annotations.dart';
@@ -165,7 +165,7 @@ void main() {
       );
       first.cancel();
       bus.registerIntentHandler<TestIntent, TestResult>(
-        (intent) async => MicroCancelled(),
+        (intent) async => const MicroCancelled(),
       );
       first.cancel();
       expect(bus.hasHandler<TestIntent>(), isTrue);

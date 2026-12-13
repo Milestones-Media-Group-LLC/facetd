@@ -1,7 +1,8 @@
+include: package:mmg_lints/flutter.yaml
+
 analyzer:
-  language:
-    strict-casts: true
-    strict-inference: true
-    strict-raw-types: true
+  exclude:
+    - build/**
+    - "**/*.g.dart"
   errors:
     deprecated_member_use: ignore
