@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd/facetd.dart' show DagScopeNode, DagScopePool;
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart'
+    show DagScopeNode, DagScopePool;
 
 import 'micro_scope.dart';
 
-export 'package:facetd/facetd.dart' show DagScopeNode, DagScopePool;
+export 'package:facetd_runtime/facetd_runtime.dart'
+    show DagScopeNode, DagScopePool;
 
 /// Mount-synchronized widget lease keeping the DAG scopes for [nodes] alive in
 /// [pool] while [child] remains mounted in the widget tree.

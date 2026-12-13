@@ -170,7 +170,7 @@ def resolve_packages_slice(
     for step_path in graph.get("codegenOrder", []):
         for pkg in selected:
             if pkg["path"] == step_path or pkg["id"] in (
-                "facetd_annotations",
+                "facetd_core",
                 "facetd_codegen",
                 "facetd_jaspr_codegen",
                 "facetd_tokens_core",

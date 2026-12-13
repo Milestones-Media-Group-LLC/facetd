@@ -1,5 +1,5 @@
 import 'package:jaspr/jaspr.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 
 /// Exposes the [MicroScope] owning a mounted MFE subtree to its descendants.
 ///

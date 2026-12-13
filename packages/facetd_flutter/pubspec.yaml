@@ -18,8 +18,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_annotations: ^0.1.0
-  facetd: ^0.1.0
+  facetd_core: ^0.1.0
+  facetd_runtime: ^0.1.0
   pub_semver: ^2.1.4
 
 dev_dependencies:

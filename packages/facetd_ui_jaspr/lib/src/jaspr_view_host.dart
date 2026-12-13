@@ -1,6 +1,5 @@
 import 'package:jaspr/jaspr.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
-import 'package:facetd/facetd.dart';
 import 'package:facetd_ui/facetd_ui.dart';
 
 import 'jaspr_node_renderer.dart';

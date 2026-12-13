@@ -1,8 +1,8 @@
-# facetd
+# facetd_runtime
 
 Pure-Dart runtime primitives for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*) — contract-driven microfrontends for Dart, Flutter, and Jaspr.
 
-Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/packages/facetd_flutter), which re-exports them, and Jaspr hosts use them through [`facetd_jaspr`](https://pub.dev/packages/facetd_jaspr). Depend on `facetd` directly when you write renderer-neutral feature logic or a server-side host.
+Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/packages/facetd_flutter), which re-exports them, and Jaspr hosts use them through [`facetd_jaspr`](https://pub.dev/packages/facetd_jaspr). Depend on `facetd_runtime` directly when you write renderer-neutral feature logic or a server-side host.
 
 ## What it provides
 
@@ -14,8 +14,8 @@ Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/package
 
 ## Facetd package suite
 
-- [`facetd`](https://pub.dev/packages/facetd): Pure-Dart runtime (this package).
-- [`facetd_annotations`](https://pub.dev/packages/facetd_annotations): Annotations, sealed contract types, and typed navigation graph engine.
+- [`facetd_core`](https://pub.dev/packages/facetd_core): Annotations, sealed contract types, and typed navigation graph engine.
+- [`facetd_runtime`](https://pub.dev/packages/facetd_runtime): Pure-Dart runtime (this package).
 - [`facetd_flutter`](https://pub.dev/packages/facetd_flutter) & [`facetd_codegen`](https://pub.dev/packages/facetd_codegen): Flutter host runtime and `build_runner` generators.
 - [`facetd_jaspr`](https://pub.dev/packages/facetd_jaspr) & [`facetd_jaspr_codegen`](https://pub.dev/packages/facetd_jaspr_codegen): Jaspr SSR/hydration host runtime and generators.
 - [`facetd_ui`](https://pub.dev/packages/facetd_ui), [`facetd_ui_flutter`](https://pub.dev/packages/facetd_ui_flutter), [`facetd_ui_jaspr`](https://pub.dev/packages/facetd_ui_jaspr): Portable declarative UI primitives and view controllers.
@@ -27,7 +27,7 @@ Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/package
 
 ```yaml
 dependencies:
-  facetd: ^0.1.0
+  facetd_runtime: ^0.1.0
 ```
 
 ## Usage

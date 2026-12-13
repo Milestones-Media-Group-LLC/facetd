@@ -11,8 +11,8 @@ environment:
 dependencies:
   facetd_tokens_core: any
   launchpad_tasks_contract: any
-  facetd_annotations: any
-  facetd: any
+  facetd_core: any
+  facetd_runtime: any
   facetd_ui: any
 
 dev_dependencies:

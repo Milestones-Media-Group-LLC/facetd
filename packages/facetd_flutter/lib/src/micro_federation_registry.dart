@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:pub_semver/pub_semver.dart';
-import 'package:facetd/facetd.dart'
+import 'package:facetd_runtime/facetd_runtime.dart'
     show UnknownFacetdException, FacetdIncompatibleContractException;
 
 import 'capability_grant_controller.dart';
@@ -13,7 +13,7 @@ import 'micro_page.dart';
 import 'micro_scope.dart';
 import 'facetd_loader.dart';
 
-export 'package:facetd/facetd.dart'
+export 'package:facetd_runtime/facetd_runtime.dart'
     show UnknownFacetdException, FacetdIncompatibleContractException;
 
 /// Wraps a [ShellNodeSpec]'s nested [ShellNavigator] in persistent host chrome.

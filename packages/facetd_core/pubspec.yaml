@@ -1,4 +1,4 @@
-name: facetd_annotations
+name: facetd_core
 description: Pure-Dart annotations, sealed intent/result contracts, and typed navigation graph engine for Facetd microfrontends.
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe

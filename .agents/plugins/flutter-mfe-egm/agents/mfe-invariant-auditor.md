@@ -17,7 +17,7 @@ You are **MFE Invariant Auditor**, a stateless, strictly read-only Goldfish comp
 ## Audit Checklist (`INV-01` through `INV-07` & Codegen)
 
 1. **`INV-01` (Strict MFE Isolation):** Confirm `features/*_mfe` never imports another `features/*_mfe` package (in `pubspec.yaml`, `lib/`, or `test/`); cross-MFE communication flows strictly via `contracts/*_contract` over `MicroContractBus`.
-2. **`INV-02` (Pure Dart Foundation):** Confirm `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` do not depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui` in `pubspec.yaml` or Dart source.
+2. **`INV-02` (Pure Dart Foundation):** Confirm `packages/facetd_core`, `packages/facetd_runtime`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` do not depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui` in `pubspec.yaml` or Dart source.
 3. **`INV-03` (Exhaustive Sealed Unions):**
    - `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated token families (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`) use `sealed` roots and `final` leaves.
    - `MicroNodeAddress` leaves are `const` classes declaring `static const String nodeId`.
@@ -29,7 +29,7 @@ You are **MFE Invariant Auditor**, a stateless, strictly read-only Goldfish comp
    - Breaking surface changes bump major; additive changes bump minor.
    - `@MicroFrontend(requires:)` constraints remain valid against linked host `providedContracts`.
 7. **`INV-07` (Descriptors & Deferred Chunk Imports):**
-   - `*.descriptor.g.dart` is scanner-literal, imports only `package:facetd_annotations/*` and `package:*_contract/*`, has unique node IDs (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
+   - `*.descriptor.g.dart` is scanner-literal, imports only `package:facetd_core/*` and `package:*_contract/*`, has unique node IDs (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
    - UI MFEs (those shipping a descriptor) are imported `deferred as` outside their own package (except `*.descriptor.g.dart`, tests, and sandboxes); headless MFEs stay eager.
    - Host composition uses `@MicroHost` (`app.host.g.dart`) + `MicroApp` rather than adding hand-written `MfeManifest` wiring.
 8. **Codegen & Workspace Topology:** Verify no hand-edits to `*.g.dart`, correct codegen order (`facetd_tokens_{flutter,jaspr}` -> `facetd_codegen` consumers), and root `pubspec.yaml` `workspace:` registration for any new package.

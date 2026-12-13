@@ -60,8 +60,8 @@ dart run tool/sync_version.dart --check
 cd packages/facetd_flutter && flutter test test/facetd_flutter_test.dart
 cd packages/facetd_flutter && flutter test --plain-name "MicroBoundary"
 
-# Pure-Dart packages (facetd_annotations, facetd, facetd_codegen, facetd_lints, contracts/*)
-cd packages/facetd_annotations && dart test
+# Pure-Dart packages (facetd_core, facetd_runtime, facetd_codegen, facetd_lints, contracts/*)
+cd packages/facetd_core && dart test
 cd packages/facetd_lints && dart test
 
 # Codegen for a single package

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:facetd_ui/facetd_ui.dart';
 import 'package:test/test.dart';
 

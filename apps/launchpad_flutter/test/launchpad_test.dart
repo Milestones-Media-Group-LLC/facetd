@@ -4,7 +4,7 @@ import 'package:launchpad_flutter/main.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_contract/tasks_graph.dart';
 import 'package:launchpad_tasks_flutter_mfe/tasks_module.descriptor.g.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 void main() {
   setUpAll(warmUpLaunchpad);

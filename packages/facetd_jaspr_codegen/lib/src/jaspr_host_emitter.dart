@@ -1,4 +1,4 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:source_gen/source_gen.dart';
 
@@ -144,9 +144,9 @@ String _emit(
   final buffer = StringBuffer()
     ..writeln('// Generated Jaspr host composition for ${program.className}.')
     ..writeln('// validate() ran at build time; errors fail this build.')
-    ..writeln("import 'package:facetd_annotations/facetd_annotations.dart';")
+    ..writeln("import 'package:facetd_core/facetd_core.dart';")
     ..writeln("import 'package:facetd_jaspr/facetd_jaspr.dart';")
-    ..writeln("import 'package:facetd/facetd.dart';");
+    ..writeln("import 'package:facetd_runtime/facetd_runtime.dart';");
   for (final uri in moduleUris) {
     final mount = program.mounts.firstWhere(
       (candidate) => candidate.moduleUri == uri,

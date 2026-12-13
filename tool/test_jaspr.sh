@@ -13,8 +13,8 @@ environment:
   sdk: "^3.14.0"
 
 workspace:
-  - packages/facetd_annotations
-  - packages/facetd
+  - packages/facetd_core
+  - packages/facetd_runtime
   - packages/facetd_tokens_core
   - packages/facetd_tokens_jaspr
   - packages/facetd_ui
@@ -41,8 +41,8 @@ copy_pkg() {
 }
 
 for pkg in \
-  packages/facetd_annotations \
-  packages/facetd \
+  packages/facetd_core \
+  packages/facetd_runtime \
   packages/facetd_tokens_core \
   packages/facetd_tokens_jaspr \
   packages/facetd_ui \
@@ -65,8 +65,8 @@ done
   dart analyze --fatal-infos
 
   for pkg in \
-    packages/facetd_annotations \
-    packages/facetd \
+    packages/facetd_core \
+    packages/facetd_runtime \
     packages/facetd_tokens_core \
     packages/facetd_tokens_jaspr \
     packages/facetd_ui \

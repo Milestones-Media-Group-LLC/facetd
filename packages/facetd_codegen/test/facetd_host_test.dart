@@ -1,4 +1,4 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:source_gen/source_gen.dart';
 import 'package:test/test.dart';
@@ -67,7 +67,7 @@ void main() {
         contains("import 'package:facetd_flutter/facetd_flutter.dart';"),
       );
       expect(source, isNot(contains('package:facetd_flutter/src/')));
-      expect(source, isNot(contains('package:facetd_annotations/src/')));
+      expect(source, isNot(contains('package:facetd_core/src/')));
       expect(
         source,
         contains(

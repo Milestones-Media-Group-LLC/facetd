@@ -14,7 +14,7 @@ This standard governs post-implementation branch diffs (`git diff origin/integra
 ### B. Deep Architectural Invariants (`INV-01..INV-08` — Beyond Unresolved AST Lints)
 Check both what `packages/facetd_lints` enforces automatically and semantic details an unresolved AST scanner cannot see:
 1. **INV-01:** `features/*_mfe` never imports another `features/*_mfe`; cross-MFE communication flows strictly via `contracts/*_contract` over `MicroContractBus`.
-2. **INV-02:** `packages/facetd_annotations`, `packages/facetd`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`), and `contracts/*_contract` remain 100% pure Dart (`package:flutter` and `dart:ui` strictly absent from `lib/` and `pubspec.yaml`).
+2. **INV-02:** `packages/facetd_core`, `packages/facetd_runtime`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`), and `contracts/*_contract` remain 100% pure Dart (`package:flutter` and `dart:ui` strictly absent from `lib/` and `pubspec.yaml`).
 3. **INV-03:**
    - `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated semantic tokens (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`) use `sealed` roots and `final` leaves; `MicroNodeAddress` leaves are `const` with `static const String nodeId`.
    - Switches across `MicroNodeSpec` (incl. `ShellNodeSpec`), `ParamType` (incl. `RegexParam`), `AclDecision`, `FacetdLoadState`, `MicroResolution<R>`, and `MatchResult` remain exhaustive.
@@ -28,7 +28,7 @@ Check both what `packages/facetd_lints` enforces automatically and semantic deta
    - Breaking contract changes bump major; additive changes bump minor.
    - MFEs declare accurate `@MicroFrontend(requires:)`; hosts enforce compatibility via `providedContracts`.
 7. **INV-07:**
-   - `*.descriptor.g.dart` is scanner-literal, imports only `facetd_annotations` and `*_contract`, has unique node ids (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
+   - `*.descriptor.g.dart` is scanner-literal, imports only `facetd_core` and `*_contract`, has unique node ids (no `IdClash`), and every mount `addressId` maps to a contract `nodeId` (no `DanglingAddress`).
    - External imports of UI MFEs use `deferred as` (eager exception: `*.descriptor.g.dart`; test/sandbox files exempt). Headless MFEs with no descriptor stay eager.
    - New host composition uses `@MicroHost` (`app.host.g.dart`) and `MicroApp` rather than adding hand-written `MfeManifest` lists.
 

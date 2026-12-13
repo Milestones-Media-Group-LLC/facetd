@@ -1,7 +1,7 @@
 @MicroContract('checkout', version: '1.1.0')
 library;
 
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 /// Version of this contract; must match `@MicroContract` (checked by INV-06).
 const String checkoutContractVersion = '1.1.0';

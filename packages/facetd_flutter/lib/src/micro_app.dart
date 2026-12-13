@@ -1,5 +1,5 @@
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd_annotations/facetd_annotations.dart' as graph;
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_core/facetd_core.dart' as graph;
 
 import 'capability_grant_controller.dart';
 import 'facetd_chunk_installer.dart';

@@ -7,7 +7,7 @@
 
 // Generated host composition for LaunchpadHost.
 // validate() ran at build time; errors fail this build.
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:launchpad_tasks_flutter_mfe/tasks_module.dart'
     deferred as launchpad_tasks_flutter_mfe;

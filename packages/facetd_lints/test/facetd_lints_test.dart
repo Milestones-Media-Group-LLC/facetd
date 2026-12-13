@@ -115,14 +115,14 @@ class Adapter {}
         expect(violations.first.ruleId, 'INV-02');
       });
 
-      test('detects dart:ui imports in facetd_annotations', () {
+      test('detects dart:ui imports in facetd_core', () {
         const code = '''
 import 'dart:ui';
 
 class Marker {}
 ''';
         final violations = FacetdLinter.analyzeSource(
-          filePath: 'packages/facetd_annotations/lib/src/marker.dart',
+          filePath: 'packages/facetd_core/lib/src/marker.dart',
           sourceCode: code,
         );
 
@@ -163,7 +163,7 @@ class Marker {}
           final code = "import '$uri';\n";
           for (final path in const [
             'contracts/checkout_contract/lib/checkout_contract.dart',
-            'packages/facetd_annotations/lib/src/marker.dart',
+            'packages/facetd_core/lib/src/marker.dart',
             'packages/facetd_tokens_core/lib/ir.dart',
             'packages/facetd_tokens_jaspr/lib/facetd_tokens_jaspr.dart',
             'packages/facetd_ui/lib/facetd_ui.dart',
@@ -265,7 +265,7 @@ export 'package:material_ui/material_ui.dart';
     group('INV-03 (sealed contract hierarchies)', () {
       test('flags a non-sealed class implementing MicroIntent', () {
         const code = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 class BadIntent implements MicroIntent {}
 ''';
@@ -317,7 +317,7 @@ class Child extends SealedBase {}
 
       test('passes a sealed hierarchy with final leaves', () {
         const code = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 sealed class CheckoutIntent implements MicroIntent {}
 
@@ -348,7 +348,7 @@ class PaymentAuthorized extends CheckoutEvent {}
 
       test('passes a fully sealed/final hierarchy', () {
         const code = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 sealed class CheckoutIntent implements MicroIntent {}
 
@@ -443,7 +443,7 @@ class BadIntent implements MicroIntent {}
         () {
           const code = '''
 import 'package:flutter/widgets.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const id = 'home';
 
@@ -480,7 +480,7 @@ const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
 
       test('allows annotations, contracts, and deferred UI imports', () {
         const descriptor = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 
 const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
@@ -525,7 +525,7 @@ import 'package:receipt_mfe/receipt_module.dart';
         'allows MountNodeSpec with maskCaps and deniedCaps under INV-07',
         () {
           const descriptor = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const FacetdGraphDescriptor sampleDescriptor = FacetdGraphDescriptor(
   mfeId: 'sample',
@@ -819,7 +819,7 @@ class HostRouter {
 
     test('passes compliant source code with zero violations', () {
       const contractCode = '''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 sealed class CheckoutIntent implements MicroIntent {}
 ''';
@@ -1000,7 +1000,7 @@ final class OtherAddress extends ShopAddress {
           ..createSync(recursive: true);
         File('${feature.path}/shop_module.descriptor.g.dart')
             .writeAsStringSync('''
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const FacetdGraphDescriptor shopDescriptor = FacetdGraphDescriptor(
   mfeId: 'shop',

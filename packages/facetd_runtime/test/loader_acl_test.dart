@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:facetd_annotations/facetd_annotations.dart';
-import 'package:facetd/facetd.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:test/test.dart';
 
 final class _Intent implements MicroIntent {

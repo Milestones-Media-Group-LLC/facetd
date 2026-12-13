@@ -1,5 +1,5 @@
 import 'package:build/build.dart';
-import 'package:facetd_annotations/facetd_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// One mount edge resolved from a [@MicroHost] annotation.
@@ -199,7 +199,7 @@ String _emit(
   final buffer = StringBuffer()
     ..writeln('// Generated host composition for ${program.className}.')
     ..writeln('// validate() ran at build time; errors fail this build.')
-    ..writeln("import 'package:facetd_annotations/facetd_annotations.dart';")
+    ..writeln("import 'package:facetd_core/facetd_core.dart';")
     ..writeln("import 'package:facetd_flutter/facetd_flutter.dart';");
   for (final uri in moduleUris) {
     final mount = program.mounts.firstWhere(
