@@ -47,8 +47,10 @@ dart run melos run sandbox:catalog
 cd apps/host_shell && flutter build web
 dart run melos run budget:check
 
-# pub.dev dry-run for every package under packages/ without publish_to: none
+# pub.dev dry-run and lockstep release checks for every publishable package under packages/
 dart run melos run publish:check
+dart run tool/sync_version.dart --check
+# See docs/RELEASING.md for Melos lockstep versioning and tag-triggered OIDC publishing
 ```
 
 ## Single-Package & Single-Test Recipes

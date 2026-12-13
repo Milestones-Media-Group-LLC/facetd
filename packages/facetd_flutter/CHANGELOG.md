@@ -1,5 +1,3 @@
-# facetd_flutter
-
 ## 0.1.0
 
 - Initial release under the Facetd namespace: contract bus, scoped DI, `MicroBoundary`, graph router, `MicroApp`, `FacetdLoader`, and deferred loading.
