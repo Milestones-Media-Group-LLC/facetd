@@ -1,6 +1,6 @@
 version: 1
-board_id: flutter-mfe
-project_name: flutter_mfe_workspace
+board_id: facetd
+project_name: facetd_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
 active_milestone_id: "M22"

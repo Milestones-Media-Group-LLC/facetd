@@ -1,0 +1,19 @@
+builders:
+  facetd_jaspr_module_builder:
+    import: "package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart"
+    builder_factories: ["facetdJasprModuleBuilder"]
+    build_extensions: {".dart": [".jaspr.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+  facetd_jaspr_descriptor_builder:
+    import: "package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart"
+    builder_factories: ["facetdJasprDescriptorBuilder"]
+    build_extensions: {".dart": [".descriptor.g.dart"]}
+    auto_apply: dependents
+    build_to: source
+  facetd_jaspr_host_builder:
+    import: "package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart"
+    builder_factories: ["facetdJasprHostBuilder"]
+    build_extensions: {".dart": [".jaspr_host.g.dart"]}
+    auto_apply: dependents
+    build_to: source

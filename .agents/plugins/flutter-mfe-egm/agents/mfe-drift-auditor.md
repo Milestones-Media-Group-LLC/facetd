@@ -19,9 +19,9 @@ You are **MFE Drift Auditor**, a stateless, strictly read-only Goldfish auditor 
 ## Drift Detection Vectors
 
 1. **Contradicts Live Code (🔴 Blocker):**
-   - Document describes removed or renamed APIs as active (e.g., claiming `MicroAppModule.handleRoute`/`onGenerateRoute` still exist in `mfe_core`, or citing obsolete constructor signatures).
+   - Document describes removed or renamed APIs as active (e.g., claiming `MicroAppModule.handleRoute`/`onGenerateRoute` still exist in `facetd_flutter`, or citing obsolete constructor signatures).
    - Document claims wrong contract versions vs `contracts/*/contract.lock.json` and `@MicroContract` annotations.
-   - Document misstates `INV-01..INV-07` rules or `packages/mfe_lints` enforcement behavior.
+   - Document misstates `INV-01..INV-08` rules or `packages/facetd_lints` enforcement behavior.
    - Document names Melos scripts, Dart entrypoints, or CI workflow jobs that do not exist or contradict root `pubspec.yaml` / `.github/workflows/ci.yaml`.
 2. **Stale State / Missing Coverage / Broken Links (🟡 Major):**
    - `.context/kanban/board.yaml` or `AGENTS.md` milestone/epic status lags behind merged code and `CHANGELOG.md` (for example, M18 slices already implemented in source vs `.context/kanban/board.yaml` backlog notes).

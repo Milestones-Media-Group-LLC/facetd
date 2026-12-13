@@ -36,8 +36,8 @@ dart run melos run test:goldens:update # regenerate goldens on macOS after delib
 
 # Architectural invariants INV-01..INV-07
 dart run melos run lint:invariants
-dart run packages/mfe_lints/bin/mfe_lint.dart [root] [--quiet]
-dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks  # after contract change + version bump
+dart run packages/facetd_lints/bin/facetd_lint.dart [root] [--quiet]
+dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks  # after contract change + version bump
 
 # Launch standalone generated MFE sandboxes
 dart run melos run sandbox:checkout
@@ -47,20 +47,22 @@ dart run melos run sandbox:catalog
 cd apps/host_shell && flutter build web
 dart run melos run budget:check
 
-# pub.dev dry-run for every package under packages/ without publish_to: none
+# pub.dev dry-run and lockstep release checks for every publishable package under packages/
 dart run melos run publish:check
+dart run tool/sync_version.dart --check
+# See docs/RELEASING.md for Melos lockstep versioning and tag-triggered OIDC publishing
 ```
 
 ## Single-Package & Single-Test Recipes
 
 ```bash
 # Flutter packages & feature MFEs
-cd packages/mfe_core && flutter test test/mfe_core_test.dart
-cd packages/mfe_core && flutter test --plain-name "MicroBoundary"
+cd packages/facetd_flutter && flutter test test/facetd_flutter_test.dart
+cd packages/facetd_flutter && flutter test --plain-name "MicroBoundary"
 
-# Pure-Dart packages (mfe_annotations, mfe_codegen, mfe_lints, contracts/*)
-cd packages/mfe_annotations && dart test
-cd packages/mfe_lints && dart test
+# Pure-Dart packages (facetd_core, facetd_runtime, facetd_codegen, facetd_lints, contracts/*)
+cd packages/facetd_core && dart test
+cd packages/facetd_lints && dart test
 
 # Codegen for a single package
 cd features/checkout_mfe && dart run build_runner build --delete-conflicting-outputs

@@ -2,11 +2,11 @@ import 'package:catalog_contract/catalog_contract.dart';
 import 'package:catalog_mfe/catalog_module.dart';
 import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 
 void main() {
   late MicroContractBus bus;
@@ -33,7 +33,7 @@ void main() {
   Widget host({required Widget home, RouteFactory? extraRoutes}) {
     return Builder(
       builder: (outerContext) => MaterialApp(
-        theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+        theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
         home: home,
         onGenerateRoute: (settings) =>
             federation.buildPage(settings)?.createRoute(outerContext) ??
@@ -45,27 +45,38 @@ void main() {
   group('CatalogModule federation', () {
     test('declares its routes and transitions', () {
       expect($CatalogModuleFederation.mfeId, 'catalog');
-      expect(
-        $CatalogModuleFederation.routePatterns,
-        ['/catalog', '/catalog/product/:productId'],
-      );
-      expect(
-        $CatalogModuleFederation.routeTransitions,
-        {
-          '/catalog': MicroTransition.fade,
-          '/catalog/product/:productId': MicroTransition.modal,
-        },
-      );
+      expect($CatalogModuleFederation.routePatterns, [
+        '/catalog',
+        '/catalog/product/:productId',
+      ]);
+      expect($CatalogModuleFederation.routeTransitions, {
+        '/catalog': MicroTransition.fade,
+        '/catalog/product/:productId': MicroTransition.modal,
+      });
     });
 
     test('builders keys match descriptor node ids', () {
-      expect(federation.builders.keys, catalogDescriptor.nodes.map((node) => node.id));
-      expect($CatalogModuleFederation.nodeIds, catalogDescriptor.nodes.map((node) => node.id).toSet());
-      expect(catalogDescriptor.moduleUri, 'package:catalog_mfe/catalog_module.dart');
+      expect(
+        federation.builders.keys,
+        catalogDescriptor.nodes.map((node) => node.id),
+      );
+      expect(
+        $CatalogModuleFederation.nodeIds,
+        catalogDescriptor.nodes.map((node) => node.id).toSet(),
+      );
+      expect(
+        catalogDescriptor.moduleUri,
+        'package:catalog_mfe/catalog_module.dart',
+      );
       expect(catalogDescriptor.mfeId, 'catalog');
       expect(catalogDescriptor.requires, {'checkout': '^1.0.0'});
-      expect(catalogDescriptor.intents, {BrowseCatalogIntent, InspectProductIntent});
-      final product = catalogDescriptor.nodes.singleWhere((node) => node.id == 'productPage');
+      expect(catalogDescriptor.intents, {
+        BrowseCatalogIntent,
+        InspectProductIntent,
+      });
+      final product = catalogDescriptor.nodes.singleWhere(
+        (node) => node.id == 'productPage',
+      );
       expect(product, isA<PageNodeSpec>());
       final page = product as PageNodeSpec;
       expect(page.parent, 'catalogPage');
@@ -75,37 +86,49 @@ void main() {
       ]);
     });
 
-    test('onRegister handles BrowseCatalogIntent and InspectProductIntent', () async {
-      final browsed = await bus.dispatch<BrowseCatalogIntent, CatalogResult>(
-        const BrowseCatalogIntent(),
-      );
-      expect(browsed, isA<MicroCompleted<CatalogResult>>());
-      final browsedResult =
-          (browsed as MicroCompleted<CatalogResult>).result as CatalogBrowsedResult;
-      expect(browsedResult.productIds, ['p-laptop', 'p-headphones', 'p-watch', 'p-lamp']);
+    test(
+      'onRegister handles BrowseCatalogIntent and InspectProductIntent',
+      () async {
+        final browsed = await bus.dispatch<BrowseCatalogIntent, CatalogResult>(
+          const BrowseCatalogIntent(),
+        );
+        expect(browsed, isA<MicroCompleted<CatalogResult>>());
+        final browsedResult =
+            (browsed as MicroCompleted<CatalogResult>).result
+                as CatalogBrowsedResult;
+        expect(browsedResult.productIds, [
+          'p-laptop',
+          'p-headphones',
+          'p-watch',
+          'p-lamp',
+        ]);
 
-      final filtered = await bus.dispatch<BrowseCatalogIntent, CatalogResult>(
-        const BrowseCatalogIntent(category: 'Audio'),
-      );
-      expect(
-        ((filtered as MicroCompleted<CatalogResult>).result as CatalogBrowsedResult)
-            .productIds,
-        ['p-headphones'],
-      );
+        final filtered = await bus.dispatch<BrowseCatalogIntent, CatalogResult>(
+          const BrowseCatalogIntent(category: 'Audio'),
+        );
+        expect(
+          ((filtered as MicroCompleted<CatalogResult>).result
+                  as CatalogBrowsedResult)
+              .productIds,
+          ['p-headphones'],
+        );
 
-      final inspected = await bus.dispatch<InspectProductIntent, CatalogResult>(
-        const InspectProductIntent(productId: 'p-laptop'),
-      );
-      final selected =
-          (inspected as MicroCompleted<CatalogResult>).result as ProductSelectedResult;
-      expect(selected.name, 'Quantum Laptop Pro');
-      expect(selected.priceCents, 149900);
+        final inspected = await bus
+            .dispatch<InspectProductIntent, CatalogResult>(
+              const InspectProductIntent(productId: 'p-laptop'),
+            );
+        final selected =
+            (inspected as MicroCompleted<CatalogResult>).result
+                as ProductSelectedResult;
+        expect(selected.name, 'Quantum Laptop Pro');
+        expect(selected.priceCents, 149900);
 
-      final unknown = await bus.dispatch<InspectProductIntent, CatalogResult>(
-        const InspectProductIntent(productId: 'nope'),
-      );
-      expect(unknown, isA<MicroCancelled<CatalogResult>>());
-    });
+        final unknown = await bus.dispatch<InspectProductIntent, CatalogResult>(
+          const InspectProductIntent(productId: 'nope'),
+        );
+        expect(unknown, isA<MicroCancelled<CatalogResult>>());
+      },
+    );
 
     testWidgets(
       'custom CatalogRepository on MicroScope serves both bus intents and UI routes',
@@ -131,8 +154,8 @@ void main() {
         final customFed = $CatalogModuleFederation(scopedRoot);
         customFed.registerOnBus(scopedBus);
 
-        final browsed =
-            await scopedBus.dispatch<BrowseCatalogIntent, CatalogResult>(
+        final browsed = await scopedBus
+            .dispatch<BrowseCatalogIntent, CatalogResult>(
               const BrowseCatalogIntent(),
             );
         final browsedIds =
@@ -141,8 +164,8 @@ void main() {
                 .productIds;
         expect(browsedIds, ['p-custom']);
 
-        final inspected =
-            await scopedBus.dispatch<InspectProductIntent, CatalogResult>(
+        final inspected = await scopedBus
+            .dispatch<InspectProductIntent, CatalogResult>(
               const InspectProductIntent(productId: 'p-custom'),
             );
         final selected =
@@ -153,7 +176,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+            theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
             home: Builder(
               builder: (context) =>
                   customFed.builders['catalogPage']!(context, const {}),
@@ -164,7 +187,9 @@ void main() {
       },
     );
 
-    testWidgets('buildPage emits fade (list) and modal (detail) MicroPages', (tester) async {
+    testWidgets('buildPage emits fade (list) and modal (detail) MicroPages', (
+      tester,
+    ) async {
       final list = federation.buildPage(const RouteSettings(name: '/catalog'));
       expect(list, isA<MicroPage<Object?>>());
       final listPage = list as MicroPage<Object?>;
@@ -191,71 +216,83 @@ void main() {
         ),
       );
       expect(detailRoute, isA<PageRouteBuilder<Object?>>());
-      expect((detailRoute as PageRouteBuilder<Object?>).fullscreenDialog, isTrue);
+      expect(
+        (detailRoute as PageRouteBuilder<Object?>).fullscreenDialog,
+        isTrue,
+      );
 
-      expect(federation.buildPage(const RouteSettings(name: '/checkout/x')), isNull);
+      expect(
+        federation.buildPage(const RouteSettings(name: '/checkout/x')),
+        isNull,
+      );
     });
   });
 
   group('Catalog routes', () {
-    testWidgets('renders the product list through design tokens', (tester) async {
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog'),
-        ),
-      );
+    testWidgets('renders the product list through design tokens', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(home: routeWidget('/catalog')));
 
       expect(find.text('Catalog MFE'), findsOneWidget);
       expect(find.text('Quantum Laptop Pro'), findsOneWidget);
       expect(find.text('\$1499.00'), findsOneWidget);
       expect(find.text('Aurora Desk Lamp'), findsOneWidget);
       expect(find.text('Buy now'), findsNWidgets(4));
-      expect(find.byType(MicroBoundary<MicroIntent, MicroResult>), findsOneWidget);
+      expect(
+        find.byType(MicroBoundary<MicroIntent, MicroResult>),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Buy now dispatches OneClickBuyIntent and fires CartUpdatedEvent', (tester) async {
-      final buys = <OneClickBuyIntent>[];
-      bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((intent) async {
-        buys.add(intent);
-        return MicroCompleted(CartModifiedResult(cartId: 'cart_instant_${intent.productId}'));
-      });
-      final cartEvents = <CartUpdatedEvent>[];
-      bus.on<CartUpdatedEvent>().listen(cartEvents.add);
+    testWidgets(
+      'Buy now dispatches OneClickBuyIntent and fires CartUpdatedEvent',
+      (tester) async {
+        final buys = <OneClickBuyIntent>[];
+        bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((
+          intent,
+        ) async {
+          buys.add(intent);
+          return MicroCompleted(
+            CartModifiedResult(cartId: 'cart_instant_${intent.productId}'),
+          );
+        });
+        final cartEvents = <CartUpdatedEvent>[];
+        bus.on<CartUpdatedEvent>().listen(cartEvents.add);
 
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog'),
-        ),
-      );
+        await tester.pumpWidget(host(home: routeWidget('/catalog')));
 
-      await tester.tap(find.text('Buy now').first);
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Buy now').first);
+        await tester.pumpAndSettle();
 
-      expect(buys.single.productId, 'p-laptop');
-      expect(cartEvents.single.cartId, 'cart_instant_p-laptop');
-      expect(find.text('Purchased Quantum Laptop Pro (cart cart_instant_p-laptop)'), findsOneWidget);
-    });
+        expect(buys.single.productId, 'p-laptop');
+        expect(cartEvents.single.cartId, 'cart_instant_p-laptop');
+        expect(
+          find.text(
+            'Purchased Quantum Laptop Pro (cart cart_instant_p-laptop)',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('Buy now without a checkout handler reports unavailability instead of crashing', (tester) async {
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog'),
-        ),
-      );
+    testWidgets(
+      'Buy now without a checkout handler reports unavailability instead of crashing',
+      (tester) async {
+        await tester.pumpWidget(host(home: routeWidget('/catalog')));
 
-      await tester.tap(find.text('Buy now').first);
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Buy now').first);
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Checkout MFE unavailable'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.textContaining('Checkout MFE unavailable'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('tapping a product opens the modal detail route', (tester) async {
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog'),
-        ),
-      );
+    testWidgets('tapping a product opens the modal detail route', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(home: routeWidget('/catalog')));
 
       await tester.tap(find.text('Photon Smartwatch'));
       await tester.pumpAndSettle();
@@ -266,77 +303,81 @@ void main() {
       expect(find.text('Checkout'), findsOneWidget);
     });
 
-    testWidgets('Checkout dispatches StartCheckoutIntent then navigates to the checkout route', (tester) async {
-      final starts = <StartCheckoutIntent>[];
-      bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((intent) async {
-        starts.add(intent);
-        return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
-      });
+    testWidgets(
+      'Checkout dispatches StartCheckoutIntent then navigates to the checkout route',
+      (tester) async {
+        final starts = <StartCheckoutIntent>[];
+        bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((
+          intent,
+        ) async {
+          starts.add(intent);
+          return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
+        });
 
-      await tester.pumpWidget(
-        host(
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).pushNamed(CatalogRoutes.product('p-lamp')),
-              child: const Text('open'),
+        await tester.pumpWidget(
+          host(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pushNamed(CatalogRoutes.product('p-lamp')),
+                child: const Text('open'),
+              ),
+            ),
+            extraRoutes: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => Text('Host handled ${settings.name}'),
             ),
           ),
-          extraRoutes: (settings) => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => Text('Host handled ${settings.name}'),
-          ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(find.text('Aurora Desk Lamp'), findsOneWidget);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.text('Aurora Desk Lamp'), findsOneWidget);
 
-      await tester.tap(find.text('Checkout'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Checkout'));
+        await tester.pumpAndSettle();
 
-      expect(starts.single.cartId, 'cart_p-lamp');
-      expect(find.text('Host handled /checkout/cart_p-lamp'), findsOneWidget);
-    });
+        expect(starts.single.cartId, 'cart_p-lamp');
+        expect(find.text('Host handled /checkout/cart_p-lamp'), findsOneWidget);
+      },
+    );
 
     testWidgets('unknown products render a not-found state', (tester) async {
       await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog/product/missing'),
-        ),
+        host(home: routeWidget('/catalog/product/missing')),
       );
 
       expect(find.text('Product not found: missing'), findsOneWidget);
     });
 
-    testWidgets('host-provided CatalogRepository on the scope overrides the demo data', (tester) async {
-      scope.registerSingleton<CatalogRepository>(
-        const CatalogRepository([
-          CatalogProduct(
-            id: 'p-test',
-            name: 'Injected Widget',
-            tagline: 'Resolved via hierarchical MicroScope DI.',
-            category: 'Test',
-            priceCents: 100,
-          ),
-        ]),
-      );
+    testWidgets(
+      'host-provided CatalogRepository on the scope overrides the demo data',
+      (tester) async {
+        scope.registerSingleton<CatalogRepository>(
+          const CatalogRepository([
+            CatalogProduct(
+              id: 'p-test',
+              name: 'Injected Widget',
+              tagline: 'Resolved via hierarchical MicroScope DI.',
+              category: 'Test',
+              priceCents: 100,
+            ),
+          ]),
+        );
 
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/catalog'),
-        ),
-      );
+        await tester.pumpWidget(host(home: routeWidget('/catalog')));
 
-      expect(find.text('Injected Widget'), findsOneWidget);
-      expect(find.text('Quantum Laptop Pro'), findsNothing);
-    });
+        expect(find.text('Injected Widget'), findsOneWidget);
+        expect(find.text('Quantum Laptop Pro'), findsNothing);
+      },
+    );
   });
 
   group('State restoration', () {
     Widget restorableHost() => MaterialApp(
       restorationScopeId: 'app',
-      theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+      theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
       home: routeWidget(CatalogRoutes.product('p-watch')),
       onGenerateRoute: (settings) => MaterialPageRoute<void>(
         settings: settings,
@@ -344,7 +385,9 @@ void main() {
       ),
     );
 
-    testWidgets('the selected quantity survives restartAndRestore', (tester) async {
+    testWidgets('the selected quantity survives restartAndRestore', (
+      tester,
+    ) async {
       await tester.pumpWidget(restorableHost());
       expect(find.text('Quantity: 1'), findsOneWidget);
 
@@ -359,25 +402,36 @@ void main() {
       expect(find.text('Quantity: 3'), findsOneWidget);
     });
 
-    testWidgets('quantity is clamped and reaches the cart as CartUpdatedEvent.itemCount', (tester) async {
-      final cartEvents = <CartUpdatedEvent>[];
-      bus.on<CartUpdatedEvent>().listen(cartEvents.add);
-      bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>(
-        (intent) async => MicroCompleted(CartModifiedResult(cartId: intent.cartId)),
-      );
-      await tester.pumpWidget(restorableHost());
+    testWidgets(
+      'quantity is clamped and reaches the cart as CartUpdatedEvent.itemCount',
+      (tester) async {
+        final cartEvents = <CartUpdatedEvent>[];
+        bus.on<CartUpdatedEvent>().listen(cartEvents.add);
+        bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>(
+          (intent) async =>
+              MicroCompleted(CartModifiedResult(cartId: intent.cartId)),
+        );
+        await tester.pumpWidget(restorableHost());
 
-      await tester.tap(find.byTooltip('Decrease quantity'));
-      await tester.pump();
-      expect(find.text('Quantity: 1'), findsOneWidget, reason: 'never below 1');
+        await tester.tap(find.byTooltip('Decrease quantity'));
+        await tester.pump();
+        expect(
+          find.text('Quantity: 1'),
+          findsOneWidget,
+          reason: 'never below 1',
+        );
 
-      await tester.tap(find.byTooltip('Increase quantity'));
-      await tester.pump();
-      await tester.tap(find.text('Checkout'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Increase quantity'));
+        await tester.pump();
+        await tester.tap(find.text('Checkout'));
+        await tester.pumpAndSettle();
 
-      expect(cartEvents.single.itemCount, 2);
-      expect(find.text('Host handled /checkout/cart_p-watch'), findsOneWidget);
-    });
+        expect(cartEvents.single.itemCount, 2);
+        expect(
+          find.text('Host handled /checkout/cart_p-watch'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

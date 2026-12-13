@@ -1,6 +1,6 @@
 # Context Index
 
-Canonical entrypoint for AI coding agents and contributors working in `flutter_mfe`.
+Canonical entrypoint for AI coding agents and contributors working in Facetd (`facetd_workspace`).
 
 | Topic | Reference | Purpose |
 | --- | --- | --- |
@@ -9,9 +9,9 @@ Canonical entrypoint for AI coding agents and contributors working in `flutter_m
 | Reference application suite | [Reference products & verification matrix](../docs/designs/reference-application-suite.md) | Stage 1 plan for new Flutter, Jaspr and hybrid examples |
 | Commands & verification gates | [system/verification.md](system/verification.md) | Melos scripts, single-package test recipes, codegen order & standard 4-gate check |
 | Testing gotchas | [system/testing-gotchas.md](system/testing-gotchas.md) | Fake-async `loadLibrary()`, perpetual spinner, `IsolateManager` test injection & goldens |
-| Architectural invariants (`INV-01..INV-07`) | [standards/invariants.md](standards/invariants.md) | Normative & operational rules enforced by `packages/mfe_lints` (`mfe_lint`) |
+| Architectural invariants (`INV-01..INV-08`) | [standards/invariants.md](standards/invariants.md) | Normative & operational rules enforced by `packages/facetd_lints` (`facetd_lint`) |
 | Coding standards | [standards/coding-standards.md](standards/coding-standards.md) | Dart 3.9+ workspace rules, SDD sealed unions, token projection, `.g.dart` & `.scratch/` discipline |
-| Knowledge graph ontology | [graph/knowledge_graph.yaml](graph/knowledge_graph.yaml) | JIT ontology mapping all 12 workspace packages, layers, tests & contracts |
+| Knowledge graph ontology | [graph/knowledge_graph.yaml](graph/knowledge_graph.yaml) | JIT ontology mapping workspace packages, layers, tests & contracts |
 | Domain contract registry | [contracts/registry.yaml](contracts/registry.yaml) | Authority, implementations, consumers & verification for contracts, tokens & graph |
 | Agent workflow & branch model | [orchestration/workflow.md](orchestration/workflow.md) | GitHub Issues work-item bus, labels, `integration -> main` flow, superseded PRs & standard gate |
 | SME roles & ownership | [orchestration/agent-matrix.md](orchestration/agent-matrix.md) | Domain SME roles, model tiers, file ownership & spawning rules |

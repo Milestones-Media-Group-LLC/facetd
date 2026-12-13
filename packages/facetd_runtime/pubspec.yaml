@@ -1,0 +1,17 @@
+name: facetd_runtime
+description: Facetd pure-Dart microfrontend runtime with a typed contract bus, scoped DI, capability grants, and resilience.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - dependency-injection
+  - event-bus
+resolution: workspace
+environment:
+  sdk: "^3.14.0"
+dependencies:
+  facetd_core: ^0.1.0
+  meta: ^1.16.0
+dev_dependencies:
+  test: ^1.25.0

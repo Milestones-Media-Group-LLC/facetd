@@ -1,5 +1,5 @@
-name: flutter_mfe_workspace
-description: Dart/Flutter Microfrontend Framework (0.1.0 — M0–M18)
+name: facetd_workspace
+description: Facetd — Contract-driven microfrontend framework for Dart, Flutter, and Jaspr
 repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
 environment:
   sdk: "^3.14.0"
@@ -8,20 +8,20 @@ workspace:
   - apps/host_shell
   - apps/launchpad_flutter
   - apps/launchpad_jaspr
-  - packages/mfe_annotations
-  - packages/mfe_core
-  - packages/mfe_runtime
-  - packages/mfe_codegen
-  - packages/mfe_jaspr
-  - packages/mfe_jaspr_codegen
-  - packages/mfe_tokens_core
-  - packages/mfe_tokens_flutter
-  - packages/mfe_tokens_jaspr
-  - packages/mfe_ui
-  - packages/mfe_ui_flutter
-  - packages/mfe_ui_jaspr
-  - packages/mfe_concurrency
-  - packages/mfe_lints
+  - packages/facetd_core
+  - packages/facetd_flutter
+  - packages/facetd_runtime
+  - packages/facetd_codegen
+  - packages/facetd_jaspr
+  - packages/facetd_jaspr_codegen
+  - packages/facetd_tokens_core
+  - packages/facetd_tokens_flutter
+  - packages/facetd_tokens_jaspr
+  - packages/facetd_ui
+  - packages/facetd_ui_flutter
+  - packages/facetd_ui_jaspr
+  - packages/facetd_concurrency
+  - packages/facetd_lints
   - packages/mmg_lints
   - contracts/checkout_contract
   - contracts/catalog_contract
@@ -43,13 +43,28 @@ dev_dependencies:
 melos:
   command:
     version:
-      # Conventional commits drive per-package bumps.
-      # Each package gets its own CHANGELOG.md entry.
-      # workspaceChangelog also records the set of compatible package
-      # versions that ship together as a repo release.
-      changelog: true
-      linkToCommits: true
+      # Lockstep Conventional Commits versioning for all 14 publishable
+      # facetd* packages with a single workspace tag (vX.Y.Z).
+      mode: fixed
+      workspaceTag: true
+      branch: main
+      fetchTags: true
+      updateChangelog: true
       workspaceChangelog: true
+      linkToCommits: true
+      includeCommitId: true
+      includeScopes: true
+      releaseUrl: true
+      changelogCommitBodies:
+        include: true
+        onlyBreaking: true
+      changelogFormat:
+        includeDate: true
+        groupByType: true
+      hooks:
+        preCommit: dart run tool/sync_version.dart --stage
+    publish:
+      fetchTags: true
   scripts:
     codegen:
       run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
@@ -75,7 +90,7 @@ melos:
       run: dart run melos exec -c 1 --dir-exists="test/goldens" -- "flutter test test/goldens --tags golden --update-goldens"
       description: "Regenerate golden reference images after an intentional visual change (on macOS)"
     lint:invariants:
-      run: dart run packages/mfe_lints/bin/mfe_lint.dart
+      run: dart run packages/facetd_lints/bin/facetd_lint.dart
       description: "Scan apps/, packages/, contracts/ and features/ for INV-01..INV-08 violations (exit 1 on failure)"
     publish:check:
       run: bash tool/check_publishable.sh

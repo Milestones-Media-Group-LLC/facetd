@@ -9,9 +9,9 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mfe_core/mfe_core.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 
 import 'catalog_module.dart';
 
@@ -67,8 +67,8 @@ class _MicroSandboxAppState extends State<_MicroSandboxApp> {
   @override
   Widget build(BuildContext context) {
     final tokens = _isDarkMode
-        ? MfeDesignTokens.dark()
-        : MfeDesignTokens.baseline();
+        ? FacetdDesignTokens.dark()
+        : FacetdDesignTokens.baseline();
     final colors = (
       surface: tokens.surfaceSurface.color,
       primary: tokens.surfacePrimary.color,

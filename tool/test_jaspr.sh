@@ -13,16 +13,16 @@ environment:
   sdk: "^3.14.0"
 
 workspace:
-  - packages/mfe_annotations
-  - packages/mfe_runtime
-  - packages/mfe_tokens_core
-  - packages/mfe_tokens_jaspr
-  - packages/mfe_ui
-  - packages/mfe_jaspr
-  - packages/mfe_ui_jaspr
-  - packages/mfe_codegen
-  - packages/mfe_jaspr_codegen
-  - packages/mfe_lints
+  - packages/facetd_core
+  - packages/facetd_runtime
+  - packages/facetd_tokens_core
+  - packages/facetd_tokens_jaspr
+  - packages/facetd_ui
+  - packages/facetd_jaspr
+  - packages/facetd_ui_jaspr
+  - packages/facetd_codegen
+  - packages/facetd_jaspr_codegen
+  - packages/facetd_lints
   - packages/mmg_lints
   - contracts/launchpad_tasks_contract
   - packages/launchpad_tasks_feature
@@ -41,16 +41,16 @@ copy_pkg() {
 }
 
 for pkg in \
-  packages/mfe_annotations \
-  packages/mfe_runtime \
-  packages/mfe_tokens_core \
-  packages/mfe_tokens_jaspr \
-  packages/mfe_ui \
-  packages/mfe_jaspr \
-  packages/mfe_ui_jaspr \
-  packages/mfe_codegen \
-  packages/mfe_jaspr_codegen \
-  packages/mfe_lints \
+  packages/facetd_core \
+  packages/facetd_runtime \
+  packages/facetd_tokens_core \
+  packages/facetd_tokens_jaspr \
+  packages/facetd_ui \
+  packages/facetd_jaspr \
+  packages/facetd_ui_jaspr \
+  packages/facetd_codegen \
+  packages/facetd_jaspr_codegen \
+  packages/facetd_lints \
   packages/mmg_lints \
   contracts/launchpad_tasks_contract \
   packages/launchpad_tasks_feature \
@@ -65,15 +65,15 @@ done
   dart analyze --fatal-infos
 
   for pkg in \
-    packages/mfe_annotations \
-    packages/mfe_runtime \
-    packages/mfe_tokens_core \
-    packages/mfe_tokens_jaspr \
-    packages/mfe_ui \
-    packages/mfe_jaspr \
-    packages/mfe_ui_jaspr \
-    packages/mfe_codegen \
-    packages/mfe_jaspr_codegen \
+    packages/facetd_core \
+    packages/facetd_runtime \
+    packages/facetd_tokens_core \
+    packages/facetd_tokens_jaspr \
+    packages/facetd_ui \
+    packages/facetd_jaspr \
+    packages/facetd_ui_jaspr \
+    packages/facetd_codegen \
+    packages/facetd_jaspr_codegen \
     contracts/launchpad_tasks_contract \
     packages/launchpad_tasks_feature \
     apps/launchpad_jaspr; do
@@ -81,6 +81,6 @@ done
     (cd "$pkg" && dart test)
   done
 
-  echo "Testing packages/mfe_lints (MfeLinter suite)..."
-  (cd packages/mfe_lints && dart test --name "MfeLinter")
+  echo "Testing packages/facetd_lints (FacetdLinter suite)..."
+  (cd packages/facetd_lints && dart test --name "FacetdLinter")
 )

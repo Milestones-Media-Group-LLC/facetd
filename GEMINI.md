@@ -1,4 +1,4 @@
-# Antigravity / Gemini — `flutter_mfe` Entrypoint
+# Antigravity / Gemini — Facetd Entrypoint
 
 Thin discovery shim; maintain all repository guidance once inside [`.context/`](.context/README.md).
 

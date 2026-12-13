@@ -1,45 +1,45 @@
 # Architectural Invariants (`INV-01..INV-08`)
 
-All autonomous agents and contributors **MUST** uphold these eight non-negotiable architectural invariants on every change. Automated enforcement lives in [`packages/mfe_lints`](../../packages/mfe_lints/lib/src/lint_rules.dart) via `dart run melos run lint:invariants`.
+All autonomous agents and contributors **MUST** uphold these eight non-negotiable architectural invariants on every change. Automated enforcement lives in [`packages/facetd_lints`](../../packages/facetd_lints/lib/src/lint_rules.dart) via `dart run melos run lint:invariants`.
 
 ## INV-01 — Strict MFE Isolation
 - **Rule:** A package under `features/*_mfe` **MUST NEVER** import another `features/*_mfe` package (`package:<other>_mfe/...`). All cross-MFE communication occurs strictly through `contracts/*_contract` packages over `MicroContractBus` (or shared route constants / `MicroNodeAddress`es).
-- **Enforcement:** Unresolved AST import inspection across `features/*_mfe` in `packages/mfe_lints/lib/src/lint_rules.dart`.
+- **Enforcement:** Unresolved AST import inspection across `features/*_mfe` in `packages/facetd_lints/lib/src/lint_rules.dart`.
 
 ## INV-02 — Pure Dart Contracts & Annotations
-- **Rule:** Packages in `packages/mfe_annotations`, `packages/mfe_runtime`, pure-Dart packages (`mfe_tokens_core`, `mfe_tokens_jaspr`, `mfe_ui`, `mfe_ui_jaspr`, `mfe_jaspr`, `mfe_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` **MUST NOT** depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
-- **Enforcement:** Import/export directive inspection on pure-Dart packages and `contracts/*` in `packages/mfe_lints/lib/src/lint_rules.dart`.
+- **Rule:** Packages in `packages/facetd_core`, `packages/facetd_runtime`, pure-Dart packages (`facetd_tokens_core`, `facetd_tokens_jaspr`, `facetd_ui`, `facetd_ui_jaspr`, `facetd_jaspr`, `facetd_jaspr_codegen`, `*_feature`, `*_jaspr_mfe`, `*_jaspr`), and `contracts/*_contract` **MUST NOT** depend on `package:flutter`, `package:material_ui`, `package:cupertino_ui`, or `dart:ui`. They remain 100% pure Dart so AST analyzers, code generators, and graph validators execute without Flutter UI dependencies.
+- **Enforcement:** Import/export directive inspection on pure-Dart packages and `contracts/*` in `packages/facetd_lints/lib/src/lint_rules.dart`.
 
 ## INV-03 — Exhaustive Sealed Unions
 - **Rule:** Every `MicroIntent`, `MicroResult`, `MicroNodeAddress`, `MicroResolution<R>`, and generated semantic design token (`SurfaceToken`, `SpacingToken`, `RadiusToken`, `TypographyToken`, `ElevationToken`, `MotionToken`) **MUST** form a Dart 3 `sealed class` hierarchy so `switch` expressions are compile-time exhaustive. Contract leaf classes must be `final` (or `sealed` for intermediate roots), and every `final` `MicroNodeAddress` leaf must declare a `const` constructor and `static const String nodeId` (which becomes part of the `INV-06` lock surface).
-- **Enforcement:** AST class declaration inspection in `contracts/*` (`packages/mfe_lints/lib/src/lint_rules.dart`).
+- **Enforcement:** AST class declaration inspection in `contracts/*` (`packages/facetd_lints/lib/src/lint_rules.dart`).
 
 ## INV-04 — Zero Raw Visual Literals in MFEs
 - **Rule:** Feature MFEs (`features/*_mfe`, including their tests and generated `*.sandbox.g.dart` harnesses) **MUST NOT** hardcode `Color(0x...)` or `Colors.*`. Visual properties project semantic state onto generated sealed tokens resolved via `context.tokens.resolve*(...)`.
-- **Enforcement:** AST inspection across `features/` (excluding `.tokens.` files) in `packages/mfe_lints/lib/src/lint_rules.dart`.
+- **Enforcement:** AST inspection across `features/` (excluding `.tokens.` files) in `packages/facetd_lints/lib/src/lint_rules.dart`.
 
 ## INV-05 — Subtree Crash Containment
 - **Rule:** Every mounted MFE route **MUST** be wrapped in `MicroBoundary<I, R>` to trap build/layout exceptions inside `_FaultIsolatingElement` and deterministically dispose its per-route child `MicroScope` (`scope.createChildScope()`) on route pop while preserving the module scope.
-- **Enforcement:** AST inspection of `buildPage` methods and `builders` route maps inside `features/` in `packages/mfe_lints/lib/src/lint_rules.dart` (generated federations wrap both `buildPage` and `builders` routes in `MicroBoundary`).
+- **Enforcement:** AST inspection of `buildPage` methods and `builders` route maps inside `features/` in `packages/facetd_lints/lib/src/lint_rules.dart` (generated federations wrap both `buildPage` and `builders` routes in `MicroBoundary`).
 
 ## INV-06 — Semantic Contract Versioning
 - **Rule:** Each `contracts/*` library **MUST** declare `@MicroContract(name, version:)` (mirrored by a `*ContractVersion` constant) and commit a `contract.lock.json` snapshot generated by:
   ```bash
-  dart run packages/mfe_lints/bin/mfe_lint.dart --update-contract-locks
+  dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks
   ```
   - Breaking public-surface changes (removed/renamed leaf, changed or added required constructor parameter, new sealed case, removed/changed route constant, or changed address `nodeId`) **MUST** bump the major version.
   - Additive changes **SHOULD** bump the minor version (reported as a non-failing warning).
   - MFEs declare `@MicroFrontend(requires: {'checkout': '^1.0.0'})`; hosts refuse to load any MFE whose `requires` / `contractRequirements` are unsatisfied by `providedContracts`.
-- **Enforcement:** `ContractSurface` & `ContractDiff` in `packages/mfe_lints/lib/src/contract_surface.dart` and `workspace_scanner.dart`; runtime semver validation in `MicroFederationRegistry`.
+- **Enforcement:** `ContractSurface` & `ContractDiff` in `packages/facetd_lints/lib/src/contract_surface.dart` and `workspace_scanner.dart`; runtime semver validation in `MicroFederationRegistry`.
 
 ## INV-07 — Descriptor Purity & Deferred Chunk Imports
 - **Rule:**
-  1. A `*.descriptor.g.dart` library must be one scanner-literal `const MfeGraphDescriptor` whose imports are plain (non-deferred, combinator-free) imports of `package:mfe_annotations/...` and `package:<name>_contract/...` only.
+  1. A `*.descriptor.g.dart` library must be one scanner-literal `const FacetdGraphDescriptor` whose imports are plain (non-deferred, combinator-free) imports of `package:facetd_core/...` and `package:<name>_contract/...` only.
   2. Node ids within a descriptor must be unique (`IdClash`), contract `nodeId`s across contracts must not collide (`IdClash`), and every `MountNodeSpec.addressId` must reference a valid contract `nodeId` (`DanglingAddress`).
   3. Outside its own package, any UI MFE (a `*_mfe` package shipping a `*.descriptor.g.dart`) **MUST** be imported with `deferred as`. `*.descriptor.g.dart` is the eager exception; test files and `*.sandbox.g.dart` may import the module directly, and headless MFEs without descriptors (such as `receipt_mfe`) stay eager.
-  4. All route mounting uses `buildPage` and generated host composition (`MfeGraphDescriptor` / `MicroApp`); legacy `MfeManifest`, `MicroAppModule.handleRoute`, and `MicroAppModule.onGenerateRoute` adapters were removed in M19.1.
-- **Enforcement:** `GraphDescriptorSurface` and workspace cross-file checks in `packages/mfe_lints/lib/src/graph_descriptor_surface.dart`, `lint_rules.dart`, and `workspace_scanner.dart`.
+  4. All route mounting uses `buildPage` and generated host composition (`FacetdGraphDescriptor` / `MicroApp`); legacy `MfeManifest`, `MicroAppModule.handleRoute`, and `MicroAppModule.onGenerateRoute` adapters were removed in M19.1.
+- **Enforcement:** `GraphDescriptorSurface` and workspace cross-file checks in `packages/facetd_lints/lib/src/graph_descriptor_surface.dart`, `lint_rules.dart`, and `workspace_scanner.dart`.
 
 ## INV-08 — Separated UI Libraries (`material_ui` & `cupertino_ui`)
 - **Rule:** Non-pure-Dart Flutter packages, feature MFEs, tests, generated sandboxes, and hosts **MUST** import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` instead of the deprecated legacy SDK libraries (`package:flutter/material.dart`, `package:flutter/cupertino.dart`, `package:flutter/src/material/*`, or `package:flutter/src/cupertino/*`). Core primitives (`package:flutter/widgets.dart`, `package:flutter/foundation.dart`, `package:flutter/services.dart`) remain permitted for Flutter targets.
-- **Enforcement:** Import and export directive inspection in `packages/mfe_lints/lib/src/lint_rules.dart`.
+- **Enforcement:** Import and export directive inspection in `packages/facetd_lints/lib/src/lint_rules.dart`.

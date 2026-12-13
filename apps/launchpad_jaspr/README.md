@@ -2,5 +2,5 @@
 
 Pure-Dart Jaspr SSR host application generated alongside `launchpad_flutter`
 from the single-source `launchpad_tasks_feature` package, rendered through
-`mfe_ui_jaspr` and styled with W3C DTCG CSS custom properties from
-`mfe_tokens_jaspr`.
+`facetd_ui_jaspr` and styled with W3C DTCG CSS custom properties from
+`facetd_tokens_jaspr`.

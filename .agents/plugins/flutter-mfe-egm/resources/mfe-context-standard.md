@@ -30,7 +30,7 @@ When sources disagree, truth flows strictly downward:
 - **🔴 Blocker:**
   - Document asserts current codebase behavior that contradicts live Dart code or CI configuration (e.g., claiming removed `MicroAppModule.handleRoute`/`onGenerateRoute` still exist, citing wrong contract versions vs `contract.lock.json`, citing obsolete `MfeManifest` usage as the primary host path when `@MicroHost` composition is active, or giving wrong verification commands).
   - Fabricated symbol, path, invariant, or test command not present in the codebase.
-  - Broken or contradicted `INV-01..INV-07` specification.
+  - Broken or contradicted `INV-01..INV-08` specification.
 - **🟡 Major:**
   - Undocumented workspace package, exported public contract/API, or Melos script that active agents need.
   - Stale milestone/epic state in `.context/kanban/board.yaml` or `AGENTS.md` relative to verified merged code or GitHub state (when known).

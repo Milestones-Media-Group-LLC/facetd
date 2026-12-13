@@ -1,7 +1,7 @@
 @MicroContract('launchpad_tasks', version: '0.1.0')
 library;
 
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 const launchpadTasksContractVersion = '0.1.0';
 

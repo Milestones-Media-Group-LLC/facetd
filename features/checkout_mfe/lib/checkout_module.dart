@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_core/mfe_core.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 
 part 'checkout_module.mfe.g.dart';
 
@@ -21,19 +21,26 @@ class CheckoutModule {
   /// Registers every `CheckoutIntent` handler this MFE owns so the host never
   /// duplicates checkout business logic; it only dispatches intents.
   static void onRegister(MicroContractBus bus) {
-    bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((intent) async {
+    bus.registerIntentHandler<StartCheckoutIntent, CartModifiedResult>((
+      intent,
+    ) async {
       // Opens a checkout session for the cart. Payment is authorized by the
       // user inside the mounted route, which then fires [PaymentAuthorized].
       return MicroCompleted(CartModifiedResult(cartId: intent.cartId));
     });
 
-    bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((intent) async {
+    bus.registerIntentHandler<OneClickBuyIntent, CartModifiedResult>((
+      intent,
+    ) async {
       bus.fireEvent(
         PaymentAuthorized(
-          transactionId: 'oneclick_${intent.productId}_${DateTime.now().millisecondsSinceEpoch}',
+          transactionId:
+              'oneclick_${intent.productId}_${DateTime.now().millisecondsSinceEpoch}',
         ),
       );
-      return MicroCompleted(CartModifiedResult(cartId: 'cart_instant_${intent.productId}'));
+      return MicroCompleted(
+        CartModifiedResult(cartId: 'cart_instant_${intent.productId}'),
+      );
     });
   }
 
@@ -44,7 +51,9 @@ class CheckoutModule {
     @QueryParam('fault') bool fault = false,
   }) {
     if (fault && _transientFaults.add(cartId)) {
-      throw StateError('Simulated Checkout MFE Subtree Fault for Cart "$cartId"');
+      throw StateError(
+        'Simulated Checkout MFE Subtree Fault for Cart "$cartId"',
+      );
     }
 
     final tokens = context.tokens;
@@ -54,9 +63,9 @@ class CheckoutModule {
       appBar: AppBar(
         title: Text(
           'Checkout MFE',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
-          ),
+          style: tokens
+              .resolveTypography(tokens.typographyHeadingMd)
+              .copyWith(color: tokens.resolveSurface(tokens.surfaceOnPrimary)),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
         foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
@@ -74,22 +83,32 @@ class CheckoutModule {
                 tokens.resolveRadius(tokens.radiusMedium),
               ),
               child: Padding(
-                padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
+                padding: EdgeInsets.all(
+                  tokens.resolveSpacing(tokens.spacingMd),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Order Summary',
-                      style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                      ),
+                      style: tokens
+                          .resolveTypography(tokens.typographyHeadingMd)
+                          .copyWith(
+                            color: tokens.resolveSurface(
+                              tokens.surfaceTextPrimary,
+                            ),
+                          ),
                     ),
                     SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                     Text(
                       'Cart Identifier: $cartId',
-                      style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                      ),
+                      style: tokens
+                          .resolveTypography(tokens.typographyCaption)
+                          .copyWith(
+                            color: tokens.resolveSurface(
+                              tokens.surfaceTextSecondary,
+                            ),
+                          ),
                     ),
                     SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
                     _buildSummaryRow(context, 'Subtotal (3 items)', '\$149.00'),
@@ -121,7 +140,8 @@ class CheckoutModule {
                   // the bus (receipt MFE, host telemetry) before leaving.
                   MicroScopeProvider.maybeOf(context)?.bus.fireEvent(
                     PaymentAuthorized(
-                      transactionId: 'tx_${cartId}_${DateTime.now().millisecondsSinceEpoch}',
+                      transactionId:
+                          'tx_${cartId}_${DateTime.now().millisecondsSinceEpoch}',
                     ),
                   );
                   Navigator.of(context).pop('authorized');
@@ -136,10 +156,12 @@ class CheckoutModule {
                 ),
                 child: Text(
                   'Authorize Payment (\$173.42)',
-                  style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: tokens.resolveSurface(tokens.surfaceOnPrimary),
-                  ),
+                  style: tokens
+                      .resolveTypography(tokens.typographyBodyMd)
+                      .copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                      ),
                 ),
               ),
             ),
@@ -163,9 +185,11 @@ class CheckoutModule {
                 ),
                 child: Text(
                   'Cancel & Return',
-                  style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                  ),
+                  style: tokens
+                      .resolveTypography(tokens.typographyBodyMd)
+                      .copyWith(
+                        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                      ),
                 ),
               ),
             ),
@@ -182,10 +206,12 @@ class CheckoutModule {
     bool isBold = false,
   }) {
     final tokens = context.tokens;
-    final style = tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-      fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-    );
+    final style = tokens
+        .resolveTypography(tokens.typographyBodyMd)
+        .copyWith(
+          fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+        );
     return Padding(
       padding: EdgeInsets.symmetric(
         vertical: tokens.resolveSpacing(tokens.spacingSm) / 2,
@@ -211,7 +237,8 @@ class _OrderNoteField extends StatefulWidget {
 }
 
 class _OrderNoteFieldState extends MicroRestorableState<_OrderNoteField> {
-  final RestorableTextEditingController _note = RestorableTextEditingController();
+  final RestorableTextEditingController _note =
+      RestorableTextEditingController();
 
   @override
   String get restorationKey => 'order-note';
@@ -233,9 +260,9 @@ class _OrderNoteFieldState extends MicroRestorableState<_OrderNoteField> {
     return TextField(
       controller: _note.value,
       maxLines: 2,
-      style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-        color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-      ),
+      style: tokens
+          .resolveTypography(tokens.typographyBodyMd)
+          .copyWith(color: tokens.resolveSurface(tokens.surfaceTextPrimary)),
       decoration: InputDecoration(
         labelText: 'Order note',
         border: OutlineInputBorder(

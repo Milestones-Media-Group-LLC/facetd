@@ -1,5 +1,5 @@
 import 'package:catalog_contract/catalog_contract.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:test/test.dart';
 
 // Exhaustive switches without a default branch: if either hierarchy stops
@@ -23,7 +23,10 @@ void main() {
 
     test('product builds a path under the catalog route', () {
       expect(CatalogRoutes.product('p-2'), '/catalog/product/p-2');
-      expect(CatalogRoutes.product('p-2'), startsWith('${CatalogRoutes.catalog}/'));
+      expect(
+        CatalogRoutes.product('p-2'),
+        startsWith('${CatalogRoutes.catalog}/'),
+      );
     });
   });
 
@@ -36,7 +39,10 @@ void main() {
     });
 
     test('BrowseCatalogIntent carries an optional category', () {
-      expect(describeIntent(const BrowseCatalogIntent(category: 'audio')), 'browse:audio');
+      expect(
+        describeIntent(const BrowseCatalogIntent(category: 'audio')),
+        'browse:audio',
+      );
     });
 
     test('InspectProductIntent carries its productId', () {
@@ -48,7 +54,10 @@ void main() {
 
     test('const intents with equal fields are canonicalized', () {
       expect(
-        identical(const InspectProductIntent(productId: 'p-1'), const InspectProductIntent(productId: 'p-1')),
+        identical(
+          const InspectProductIntent(productId: 'p-1'),
+          const InspectProductIntent(productId: 'p-1'),
+        ),
         isTrue,
       );
     });
@@ -63,7 +72,11 @@ void main() {
     });
 
     test('ProductSelectedResult carries id, name and price', () {
-      const result = ProductSelectedResult(productId: 'p-1', name: 'Headphones', priceCents: 12999);
+      const result = ProductSelectedResult(
+        productId: 'p-1',
+        name: 'Headphones',
+        priceCents: 12999,
+      );
       expect(result.name, 'Headphones');
       expect(describeResult(result), 'selected:p-1@12999');
     });

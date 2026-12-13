@@ -3,7 +3,7 @@ version: "3"
 
 tasks:
   default:
-    desc: List available flutter_mfe tasks
+    desc: List available Facetd tasks
     cmds:
       - task --list
     silent: true

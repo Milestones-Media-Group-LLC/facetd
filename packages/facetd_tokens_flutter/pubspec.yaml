@@ -1,0 +1,29 @@
+name: facetd_tokens_flutter
+description: Flutter ThemeExtension design tokens generated from W3C DTCG JSON for Facetd, with build_runner and golden helpers.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - design-tokens
+  - flutter
+  - theme
+  - codegen
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+  flutter: ">=3.50.0"
+
+dependencies:
+  build: ^4.0.7
+  cupertino_ui: ^1.1.8
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  facetd_tokens_core: ^0.1.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  source_gen: ^4.2.4
+  flutter_test:
+    sdk: flutter

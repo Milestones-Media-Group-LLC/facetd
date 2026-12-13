@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:mfe_tokens_jaspr/mfe_tokens_jaspr.dart';
+import 'package:facetd_tokens_jaspr/facetd_tokens_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';
-import 'package:mfe_jaspr/mfe_jaspr.dart';
-import 'package:mfe_runtime/mfe_runtime.dart';
-import 'package:mfe_ui_jaspr/mfe_ui_jaspr.dart';
+import 'package:facetd_jaspr/facetd_jaspr.dart';
+import 'package:facetd_ui_jaspr/facetd_ui_jaspr.dart';
 
 import 'app.jaspr_host.g.dart';
 
@@ -23,7 +22,7 @@ final class LaunchpadJasprSession {
     _hostMicroApp = $LaunchpadJasprHostJasprMicroApp(
       bus: bus,
       rootScope: rootScope,
-      homeBuilder: (context, params) => MfeJasprViewHost<int>(
+      homeBuilder: (context, params) => FacetdJasprViewHost<int>(
         params: params,
         controllerFactory: LaunchpadHomeController.new,
       ),
@@ -47,7 +46,7 @@ final class LaunchpadJasprSession {
 }
 
 /// Root Jaspr component for Launchpad, matching [LaunchpadApp] behaviorally and
-/// visually via [MfeJasprThemeProvider], [mfeUiStyleElement], and
+/// visually via [FacetdJasprThemeProvider], [facetdUiStyleElement], and
 /// [JasprMicroRouter].
 class LaunchpadJasprApp extends StatefulComponent {
   final LaunchpadJasprSession? session;
@@ -79,20 +78,20 @@ class _LaunchpadJasprAppState extends State<LaunchpadJasprApp> {
 
   @override
   Component build(BuildContext context) {
-    return MfeJasprThemeProvider(
-      tokens: MfeCssDesignTokens.baseline(),
-      darkTokens: MfeCssDesignTokens.dark(),
+    return FacetdJasprThemeProvider(
+      tokens: FacetdCssDesignTokens.baseline(),
+      darkTokens: FacetdCssDesignTokens.dark(),
       dark: component.dark,
       child: div(
         <Component>[
-          mfeUiStyleElement(),
+          facetdUiStyleElement(),
           JasprMicroRouter(
             app: _session.app,
             initialLocation: component.initialRoute,
           ),
         ],
         attributes: component.dark
-            ? const <String, String>{'data-mfe-theme': 'dark'}
+            ? const <String, String>{'data-facetd-theme': 'dark'}
             : null,
       ),
     );

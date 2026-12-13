@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_core/mfe_core.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:checkout_mfe/checkout_module.dart';
 import 'package:checkout_mfe/checkout_module.descriptor.g.dart';
@@ -31,7 +31,7 @@ void main() {
 
   Widget host({required Widget home}) => Builder(
     builder: (outerContext) => MaterialApp(
-      theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+      theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
       home: home,
       onGenerateRoute: (settings) =>
           federation.buildPage(settings)?.createRoute(outerContext),
@@ -42,18 +42,35 @@ void main() {
     test('federation metadata', () {
       expect($CheckoutModuleFederation.mfeId, 'checkout');
       expect($CheckoutModuleFederation.routePatterns, ['/checkout/:cartId']);
-      expect($CheckoutModuleFederation.routeTransitions, {'/checkout/:cartId': MicroTransition.native});
+      expect($CheckoutModuleFederation.routeTransitions, {
+        '/checkout/:cartId': MicroTransition.native,
+      });
     });
 
     test('builders keys match descriptor node ids', () {
-      expect(federation.builders.keys, checkoutDescriptor.nodes.map((node) => node.id));
-      expect($CheckoutModuleFederation.nodeIds, checkoutDescriptor.nodes.map((node) => node.id).toSet());
-      expect(checkoutDescriptor.moduleUri, 'package:checkout_mfe/checkout_module.dart');
-      expect(checkoutDescriptor.intents, {StartCheckoutIntent, OneClickBuyIntent});
+      expect(
+        federation.builders.keys,
+        checkoutDescriptor.nodes.map((node) => node.id),
+      );
+      expect(
+        $CheckoutModuleFederation.nodeIds,
+        checkoutDescriptor.nodes.map((node) => node.id).toSet(),
+      );
+      expect(
+        checkoutDescriptor.moduleUri,
+        'package:checkout_mfe/checkout_module.dart',
+      );
+      expect(checkoutDescriptor.intents, {
+        StartCheckoutIntent,
+        OneClickBuyIntent,
+      });
       final page = checkoutDescriptor.nodes.single as PageNodeSpec;
       expect(page.id, 'checkoutPage');
       expect(page.parent, isNull);
-      expect(page.segments, [const LiteralSegment('checkout'), const ParamSegment('cartId')]);
+      expect(page.segments, [
+        const LiteralSegment('checkout'),
+        const ParamSegment('cartId'),
+      ]);
     });
 
     test('onRegister owns StartCheckoutIntent and OneClickBuyIntent', () async {
@@ -61,48 +78,56 @@ void main() {
       final payments = <PaymentAuthorized>[];
       bus.on<PaymentAuthorized>().listen(payments.add);
 
-      final started = await bus.dispatch<StartCheckoutIntent, CartModifiedResult>(
-        StartCheckoutIntent(cartId: 'cart_1'),
-      );
+      final started = await bus
+          .dispatch<StartCheckoutIntent, CartModifiedResult>(
+            StartCheckoutIntent(cartId: 'cart_1'),
+          );
       expect(started, isA<MicroCompleted<CartModifiedResult>>());
-      expect((started as MicroCompleted<CartModifiedResult>).result.cartId, 'cart_1');
+      expect(
+        (started as MicroCompleted<CartModifiedResult>).result.cartId,
+        'cart_1',
+      );
 
       final bought = await bus.dispatch<OneClickBuyIntent, CartModifiedResult>(
         OneClickBuyIntent(productId: 'sku-9'),
       );
-      expect((bought as MicroCompleted<CartModifiedResult>).result.cartId, 'cart_instant_sku-9');
+      expect(
+        (bought as MicroCompleted<CartModifiedResult>).result.cartId,
+        'cart_instant_sku-9',
+      );
 
       await Future<void>.delayed(Duration.zero);
       expect(payments, hasLength(1));
       expect(payments.single.transactionId, startsWith('oneclick_sku-9_'));
     });
 
-    testWidgets('renders checkout page with semantic design tokens and fires PaymentAuthorized on authorize', (tester) async {
-      final payments = <PaymentAuthorized>[];
-      bus.on<PaymentAuthorized>().listen(payments.add);
+    testWidgets(
+      'renders checkout page with semantic design tokens and fires PaymentAuthorized on authorize',
+      (tester) async {
+        final payments = <PaymentAuthorized>[];
+        bus.on<PaymentAuthorized>().listen(payments.add);
 
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/checkout/cart_999'),
-        ),
-      );
+        await tester.pumpWidget(host(home: routeWidget('/checkout/cart_999')));
 
-      expect(find.text('Checkout MFE'), findsOneWidget);
-      expect(find.text('Cart Identifier: cart_999'), findsOneWidget);
-      expect(find.text('Authorize Payment (\$173.42)'), findsOneWidget);
+        expect(find.text('Checkout MFE'), findsOneWidget);
+        expect(find.text('Cart Identifier: cart_999'), findsOneWidget);
+        expect(find.text('Authorize Payment (\$173.42)'), findsOneWidget);
 
-      await tester.tap(find.text('Authorize Payment (\$173.42)'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Authorize Payment (\$173.42)'));
+        await tester.pumpAndSettle();
 
-      expect(payments, hasLength(1));
-      expect(payments.single.transactionId, startsWith('tx_cart_999_'));
-    });
+        expect(payments, hasLength(1));
+        expect(payments.single.transactionId, startsWith('tx_cart_999_'));
+      },
+    );
 
-    testWidgets('buildPage routes to checkout page inside MicroBoundary', (tester) async {
+    testWidgets('buildPage routes to checkout page inside MicroBoundary', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         Builder(
           builder: (outerContext) => MaterialApp(
-            theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+            theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
             initialRoute: '/checkout/cart_abc',
             onGenerateRoute: (settings) =>
                 federation.buildPage(settings)?.createRoute(outerContext),
@@ -112,39 +137,46 @@ void main() {
 
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(find.text('Cart Identifier: cart_abc'), findsOneWidget);
-      expect(find.byType(MicroBoundary<MicroIntent, MicroResult>), findsOneWidget);
+      expect(
+        find.byType(MicroBoundary<MicroIntent, MicroResult>),
+        findsOneWidget,
+      );
       expect(
         federation.buildPage(const RouteSettings(name: '/checkout/x')),
         isA<MicroPage<Object?>>(),
       );
     });
 
-    testWidgets('?fault=true throws once and recovers through MicroBoundary retry', (tester) async {
-      await tester.pumpWidget(
-        host(
-          home: routeWidget('/checkout/cart_flaky?fault=true'),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '?fault=true throws once and recovers through MicroBoundary retry',
+      (tester) async {
+        await tester.pumpWidget(
+          host(home: routeWidget('/checkout/cart_flaky?fault=true')),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('This section stopped working'), findsOneWidget);
-      expect(find.textContaining('Simulated Checkout MFE Subtree Fault'), findsOneWidget);
-      expect(find.text('Checkout MFE'), findsNothing);
+        expect(find.text('This section stopped working'), findsOneWidget);
+        expect(
+          find.textContaining('Simulated Checkout MFE Subtree Fault'),
+          findsOneWidget,
+        );
+        expect(find.text('Checkout MFE'), findsNothing);
 
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('This section stopped working'), findsNothing);
-      expect(find.text('Cart Identifier: cart_flaky'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('This section stopped working'), findsNothing);
+        expect(find.text('Cart Identifier: cart_flaky'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   testWidgets('the order note survives restartAndRestore', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         restorationScopeId: 'app',
-        theme: ThemeData(extensions: [MfeDesignTokens.baseline()]),
+        theme: ThemeData(extensions: [FacetdDesignTokens.baseline()]),
         home: routeWidget('/checkout/cart_42'),
       ),
     );

@@ -1,0 +1,28 @@
+name: facetd_ui_flutter
+description: Flutter Material 3 renderer lowering pure-Dart Facetd UI primitives and view controllers with FacetdDesignTokens.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - flutter
+  - material-design
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+  flutter: ">=3.50.0"
+dependencies:
+  facetd_tokens_flutter: ^0.1.0
+  facetd_tokens_core: ^0.1.0
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  facetd_flutter: ^0.1.0
+  facetd_runtime: ^0.1.0
+  facetd_ui: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

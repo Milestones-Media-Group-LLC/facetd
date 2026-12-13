@@ -1,6 +1,6 @@
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 import 'package:launchpad_tasks_jaspr_mfe/tasks_module.descriptor.g.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 
 @MicroHost(
   host: <MicroNodeSpec>[PageNodeSpec(id: 'home', segments: <PathSegment>[])],

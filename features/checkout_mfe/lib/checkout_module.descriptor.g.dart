@@ -6,10 +6,10 @@
 // **************************************************************************
 
 // Eager graph spec for `checkout`. Import this library instead of the deferred module.
-import 'package:mfe_annotations/mfe_annotations.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 
-const MfeGraphDescriptor checkoutDescriptor = MfeGraphDescriptor(
+const FacetdGraphDescriptor checkoutDescriptor = FacetdGraphDescriptor(
   mfeId: 'checkout',
   moduleUri: 'package:checkout_mfe/checkout_module.dart',
   requires: {},

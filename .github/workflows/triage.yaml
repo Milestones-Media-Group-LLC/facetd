@@ -44,12 +44,12 @@ jobs:
             });
             const areas = new Set();
             const rules = [
-              { label: 'area:core', re: /^packages\/mfe_core\// },
-              { label: 'area:codegen', re: /^packages\/mfe_codegen\// },
-              { label: 'area:tokens', re: /^packages\/mfe_tokens_/ },
-              { label: 'area:lints', re: /^packages\/mfe_lints\// },
-              { label: 'area:annotations', re: /^packages\/mfe_annotations\// },
-              { label: 'area:concurrency', re: /^packages\/mfe_concurrency\// },
+              { label: 'area:core', re: /^packages\/(facetd_core|facetd_runtime|facetd_flutter|facetd_jaspr|facetd_ui(_flutter|_jaspr)?)\// },
+              { label: 'area:codegen', re: /^packages\/facetd_(jaspr_)?codegen\// },
+              { label: 'area:tokens', re: /^packages\/facetd_tokens_/ },
+              { label: 'area:lints', re: /^packages\/facetd_lints\// },
+              { label: 'area:annotations', re: /^packages\/facetd_core\/lib\/src\/annotations\.dart$/ },
+              { label: 'area:concurrency', re: /^packages\/facetd_concurrency\// },
               { label: 'area:contracts', re: /^contracts\// },
               { label: 'area:features', re: /^features\// },
               { label: 'area:host', re: /^apps\/host_shell\// },

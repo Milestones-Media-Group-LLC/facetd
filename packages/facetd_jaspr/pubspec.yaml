@@ -1,0 +1,21 @@
+name: facetd_jaspr
+description: Jaspr SSR and hydration host adapters over the pure-Dart Facetd microfrontend runtime and navigation graph.
+version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues
+topics:
+  - microfrontends
+  - jaspr
+  - ssr
+resolution: workspace
+environment:
+  sdk: "^3.14.0"
+dependencies:
+  jaspr: ^0.23.0
+  meta: ^1.16.0
+  facetd_core: ^0.1.0
+  facetd_runtime: ^0.1.0
+  pub_semver: ^2.1.4
+dev_dependencies:
+  jaspr_test: ^0.23.0
+  test: ^1.25.0

@@ -1,4 +1,4 @@
-# xAI Grok — `flutter_mfe` Entrypoint
+# xAI Grok — Facetd Entrypoint
 
 Thin discovery shim; maintain all repository guidance once inside [`.context/`](.context/README.md).
 

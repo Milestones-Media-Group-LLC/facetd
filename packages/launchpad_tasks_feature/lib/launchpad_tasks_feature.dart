@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_runtime/mfe_runtime.dart';
-import 'package:mfe_ui/mfe_ui.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart';
+import 'package:facetd_ui/facetd_ui.dart';
 
 /// Session-scoped task store registered on the tasks module scope.
 final class LaunchpadTaskStore {
@@ -45,8 +45,8 @@ final class LaunchpadTaskCounter extends RuntimeValue<int> {
 
 /// Controller for the Launchpad host landing page rendered across Flutter and
 /// Jaspr targets from one pure-Dart definition.
-final class LaunchpadHomeController extends MfeViewController<int> {
-  LaunchpadHomeController(MfeViewContext context)
+final class LaunchpadHomeController extends FacetdViewController<int> {
+  LaunchpadHomeController(FacetdViewContext context)
     : super(
         context,
         context.scope.maybeGet<LaunchpadTaskCounter>()?.value ?? 0,
@@ -82,29 +82,30 @@ final class LaunchpadHomeController extends MfeViewController<int> {
   }
 
   @override
-  MfeNode build(int state) {
-    return MfeScaffold(
+  FacetdNode build(int state) {
+    return FacetdScaffold(
       title: 'Launchpad',
-      body: MfeCenteredContainer(
-        padding: MfeSpacingRole.lg,
-        child: MfeCard(
-          child: MfeColumn(
-            gap: MfeSpacingRole.md,
+      body: FacetdCenteredContainer(
+        padding: FacetdSpacingRole.lg,
+        child: FacetdCard(
+          child: FacetdColumn(
+            gap: FacetdSpacingRole.md,
             shrinkWrap: true,
-            crossAxisAlignment: MfeCrossAxisAlignment.start,
-            children: <MfeNode>[
-              const MfeText(
+            crossAxisAlignment: FacetdCrossAxisAlignment.start,
+            children: <FacetdNode>[
+              const FacetdText(
                 'Your workspace',
-                typography: MfeTypographyRole.headingLg,
+                typography: FacetdTypographyRole.headingLg,
               ),
-              MfeText(
+              FacetdText(
                 'Tasks added: $state',
-                typography: MfeTypographyRole.bodyMd,
+                typography: FacetdTypographyRole.bodyMd,
               ),
-              MfeButton(
+              FacetdButton(
                 label: 'Open tasks',
-                icon: MfeIcon.taskAlt,
-                onPressed: () => unawaited(navigator.push(LaunchpadRoutes.tasks)),
+                icon: FacetdIcon.taskAlt,
+                onPressed: () =>
+                    unawaited(navigator.push(LaunchpadRoutes.tasks)),
               ),
             ],
           ),
@@ -149,8 +150,8 @@ final class LaunchpadTasksState {
 
 /// Controller driving the Launchpad tasks page in both Flutter and Jaspr MFEs.
 final class LaunchpadTasksController
-    extends MfeViewController<LaunchpadTasksState> {
-  LaunchpadTasksController(MfeViewContext context)
+    extends FacetdViewController<LaunchpadTasksState> {
+  LaunchpadTasksController(FacetdViewContext context)
     : super(
         context,
         LaunchpadTasksState(
@@ -231,23 +232,23 @@ final class LaunchpadTasksController
   }
 
   @override
-  MfeNode build(LaunchpadTasksState state) {
-    return MfeScaffold(
+  FacetdNode build(LaunchpadTasksState state) {
+    return FacetdScaffold(
       title: 'Tasks',
       showBackButton: true,
       onBack: navigator.pop,
-      body: MfeCenteredContainer(
-        padding: MfeSpacingRole.lg,
-        child: MfeColumn(
-          gap: MfeSpacingRole.md,
+      body: FacetdCenteredContainer(
+        padding: FacetdSpacingRole.lg,
+        child: FacetdColumn(
+          gap: FacetdSpacingRole.md,
           scrollable: true,
-          children: <MfeNode>[
-            MfeCard(
-              child: MfeColumn(
-                gap: MfeSpacingRole.sm,
+          children: <FacetdNode>[
+            FacetdCard(
+              child: FacetdColumn(
+                gap: FacetdSpacingRole.sm,
                 shrinkWrap: true,
-                children: <MfeNode>[
-                  MfeTextField(
+                children: <FacetdNode>[
+                  FacetdTextField(
                     fieldKey: 'task-title',
                     label: 'Task title',
                     value: state.draft,
@@ -255,9 +256,9 @@ final class LaunchpadTasksController
                     onChanged: setDraft,
                     onSubmitted: (_) => unawaited(submit()),
                   ),
-                  MfeButton(
+                  FacetdButton(
                     label: 'Add task',
-                    icon: MfeIcon.add,
+                    icon: FacetdIcon.add,
                     enabled: !state.submitting,
                     loading: state.submitting,
                     onPressed: () => unawaited(submit()),
@@ -265,20 +266,20 @@ final class LaunchpadTasksController
                 ],
               ),
             ),
-            MfeCard(
+            FacetdCard(
               child: state.tasks.isEmpty
-                  ? const MfeText(
+                  ? const FacetdText(
                       'No tasks yet.',
-                      color: MfeSurfaceRole.textSecondary,
+                      color: FacetdSurfaceRole.textSecondary,
                     )
-                  : MfeColumn(
-                      gap: MfeSpacingRole.sm,
+                  : FacetdColumn(
+                      gap: FacetdSpacingRole.sm,
                       shrinkWrap: true,
-                      children: <MfeNode>[
+                      children: <FacetdNode>[
                         for (final title in state.tasks)
-                          MfeListTile(
+                          FacetdListTile(
                             title: title,
-                            leadingIcon: MfeIcon.checkCircleOutline,
+                            leadingIcon: FacetdIcon.checkCircleOutline,
                           ),
                       ],
                     ),
@@ -310,7 +311,7 @@ class LaunchpadTasksFeature {
   }
 
   @MicroRoute(LaunchpadRoutes.tasks, id: 'tasks')
-  static MfeViewController<LaunchpadTasksState> tasksPage(
-    MfeViewContext context,
+  static FacetdViewController<LaunchpadTasksState> tasksPage(
+    FacetdViewContext context,
   ) => LaunchpadTasksController(context);
 }

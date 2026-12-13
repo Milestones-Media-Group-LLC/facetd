@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:mfe_core/mfe_core.dart';
-import 'package:mfe_annotations/mfe_annotations.dart';
-import 'package:mfe_concurrency/mfe_concurrency.dart';
-import 'package:mfe_tokens_flutter/tokens/default.tokens.g.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_concurrency/facetd_concurrency.dart';
+import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:receipt_mfe/receipt_module.dart';
@@ -42,16 +42,18 @@ MicroFederationRegistry buildHostRegistry(
   List<MicroRouteGuard> catalogGuards = const [],
   List<MicroRouteGuard> checkoutGuards = const [],
 }) {
-  final registry = composition.$ShowcaseAppMicroApp(
-    bus: bus,
-    homeBuilder: (context, params) => const SizedBox.shrink(),
-    catalogGuards: catalogGuards,
-    checkoutGuards: checkoutGuards,
-    providedContracts: {
-      'checkout': checkoutContractVersion,
-      'catalog': catalogContractVersion,
-    },
-  ).registry;
+  final registry = composition
+      .$ShowcaseAppMicroApp(
+        bus: bus,
+        homeBuilder: (context, params) => const SizedBox.shrink(),
+        catalogGuards: catalogGuards,
+        checkoutGuards: checkoutGuards,
+        providedContracts: {
+          'checkout': checkoutContractVersion,
+          'catalog': catalogContractVersion,
+        },
+      )
+      .registry;
 
   // Observability: every dispatch becomes a trace span (in-memory for the
   // dashboard, Timeline/postEvent for DevTools) and every MicroBoundary fault
@@ -133,8 +135,9 @@ class ShowcaseHostApp extends StatefulWidget {
 }
 
 class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
-  final ValueNotifier<ThemePreset> _currentTheme =
-      ValueNotifier<ThemePreset>(ThemePreset.baseline);
+  final ValueNotifier<ThemePreset> _currentTheme = ValueNotifier<ThemePreset>(
+    ThemePreset.baseline,
+  );
   late final MicroRouterConfig _routerConfig;
 
   @override
@@ -171,14 +174,14 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
     ),
   );
 
-  MfeDesignTokens _resolveDesignTokens(ThemePreset preset) {
+  FacetdDesignTokens _resolveDesignTokens(ThemePreset preset) {
     switch (preset) {
       case ThemePreset.baseline:
-        return MfeDesignTokens.baseline();
+        return FacetdDesignTokens.baseline();
       case ThemePreset.dark:
-        return MfeDesignTokens.dark();
+        return FacetdDesignTokens.dark();
       case ThemePreset.midnightGold:
-        return MfeDesignTokens.fromRemoteJson({
+        return FacetdDesignTokens.fromRemoteJson({
           'semantic.surface.primary': '#1E1E2E',
           'semantic.surface.surface': '#2D2D44',
           'semantic.surface.background': '#12121A',
@@ -189,7 +192,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           'semantic.motion.normal': '400ms',
         });
       case ThemePreset.cyberpunk:
-        return MfeDesignTokens.fromRemoteJson({
+        return FacetdDesignTokens.fromRemoteJson({
           'semantic.surface.primary': '#FF007F',
           'semantic.surface.surface': '#00F0FF',
           'semantic.surface.background': '#0D0221',
@@ -200,7 +203,7 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
           'semantic.elevation.medium': 12,
         });
       case ThemePreset.emeraldForest:
-        return MfeDesignTokens.fromRemoteJson({
+        return FacetdDesignTokens.fromRemoteJson({
           'semantic.surface.primary': '#2E7D32',
           'semantic.surface.surface': '#E8F5E9',
           'semantic.surface.background': '#F1F8E9',
@@ -245,7 +248,8 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
 
 /// One-line log text for a fired [event].
 String describeEvent(MicroEvent event) => switch (event) {
-  PaymentAuthorized(:final transactionId) => 'PaymentAuthorized: $transactionId',
+  PaymentAuthorized(:final transactionId) =>
+    'PaymentAuthorized: $transactionId',
   CartUpdatedEvent(:final cartId, :final itemCount) =>
     'CartUpdated: $cartId ($itemCount item)',
   ReceiptGeneratedEvent(:final transactionId, :final sha256Digest) =>
@@ -312,8 +316,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     with SingleTickerProviderStateMixin {
   final List<_LogEntry> _telemetryLogs = [];
   final List<_ReceiptEntry> _receipts = [];
-  final TextEditingController _cartIdController =
-      TextEditingController(text: 'cart_premium_99');
+  final TextEditingController _cartIdController = TextEditingController(
+    text: 'cart_premium_99',
+  );
   bool _isProcessingConcurrency = false;
   String _concurrencyResult = '';
   late final AnimationController _animController;
@@ -339,8 +344,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _eventSubscription = widget.bus.on<MicroEvent>().listen(
       (event) => _log(describeEvent(event), icon: Icons.bolt),
     );
-    _receiptSubscription =
-        widget.bus.on<ReceiptGeneratedEvent>().listen(_onReceiptGenerated);
+    _receiptSubscription = widget.bus.on<ReceiptGeneratedEvent>().listen(
+      _onReceiptGenerated,
+    );
   }
 
   @override
@@ -376,13 +382,11 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   void _log(String message, {IconData icon = Icons.chevron_right}) {
     if (!mounted) return;
     setState(() {
-      _telemetryLogs.insert(
-        0,
-        (
-          icon: icon,
-          text: '[${DateTime.now().toIso8601String().substring(11, 19)}] $message',
-        ),
-      );
+      _telemetryLogs.insert(0, (
+        icon: icon,
+        text:
+            '[${DateTime.now().toIso8601String().substring(11, 19)}] $message',
+      ));
     });
   }
 
@@ -404,7 +408,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       final bytes = envelope.materializeBytes();
       final json = envelope.materializeJson(); // second read: served from cache
       entry.readCount = json.isEmpty ? 1 : 2;
-      final recomputed = await widget.isolateManager.computeSha256Checksum(bytes);
+      final recomputed = await widget.isolateManager.computeSha256Checksum(
+        bytes,
+      );
       if (!mounted) return;
       setState(() {
         entry.recomputedDigest = recomputed;
@@ -427,32 +433,40 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     final cartId = _cartIdController.text.trim();
     _log('Dispatching StartCheckoutIntent(cartId: "$cartId") via registry');
 
-    final resolution = await widget.registry.dispatch<StartCheckoutIntent, CartModifiedResult>(
-      StartCheckoutIntent(cartId: cartId),
-    );
+    final resolution = await widget.registry
+        .dispatch<StartCheckoutIntent, CartModifiedResult>(
+          StartCheckoutIntent(cartId: cartId),
+        );
 
     final msg = switch (resolution) {
       MicroCompleted<CartModifiedResult>(:final result) =>
         'Intent Resolved: CartModifiedResult(${result.cartId})',
-      MicroCancelled<CartModifiedResult>(:final reason) => 'Intent Cancelled: $reason',
-      MicroFaulted<CartModifiedResult>(:final error) => 'Intent Faulted: $error',
+      MicroCancelled<CartModifiedResult>(:final reason) =>
+        'Intent Cancelled: $reason',
+      MicroFaulted<CartModifiedResult>(:final error) =>
+        'Intent Faulted: $error',
     };
 
     _log(msg);
   }
 
   Future<void> _dispatchOneClickBuy() async {
-    _log('Dispatching OneClickBuyIntent(productId: "item_laptop_pro") via registry');
-
-    final resolution = await widget.registry.dispatch<OneClickBuyIntent, CartModifiedResult>(
-      OneClickBuyIntent(productId: 'item_laptop_pro'),
+    _log(
+      'Dispatching OneClickBuyIntent(productId: "item_laptop_pro") via registry',
     );
+
+    final resolution = await widget.registry
+        .dispatch<OneClickBuyIntent, CartModifiedResult>(
+          OneClickBuyIntent(productId: 'item_laptop_pro'),
+        );
 
     final msg = switch (resolution) {
       MicroCompleted<CartModifiedResult>(:final result) =>
         '1-Click Resolved: CartModifiedResult(${result.cartId})',
-      MicroCancelled<CartModifiedResult>(:final reason) => '1-Click Cancelled: $reason',
-      MicroFaulted<CartModifiedResult>(:final error) => '1-Click Faulted: $error',
+      MicroCancelled<CartModifiedResult>(:final reason) =>
+        '1-Click Cancelled: $reason',
+      MicroFaulted<CartModifiedResult>(:final error) =>
+        '1-Click Faulted: $error',
     };
 
     _log(msg);
@@ -461,7 +475,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   Future<void> _runZeroCopyIsolateTask() async {
     setState(() {
       _isProcessingConcurrency = true;
-      _concurrencyResult = 'Processing zero-copy cryptographic hash in background Isolate...';
+      _concurrencyResult =
+          'Processing zero-copy cryptographic hash in background Isolate...';
     });
 
     _log('Offloading zero-copy payload to background Isolate...');
@@ -482,7 +497,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       if (mounted) {
         setState(() {
           _isProcessingConcurrency = false;
-          _concurrencyResult = 'Zero-Copy Checksum: $checksum (Thread unblocked)';
+          _concurrencyResult =
+              'Zero-Copy Checksum: $checksum (Thread unblocked)';
         });
         _log('Isolate Task Completed: Checksum $checksum');
       }
@@ -506,9 +522,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
       appBar: AppBar(
         title: Text(
           'Microfrontend Showcase',
-          style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-            color: tokens.resolveSurface(tokens.surfaceOnPrimary),
-          ),
+          style: tokens
+              .resolveTypography(tokens.typographyHeadingMd)
+              .copyWith(color: tokens.resolveSurface(tokens.surfaceOnPrimary)),
         ),
         backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
         foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
@@ -523,8 +539,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'W3C Design Token Hot-Swapper',
-              subtitle:
-                  'Dynamic theme switching via ThemeExtension, dark() preset & fromRemoteJson',
+              subtitle: 'Dynamic theme switching via ThemeExtension, dark() preset & fromRemoteJson',
               child: Wrap(
                 spacing: tokens.resolveSpacing(tokens.spacingSm),
                 runSpacing: tokens.resolveSpacing(tokens.spacingSm),
@@ -539,7 +554,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       color: isSelected
                           ? tokens.resolveSurface(tokens.surfaceOnPrimary)
                           : tokens.resolveSurface(tokens.surfaceTextSecondary),
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   );
                 }).toList(),
@@ -552,8 +569,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Browse Product Catalog MFE',
-              subtitle:
-                  'catalog_mfe › checkout_mfe › headless receipt_mfe, federated through MicroFederationRegistry',
+              subtitle: 'catalog_mfe › checkout_mfe › headless receipt_mfe, federated through MicroFederationRegistry',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -561,21 +577,32 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     'The catalog is loaded on first navigation (fade), product details open as a modal, '
                     'and purchases hand over to checkout purely via contract intents. Every PaymentAuthorized '
                     'event is hashed on a background isolate by the receipt MFE.',
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                    ),
+                    style: tokens
+                        .resolveTypography(tokens.typographyCaption)
+                        .copyWith(
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextSecondary,
+                          ),
+                        ),
                   ),
                   SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                   ElevatedButton.icon(
                     onPressed: () {
-                      _log('Navigating to deferred route: ${CatalogRoutes.catalog}');
-                      MicroNavigation.of(context).push<void>(CatalogRoutes.catalog);
+                      _log(
+                        'Navigating to deferred route: ${CatalogRoutes.catalog}',
+                      );
+                      MicroNavigation.of(context)
+                          .push<void>(CatalogRoutes.catalog);
                     },
                     icon: const Icon(Icons.storefront_outlined),
                     label: const Text('Browse Product Catalog'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                      foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                      backgroundColor: tokens.resolveSurface(
+                        tokens.surfacePrimary,
+                      ),
+                      foregroundColor: tokens.resolveSurface(
+                        tokens.surfaceOnPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -588,8 +615,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Federated Route & MicroBoundary Isolation',
-              subtitle:
-                  'Deferred module loading, route guards and transient-fault retry recovery',
+              subtitle: 'Deferred module loading, route guards and transient-fault retry recovery',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -618,8 +644,12 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                           icon: const Icon(Icons.shopping_bag_outlined),
                           label: const Text('Mount MFE Route'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                            foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                            backgroundColor: tokens.resolveSurface(
+                              tokens.surfacePrimary,
+                            ),
+                            foregroundColor: tokens.resolveSurface(
+                              tokens.surfaceOnPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -628,15 +658,20 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         child: ElevatedButton.icon(
                           onPressed: () {
                             final cartId = _cartIdController.text.trim();
-                            final route = '${CheckoutRoutes.cart(cartId)}?fault=true';
+                            final route =
+                                '${CheckoutRoutes.cart(cartId)}?fault=true';
                             _log('Simulating transient route crash at: $route');
                             MicroNavigation.of(context).push<void>(route);
                           },
                           icon: const Icon(Icons.bug_report_outlined),
                           label: const Text('Simulate Transient Fault'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: tokens.resolveSurface(tokens.surfaceSurface),
-                            foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                            backgroundColor: tokens.resolveSurface(
+                              tokens.surfaceSurface,
+                            ),
+                            foregroundColor: tokens.resolveSurface(
+                              tokens.surfaceTextPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -652,8 +687,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Pure Dart MicroContractBus',
-              subtitle:
-                  'Sealed intent routing, interceptors & lazy handler resolution through the registry',
+              subtitle: 'Sealed intent routing, interceptors & lazy handler resolution through the registry',
               child: Row(
                 children: [
                   Expanded(
@@ -662,8 +696,12 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Dispatch Checkout Intent'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                        backgroundColor: tokens.resolveSurface(
+                          tokens.surfacePrimary,
+                        ),
+                        foregroundColor: tokens.resolveSurface(
+                          tokens.surfaceOnPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -674,9 +712,13 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       icon: const Icon(Icons.flash_on),
                       label: const Text('1-Click Buy Intent'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                        foregroundColor: tokens.resolveSurface(
+                          tokens.surfaceTextPrimary,
+                        ),
                         side: BorderSide(
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -691,7 +733,8 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Zero-Copy Isolate Concurrency',
-              subtitle: 'TransferableTypedData data plane & background worker pool',
+              subtitle:
+                  'TransferableTypedData data plane & background worker pool',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -708,16 +751,26 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                       Expanded(
                         child: Text(
                           'Smooth 60fps UI thread active',
-                          style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                            color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                          ),
+                          style: tokens
+                              .resolveTypography(tokens.typographyCaption)
+                              .copyWith(
+                                color: tokens.resolveSurface(
+                                  tokens.surfaceTextSecondary,
+                                ),
+                              ),
                         ),
                       ),
                       ElevatedButton(
-                        onPressed: _isProcessingConcurrency ? null : _runZeroCopyIsolateTask,
+                        onPressed: _isProcessingConcurrency
+                            ? null
+                            : _runZeroCopyIsolateTask,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: tokens.resolveSurface(tokens.surfacePrimary),
-                          foregroundColor: tokens.resolveSurface(tokens.surfaceOnPrimary),
+                          backgroundColor: tokens.resolveSurface(
+                            tokens.surfacePrimary,
+                          ),
+                          foregroundColor: tokens.resolveSurface(
+                            tokens.surfaceOnPrimary,
+                          ),
                         ),
                         child: const Text('Run Isolate Task'),
                       ),
@@ -726,7 +779,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                   if (_concurrencyResult.isNotEmpty) ...[
                     SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                     Container(
-                      padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
+                      padding: EdgeInsets.all(
+                        tokens.resolveSpacing(tokens.spacingSm),
+                      ),
                       decoration: BoxDecoration(
                         color: tokens.resolveSurface(tokens.surfaceSurface),
                         borderRadius: BorderRadius.circular(
@@ -738,7 +793,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                         style: TextStyle(
                           fontSize: 12,
                           fontFeatures: const [FontFeature.tabularFigures()],
-                          color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -753,19 +810,23 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
             _buildSectionCard(
               context,
               title: 'Verified Isolate Receipts',
-              subtitle:
-                  'ReceiptGeneratedEvent feed; each SHA-256 is independently recomputed from the cached zero-copy envelope',
+              subtitle: 'ReceiptGeneratedEvent feed; each SHA-256 is independently recomputed from the cached zero-copy envelope',
               child: _receipts.isEmpty
                   ? Text(
                       'No receipts yet. Authorize a payment in the checkout MFE or use 1-Click Buy.',
-                      style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                      ),
+                      style: tokens
+                          .resolveTypography(tokens.typographyCaption)
+                          .copyWith(
+                            color: tokens.resolveSurface(
+                              tokens.surfaceTextSecondary,
+                            ),
+                          ),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final entry in _receipts) _buildReceiptTile(context, entry),
+                        for (final entry in _receipts)
+                          _buildReceiptTile(context, entry),
                       ],
                     ),
             ),
@@ -777,18 +838,22 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
               _buildSectionCard(
                 context,
                 title: 'MFE Bundles Status',
-                subtitle:
-                    'Deferred bundle load states, lifecycle reports and manual retry recovery',
+                subtitle: 'Deferred bundle load states, lifecycle reports and manual retry recovery',
                 child: Semantics(
                   label: 'MFE Bundles Status Panel',
                   child: DefaultTextStyle.merge(
-                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                    ),
-                    child: MfeBundlesPanel(
+                    style: tokens
+                        .resolveTypography(tokens.typographyBodyMd)
+                        .copyWith(
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextPrimary,
+                          ),
+                        ),
+                    child: FacetdBundlesPanel(
                       loader: widget.registry.loader!,
                       mfeIds: [for (final b in widget.registry.bundles) b.id],
-                      onRetry: (id) => widget.registry.loader!.retryNow(id).ignore(),
+                      onRetry: (id) =>
+                          widget.registry.loader!.retryNow(id).ignore(),
                     ),
                   ),
                 ),
@@ -807,20 +872,24 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                   label: 'Navigation Graph Mermaid Topology',
                   child: Container(
                     width: double.infinity,
-                    padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
+                    padding: EdgeInsets.all(
+                      tokens.resolveSpacing(tokens.spacingSm),
+                    ),
                     decoration: BoxDecoration(
                       color: tokens.resolveSurface(tokens.surfaceBackground),
                       borderRadius: BorderRadius.circular(
                         tokens.resolveRadius(tokens.radiusSmall),
                       ),
                       border: Border.all(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                        color: tokens.resolveSurface(
+                          tokens.surfaceTextSecondary,
+                        ),
                       ),
                     ),
                     child: Text(
-                      toMermaid(
-                        widget.registry.composition!.descriptors,
-                      ).replaceAll('→', '->').replaceAll('⤳', '~>'),
+                      toMermaid(widget.registry.composition!.descriptors)
+                          .replaceAll('→', '->')
+                          .replaceAll('⤳', '~>'),
                       style: TextStyle(
                         fontSize: 12,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -846,10 +915,14 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     children: [
                       Text(
                         'Telemetry Events (${_telemetryLogs.length})',
-                        style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                        ),
+                        style: tokens
+                            .resolveTypography(tokens.typographyCaption)
+                            .copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: tokens.resolveSurface(
+                                tokens.surfaceTextSecondary,
+                              ),
+                            ),
                       ),
                       TextButton(
                         onPressed: () {
@@ -867,32 +940,44 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                   SizedBox(height: tokens.resolveSpacing(tokens.spacingSm)),
                   Container(
                     height: 140,
-                    padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
+                    padding: EdgeInsets.all(
+                      tokens.resolveSpacing(tokens.spacingSm),
+                    ),
                     decoration: BoxDecoration(
                       color: tokens.resolveSurface(tokens.surfaceSurface),
                       borderRadius: BorderRadius.circular(
                         tokens.resolveRadius(tokens.radiusSmall),
                       ),
                       border: Border.all(
-                        color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                        color: tokens.resolveSurface(
+                          tokens.surfaceTextSecondary,
+                        ),
                       ),
                     ),
                     child: _telemetryLogs.isEmpty
                         ? Center(
                             child: Text(
                               'No telemetry events yet. Dispatch intents or navigate routes above.',
-                              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                                color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-                              ),
+                              style: tokens
+                                  .resolveTypography(tokens.typographyCaption)
+                                  .copyWith(
+                                    color: tokens.resolveSurface(
+                                      tokens.surfaceTextSecondary,
+                                    ),
+                                  ),
                             ),
                           )
                         : ListView.builder(
                             itemCount: _telemetryLogs.length,
                             itemBuilder: (context, index) {
                               final entry = _telemetryLogs[index];
-                              final color = tokens.resolveSurface(tokens.surfaceTextPrimary);
+                              final color = tokens.resolveSurface(
+                                tokens.surfaceTextPrimary,
+                              );
                               return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2.0,
+                                ),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -903,7 +988,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                                         entry.text,
                                         style: TextStyle(
                                           fontSize: 11,
-                                          fontFeatures: const [FontFeature.tabularFigures()],
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                           color: color,
                                         ),
                                       ),
@@ -926,9 +1013,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   Widget _buildLatencyRow(BuildContext context) {
     final tokens = context.tokens;
     final sink = _traceSink;
-    final style = tokens.resolveTypography(tokens.typographyCaption).copyWith(
-      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-    );
+    final style = tokens
+        .resolveTypography(tokens.typographyCaption)
+        .copyWith(color: tokens.resolveSurface(tokens.surfaceTextPrimary));
     if (sink == null) {
       return Text('Tracing disabled', style: style);
     }
@@ -954,9 +1041,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
   Widget _buildFaultFeed(BuildContext context) {
     final tokens = context.tokens;
     final reports = _faultReporter?.reports ?? const <MicroFaultReport>[];
-    final captionStyle = tokens.resolveTypography(tokens.typographyCaption).copyWith(
-      color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-    );
+    final captionStyle = tokens
+        .resolveTypography(tokens.typographyCaption)
+        .copyWith(color: tokens.resolveSurface(tokens.surfaceTextSecondary));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -982,9 +1069,13 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                     'retry ${report.retryCount} · ${report.error}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                    ),
+                    style: tokens
+                        .resolveTypography(tokens.typographyCaption)
+                        .copyWith(
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextPrimary,
+                          ),
+                        ),
                   ),
                 ),
               ],
@@ -998,8 +1089,14 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     final (icon, label) = switch (entry.status) {
       ReceiptVerification.verifying => (Icons.hourglass_top, 'Verifying…'),
       ReceiptVerification.verified => (Icons.verified_outlined, 'Verified'),
-      ReceiptVerification.mismatch => (Icons.report_outlined, 'Digest mismatch'),
-      ReceiptVerification.unreadable => (Icons.help_outline, 'Unreadable payload'),
+      ReceiptVerification.mismatch => (
+        Icons.report_outlined,
+        'Digest mismatch',
+      ),
+      ReceiptVerification.unreadable => (
+        Icons.help_outline,
+        'Unreadable payload',
+      ),
     };
     final digest = entry.event.sha256Digest;
     return Padding(
@@ -1008,8 +1105,12 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingSm)),
         decoration: BoxDecoration(
           color: tokens.resolveSurface(tokens.surfaceBackground),
-          borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusSmall)),
-          border: Border.all(color: tokens.resolveSurface(tokens.surfaceTextSecondary)),
+          borderRadius: BorderRadius.circular(
+            tokens.resolveRadius(tokens.radiusSmall),
+          ),
+          border: Border.all(
+            color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+          ),
         ),
         child: Row(
           children: [
@@ -1021,10 +1122,14 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                 children: [
                   Text(
                     '${entry.event.transactionId} · $label',
-                    style: tokens.resolveTypography(tokens.typographyBodyMd).copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-                    ),
+                    style: tokens
+                        .resolveTypography(tokens.typographyBodyMd)
+                        .copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: tokens.resolveSurface(
+                            tokens.surfaceTextPrimary,
+                          ),
+                        ),
                   ),
                   Text(
                     'sha256 ${digest.substring(0, 16)}…${digest.substring(digest.length - 8)} · '
@@ -1054,7 +1159,9 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     return Material(
       color: tokens.resolveSurface(tokens.surfaceSurface),
       elevation: tokens.resolveElevation(tokens.elevationLow),
-      borderRadius: BorderRadius.circular(tokens.resolveRadius(tokens.radiusMedium)),
+      borderRadius: BorderRadius.circular(
+        tokens.resolveRadius(tokens.radiusMedium),
+      ),
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(tokens.resolveSpacing(tokens.spacingMd)),
@@ -1072,16 +1179,20 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
           children: [
             Text(
               title,
-              style: tokens.resolveTypography(tokens.typographyHeadingMd).copyWith(
-                color: tokens.resolveSurface(tokens.surfaceTextPrimary),
-              ),
+              style: tokens
+                  .resolveTypography(tokens.typographyHeadingMd)
+                  .copyWith(
+                    color: tokens.resolveSurface(tokens.surfaceTextPrimary),
+                  ),
             ),
             SizedBox(height: tokens.resolveSpacing(tokens.spacingSm) / 2),
             Text(
               subtitle,
-              style: tokens.resolveTypography(tokens.typographyCaption).copyWith(
-                color: tokens.resolveSurface(tokens.surfaceTextSecondary),
-              ),
+              style: tokens
+                  .resolveTypography(tokens.typographyCaption)
+                  .copyWith(
+                    color: tokens.resolveSurface(tokens.surfaceTextSecondary),
+                  ),
             ),
             SizedBox(height: tokens.resolveSpacing(tokens.spacingMd)),
             child,
