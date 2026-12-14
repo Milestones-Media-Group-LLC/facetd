@@ -78,8 +78,9 @@ ContentType _contentTypeFor(String path) {
   if (path.endsWith('.js')) {
     return ContentType('application', 'javascript', charset: 'utf-8');
   }
-  if (path.endsWith('.css'))
+  if (path.endsWith('.css')) {
     return ContentType('text', 'css', charset: 'utf-8');
+  }
   if (path.endsWith('.json')) return ContentType.json;
   if (path.endsWith('.wasm')) return ContentType('application', 'wasm');
   if (path.endsWith('.png')) return ContentType('image', 'png');
