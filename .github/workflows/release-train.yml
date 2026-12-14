@@ -3,7 +3,7 @@
 # fleet-repo: Milestones-Media-Group-LLC/flutter_mfe
 # fleet-workflow: release-train.yml
 # fleet-gitops-version: v0.1.0-rc.7
-# fleet-sha256: 28cdbd0ca53e283c09f41299451f6f245d357f3eab981264e033a2833409655a
+# fleet-sha256: 94ce567262a4b66f95026594d3642aa084a6bd25bb08f7b3243348aac9706bab
 name: "Release Train"
 
 # Repo variables: RC_TRAIN_ENABLED ('true' to allow push/timer cuts), RC_TRAIN_SIZE (default 5).
@@ -42,4 +42,4 @@ jobs:
       force: ${{ inputs.force || false }}
       dispatch_workflow: "auto-promote.yml"
       dispatch_input: ""
-      require_ci_workflow: "ci.yml"
+      require_ci_workflow: "ci.yaml"
