@@ -1,0 +1,23 @@
+name: storefront_catalog_jaspr_mfe
+description: Pure-Dart Jaspr SSR catalog MFE for the Hybrid Storefront showcase.
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  catalog_contract: any
+  checkout_contract: any
+  facetd_core: any
+  facetd_jaspr: any
+  facetd_runtime: any
+  facetd_tokens_jaspr: any
+  hybrid_island_bridge: any
+  jaspr: ^0.23.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  facetd_jaspr_codegen: any
