@@ -53,6 +53,7 @@ class MicroContractBus {
   final _intentHandlers = <Type, Function>{};
   final _interceptors = <MicroBusInterceptor>[];
   final _eventController = StreamController<MicroEvent>.broadcast();
+  final _trackingScopes = <List<BusSubscription>>[];
 
   /// Optional hook consulted when an intent has no registered handler.
   /// Typically installed by `MicroFederationRegistry` to load deferred MFEs
@@ -69,12 +70,36 @@ class MicroContractBus {
     }
   }
 
+  /// Runs [action] while recording every [BusSubscription] created by
+  /// [registerIntentHandler] or [addInterceptor], returning the recorded
+  /// subscriptions so callers (such as Hot Reload re-binding) can cancel them
+  /// cleanly as a group.
+  List<BusSubscription> trackRegistrations(void Function() action) {
+    final recorded = <BusSubscription>[];
+    _trackingScopes.add(recorded);
+    try {
+      action();
+    } finally {
+      _trackingScopes.removeLast();
+    }
+    return recorded;
+  }
+
+  BusSubscription _track(BusSubscription subscription) {
+    if (_trackingScopes.isNotEmpty) {
+      _trackingScopes.last.add(subscription);
+    }
+    return subscription;
+  }
+
   /// Registers an interceptor to observe intents and events on this bus.
   BusSubscription addInterceptor(MicroBusInterceptor interceptor) {
     _interceptors.add(interceptor);
-    return BusSubscription(() {
-      _interceptors.remove(interceptor);
-    });
+    return _track(
+      BusSubscription(() {
+        _interceptors.remove(interceptor);
+      }),
+    );
   }
 
   /// Removes a previously added [interceptor].
@@ -87,20 +112,24 @@ class MicroContractBus {
 
   /// Registers a handler for a specific intent type and returns a [BusSubscription]
   /// that can be cancelled to unregister the handler.
-  /// Throws a [StateError] if a handler is already registered for [I].
+  ///
+  /// Throws a [StateError] if a handler is already registered for [I], unless
+  /// [replace] is `true` (used during Hot Reload re-binding).
   BusSubscription registerIntentHandler<
     I extends MicroIntent,
     R extends MicroResult
-  >(IntentHandler<I, R> handler) {
-    if (_intentHandlers.containsKey(I)) {
+  >(IntentHandler<I, R> handler, {bool replace = false}) {
+    if (!replace && _intentHandlers.containsKey(I)) {
       throw StateError('A handler for intent type $I is already registered.');
     }
     _intentHandlers[I] = handler;
-    return BusSubscription(() {
-      if (identical(_intentHandlers[I], handler)) {
-        _intentHandlers.remove(I);
-      }
-    });
+    return _track(
+      BusSubscription(() {
+        if (identical(_intentHandlers[I], handler)) {
+          _intentHandlers.remove(I);
+        }
+      }),
+    );
   }
 
   /// Dispatches an intent to the registered handler with an optional [timeout].

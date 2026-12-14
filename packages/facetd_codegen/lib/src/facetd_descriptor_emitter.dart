@@ -1,3 +1,6 @@
+import 'package:analyzer/dart/element/element.dart';
+import 'package:source_gen/source_gen.dart';
+
 import 'facetd_federation_emitter.dart';
 import 'facetd_module_reader.dart';
 
@@ -27,7 +30,7 @@ class FacetdDescriptorEmitter {
   const FacetdDescriptorEmitter();
 
   String emit(FacetdModuleModel model) {
-    final variable = descriptorName(model.mfeId);
+    final variable = descriptorName(model.mfeId, element: model.element);
     final buffer = StringBuffer();
     buffer.writeln(
       '// Eager graph spec for `${model.mfeId}`. Import this library '
@@ -38,7 +41,7 @@ class FacetdDescriptorEmitter {
         model.intents.map((intent) => intent.importUri).toSet().toList()
           ..sort();
     for (final uri in imports) {
-      _rejectLiteral(uri, 'intent import');
+      _rejectLiteral(uri, 'intent import', element: model.element);
       buffer.writeln("import '$uri';");
     }
     buffer.writeln();
@@ -50,10 +53,13 @@ class FacetdDescriptorEmitter {
 
   /// `catalog` → `catalogDescriptor`. Rejects ids that are not identifiers
   /// so the declaration stays a single name.
-  static String descriptorName(String mfeId) {
+  static String descriptorName(String mfeId, {Element? element}) {
     if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(mfeId)) {
-      throw ArgumentError(
+      throw InvalidGenerationSourceError(
         "mfe id '$mfeId' is not a Dart identifier; cannot name the descriptor.",
+        todo:
+            "Rename the @MicroFrontend id '$mfeId' to a valid Dart identifier (matching ^[A-Za-z_][A-Za-z0-9_]*\$).",
+        element: element,
       );
     }
     return '${mfeId}Descriptor';
@@ -61,7 +67,7 @@ class FacetdDescriptorEmitter {
 
   /// The const constructor expression, without a trailing semicolon.
   String descriptorExpression(FacetdModuleModel model) {
-    _rejectLiteral(model.moduleUri, 'moduleUri');
+    _rejectLiteral(model.moduleUri, 'moduleUri', element: model.element);
     final buffer = StringBuffer('FacetdGraphDescriptor(');
     buffer.write("mfeId: '${model.mfeId}', ");
     buffer.write("moduleUri: '${model.moduleUri}', ");
@@ -69,8 +75,12 @@ class FacetdDescriptorEmitter {
     buffer.write(
       model.requires.entries
           .map((entry) {
-            _rejectLiteral(entry.key, 'requires key');
-            _rejectLiteral(entry.value, 'requires value');
+            _rejectLiteral(entry.key, 'requires key', element: model.element);
+            _rejectLiteral(
+              entry.value,
+              'requires value',
+              element: model.element,
+            );
             return "'${entry.key}': '${entry.value}'";
           })
           .join(', '),
@@ -80,8 +90,11 @@ class FacetdDescriptorEmitter {
     final seenIntents = <String>{};
     for (final intent in model.intents) {
       if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(intent.name)) {
-        throw ArgumentError(
+        throw InvalidGenerationSourceError(
           "Intent '${intent.name}' is not a type identifier.",
+          todo:
+              "Use a valid Dart class identifier for intent '${intent.name}'.",
+          element: model.element,
         );
       }
       if (seenIntents.add(intent.name)) intentNames.add(intent.name);
@@ -97,21 +110,22 @@ class FacetdDescriptorEmitter {
   }
 
   String _page(FacetdModuleModel model, FacetdRouteSpec route) {
-    final segments = segmentsFor(route, model.routes);
+    final routeElement = model.routeElements[route.resolvedId] ?? model.element;
+    final segments = segmentsFor(route, model.routes, element: routeElement);
     final kind = route.shell ? 'ShellNodeSpec' : 'PageNodeSpec';
     final buffer = StringBuffer('$kind(');
-    _rejectLiteral(route.resolvedId, 'node id');
+    _rejectLiteral(route.resolvedId, 'node id', element: routeElement);
     buffer.write("id: '${route.resolvedId}', ");
     final parent = route.parentId;
     if (parent != null) {
-      _rejectLiteral(parent, 'parent id');
+      _rejectLiteral(parent, 'parent id', element: routeElement);
       buffer.write("parent: '$parent', ");
     }
     if (route.requiredCaps.isNotEmpty) {
       final sortedCaps = route.requiredCaps.toList()..sort();
       final quotedCaps = sortedCaps
           .map((cap) {
-            _rejectLiteral(cap, 'requiredCap');
+            _rejectLiteral(cap, 'requiredCap', element: routeElement);
             return "'$cap'";
           })
           .join(', ');
@@ -120,7 +134,11 @@ class FacetdDescriptorEmitter {
     buffer.write('segments: [');
     for (final segment in segments) {
       if (!segment.isParam) {
-        _rejectLiteral(segment.value, 'literal segment');
+        _rejectLiteral(
+          segment.value,
+          'literal segment',
+          element: routeElement,
+        );
         buffer.write("LiteralSegment('${segment.value}'), ");
       } else if (segment.paramType == null || segment.paramType == 'string') {
         buffer.write("ParamSegment('${segment.value}'), ");
@@ -143,9 +161,10 @@ class FacetdDescriptorEmitter {
   /// remainder.
   List<DescriptorSegment> segmentsFor(
     FacetdRouteSpec route,
-    List<FacetdRouteSpec> routes,
-  ) {
-    final full = _tokenize(route);
+    List<FacetdRouteSpec> routes, {
+    Element? element,
+  }) {
+    final full = _tokenize(route, element: element);
     final parentId = route.parentId;
     if (parentId == null) return full;
     FacetdRouteSpec? parent;
@@ -153,14 +172,20 @@ class FacetdDescriptorEmitter {
       if (candidate.resolvedId == parentId) parent = candidate;
     }
     if (parent == null) {
-      throw ArgumentError(
+      throw InvalidGenerationSourceError(
         "Route '${route.resolvedId}' parent '$parentId' is not in this module.",
+        todo:
+            "Declare a @MicroRoute with id '$parentId' in this module or fix the parent reference.",
+        element: element,
       );
     }
-    final parentSegments = _tokenize(parent);
+    final parentSegments = _tokenize(parent, element: element);
     if (full.length < parentSegments.length) {
-      throw ArgumentError(
+      throw InvalidGenerationSourceError(
         "Route '${route.path}' is not under parent '${parent.path}'.",
+        todo:
+            "Ensure child route '${route.path}' starts with parent path '${parent.path}'.",
+        element: element,
       );
     }
     for (var i = 0; i < parentSegments.length; i++) {
@@ -168,15 +193,18 @@ class FacetdDescriptorEmitter {
       final actual = full[i];
       if (expected.isParam != actual.isParam ||
           expected.value != actual.value) {
-        throw ArgumentError(
+        throw InvalidGenerationSourceError(
           "Route '${route.path}' does not extend parent '${parent.path}'.",
+          todo:
+              "Align the prefix segments of '${route.path}' with parent route '${parent.path}'.",
+          element: element,
         );
       }
     }
     return full.sublist(parentSegments.length);
   }
 
-  List<DescriptorSegment> _tokenize(FacetdRouteSpec route) {
+  List<DescriptorSegment> _tokenize(FacetdRouteSpec route, {Element? element}) {
     final params = {
       for (final param in route.parameters)
         if (param.isPathParam) param.extractedName: param,
@@ -184,8 +212,11 @@ class FacetdDescriptorEmitter {
     final segments = <DescriptorSegment>[];
     final path = route.path;
     if (path.contains("'") || path.contains(r'$') || path.contains('\\')) {
-      throw ArgumentError(
+      throw InvalidGenerationSourceError(
         "Route '$path' must be a single-quoted scanner literal.",
+        todo:
+            "Remove single quotes, '\$' interpolation, and backslashes from @MicroRoute path '$path'.",
+        element: element,
       );
     }
     var cursor = 0;
@@ -198,9 +229,12 @@ class FacetdDescriptorEmitter {
       final name = match.group(2)!;
       final optional = match.group(3) != null;
       if (optional || kind == '*') {
-        throw ArgumentError(
+        throw InvalidGenerationSourceError(
           "Route '$path' uses an optional or catch-all segment. "
           'The graph only has literal, string, integer and uuid segments.',
+          todo:
+              "Replace optional ('?') or catch-all ('*') segments in '$path' with explicit literal or typed ':param' segments.",
+          element: element,
         );
       }
       final param = params[name];
@@ -221,10 +255,12 @@ class FacetdDescriptorEmitter {
     return 'string';
   }
 
-  void _rejectLiteral(String value, String label) {
+  void _rejectLiteral(String value, String label, {Element? element}) {
     if (value.contains("'") || value.contains(r'$') || value.contains('\\')) {
-      throw ArgumentError(
+      throw InvalidGenerationSourceError(
         "$label must not contain quotes, '\$' or backslashes.",
+        todo: "Remove single quotes, '\$', and backslashes from $label.",
+        element: element,
       );
     }
   }
