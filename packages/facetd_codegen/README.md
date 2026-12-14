@@ -1,6 +1,6 @@
 # facetd_codegen
 
-`build_runner` generators for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*) Flutter microfrontends.
+`build_runner` generators for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*) Flutter microfrontends.
 
 ## Generated files
 

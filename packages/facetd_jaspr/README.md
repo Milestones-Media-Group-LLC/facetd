@@ -1,6 +1,6 @@
 # facetd_jaspr
 
-[Jaspr](https://pub.dev/packages/jaspr) host runtime for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*), with server-side rendering and hydration.
+[Jaspr](https://pub.dev/packages/jaspr) host runtime for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*), with server-side rendering and hydration.
 
 The same graph descriptors, contract bus, scope pool, and loader that drive a Flutter host drive a Jaspr host. This package does not depend on Flutter.
 
@@ -22,7 +22,7 @@ dev_dependencies:
   facetd_jaspr_codegen: ^0.1.0
 ```
 
-Create one bus, root scope, and `JasprMicroApp` per session, and never share a user's scope across server requests. See [`apps/launchpad_jaspr`](https://github.com/Milestones-Media-Group-LLC/flutter_mfe/tree/main/apps/launchpad_jaspr) for a complete host.
+Create one bus, root scope, and `JasprMicroApp` per session, and never share a user's scope across server requests. See [`apps/launchpad_jaspr`](https://github.com/Milestones-Media-Group-LLC/facetd/tree/main/apps/launchpad_jaspr) for a complete host.
 
 ## License
 
