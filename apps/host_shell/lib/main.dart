@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_concurrency/facetd_concurrency.dart';
 import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:catalog_contract/catalog_contract.dart';

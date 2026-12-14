@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:launchpad_tasks_feature/launchpad_tasks_feature.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:facetd_ui_flutter/facetd_ui_flutter.dart';
 

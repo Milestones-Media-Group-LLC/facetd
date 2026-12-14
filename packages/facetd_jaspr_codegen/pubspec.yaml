@@ -11,7 +11,7 @@ resolution: "workspace"
 environment:
   sdk: "^3.14.0"
 dependencies:
-  analyzer: ^13.3.0
+  analyzer: ">=13.3.0 <15.0.0"
   build: ^4.0.7
   facetd_core: ^0.1.0
   facetd_codegen: ^0.1.0

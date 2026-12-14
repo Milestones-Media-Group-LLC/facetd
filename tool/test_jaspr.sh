@@ -24,9 +24,14 @@ workspace:
   - packages/facetd_jaspr_codegen
   - packages/facetd_lints
   - packages/mmg_lints
+  - contracts/catalog_contract
+  - contracts/checkout_contract
   - contracts/launchpad_tasks_contract
+  - packages/hybrid_island_bridge
   - packages/launchpad_tasks_feature
   - features/launchpad_tasks_jaspr_mfe
+  - features/storefront_catalog_jaspr_mfe
+  - apps/hybrid_storefront_jaspr
   - apps/launchpad_jaspr
 
 dev_dependencies:
@@ -52,9 +57,14 @@ for pkg in \
   packages/facetd_jaspr_codegen \
   packages/facetd_lints \
   packages/mmg_lints \
+  contracts/catalog_contract \
+  contracts/checkout_contract \
   contracts/launchpad_tasks_contract \
+  packages/hybrid_island_bridge \
   packages/launchpad_tasks_feature \
   features/launchpad_tasks_jaspr_mfe \
+  features/storefront_catalog_jaspr_mfe \
+  apps/hybrid_storefront_jaspr \
   apps/launchpad_jaspr; do
   copy_pkg "$pkg"
 done
@@ -74,8 +84,12 @@ done
     packages/facetd_ui_jaspr \
     packages/facetd_codegen \
     packages/facetd_jaspr_codegen \
+    contracts/catalog_contract \
+    contracts/checkout_contract \
     contracts/launchpad_tasks_contract \
+    packages/hybrid_island_bridge \
     packages/launchpad_tasks_feature \
+    apps/hybrid_storefront_jaspr \
     apps/launchpad_jaspr; do
     echo "Testing $pkg (pure Dart)..."
     (cd "$pkg" && dart test)

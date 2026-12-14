@@ -4,7 +4,7 @@ project_name: facetd_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
 active_milestone_id: "M22"
-last_updated: "2026-11-25"
+last_updated: "2026-12-13"
 overall_health: GREEN # GREEN | YELLOW | RED
 
 states:
@@ -316,17 +316,19 @@ milestones:
 
   - id: "M22"
     title: "Publishable Foundation, Correctness/Security Fixes & Machine-Readable Core"
-    status: READY
+    status: DONE
     depends_on: ["M21"]
     github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/95"
     github_milestone: 8
     spec_ref: "docs/designs/product-roadmap-m22-m27.md#milestone-1-m22--v020--epic-95-publishable-foundation-correctnesssecurity-fixes--machine-readable-core"
+    completed_at: "2026-12-13T17:00:00Z"
     checklist:
-      - "[x] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96); design_tokens renamed design_tokens_flutter for pub.dev"
+      - "[x] M22.1: Add OSS LICENSE, root/package READMEs, pub.dev metadata, pure-Dart seam preservation & dry-run CI gate (#96); design_tokens renamed facetd_tokens_flutter for pub.dev"
       - "[x] M22.2: Fix @MicroHost ACL codegen drop, @MicroRoute(requiredCaps:) & route param parity (#97)"
-      - "[ ] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
-      - "[x] M22.4: Decouple design_tokens_flutter barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
-      - "[ ] M22.5: Add mfe_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
+      - "[x] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
+      - "[x] M22.4: Decouple facetd_tokens_flutter barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
+      - "[x] M22.5: Add facetd_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
+      - "[x] M22.6: Support analyzer ^14.0.0 (Dart 3.14+) across facetd_codegen, facetd_jaspr_codegen & facetd_lints (#173)"
 
   - id: "M23"
     title: "First-Run UX & AX — Resilient Boundaries, mfe_test & Onboarding CLI"
@@ -353,6 +355,7 @@ milestones:
       - "[ ] M24.2: Add ShellBuilder chrome, adaptive MicroPage transitions, PopScope/restoration fixes & Brownfield GoRouter adapter (#108)"
       - "[ ] M24.3: Ship mfe_riverpod, mfe_bloc & AuthCapabilityAdapter with bus event ACLs and logout teardown (#109)"
       - "[ ] M24.4: Add contract-first mfe create/mount scaffolding & mfe context sync portable Adopter Agent Packs (#110)"
+      - "[ ] M24.5: Support non-router embedded MicroSlot multi-pane mounting & live widget-slot placeholders (#174)"
 
   - id: "M25"
     title: "Production Scale — Multi-Platform Delivery, Telemetry & Sandbox v2"
@@ -382,21 +385,42 @@ milestones:
 
   - id: "M27"
     title: "Jaspr Web/SSR Federation & Hybrid Flutter Islands"
-    status: IN_PROGRESS
+    status: DONE
     depends_on: ["M21"]
     github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
     github_milestone: 13
     # Accelerated foundation work only; #96/#97/#99 remain readiness gates for an adopter release, #120 for public stability, #112 for hybrid delivery.
     spec_ref: "docs/designs/m27-unified-ui-codegen.md"
+    completed_at: "2026-12-13T17:00:00Z"
     checklist:
-      - "[x] M27.1: Extract pure-Dart packages/mfe_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by mfe_core (#122)"
-      - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/design_tokens_core & packages/design_tokens_flutter (#123)"
-      - "[x] M27.3: Ship packages/mfe_jaspr, mfe_jaspr_codegen, mfe_ui, mfe_ui_flutter, mfe_ui_jaspr & unified Launchpad Flutter/Jaspr vertical proof (#124)"
-      - "[ ] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
+      - "[x] M27.1: Extract pure-Dart packages/facetd_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by facetd_flutter (#122)"
+      - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/facetd_tokens_core, packages/facetd_tokens_flutter & packages/facetd_tokens_jaspr (#123)"
+      - "[x] M27.3: Ship packages/facetd_jaspr, facetd_jaspr_codegen, facetd_ui, facetd_ui_flutter, facetd_ui_jaspr & unified Launchpad Flutter/Jaspr vertical proof (#124)"
+      - "[x] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
 
 blockers: []
 
 architectural_notes:
+  - timestamp: "2026-12-13T17:00:00Z"
+    milestone: "M22"
+    note: >
+      Completed M22 publish-readiness milestone (#95, #98, #100, #173): upgraded analyzer
+      constraint to >=13.3.0 <15.0.0 (resolving analyzer 14.7.0 with zero dependency_overrides);
+      replaced melos exec -c 1 codegen:watch with concurrent topological tool/codegen_watch.dart;
+      added Hot Reload reassemble() cache invalidation and safe BusSubscription re-binding
+      (trackRegistrations + replace: true) preserving INV-05 MicroBoundary; added facetd_lint
+      --json, --sarif (SARIF v2.1.0), and --introspect (unified AST introspection + Mermaid),
+      INV-09 (no direct Navigator.pushNamed in feature MFEs), exact spans + sub-codes + remediation
+      hints, INV-06 pubspec.yaml sync and export/typedef tracking, and source/JSON-path-located
+      InvalidGenerationSourceError throws in FacetdDescriptorEmitter and W3cDesignTokenBuilder.
+  - timestamp: "2026-12-13T00:00:00Z"
+    milestone: "M22"
+    note: >
+      Completed Facetd branding launch kit (#167), 14-package facetd_* namespace migration
+      (#169), Core + Runtime split into facetd_core and facetd_runtime (#170), and promotion
+      to main at 2c1c032 (#171). Configured Melos lockstep versioning (mode: fixed,
+      workspaceTag: true) with tool/sync_version.dart, manual release.yml and tag-triggered
+      pub.dev OIDC publish.yml workflows, and created the GitHub pub.dev deployment environment.
   - timestamp: "2026-11-25T00:00:00Z"
     milestone: "M27"
     note: >

@@ -14,6 +14,10 @@ contracts:
       - catalog_mfe
       - receipt_mfe
       - host_shell
+      - hybrid_island_bridge
+      - storefront_catalog_jaspr_mfe
+      - hybrid_storefront_jaspr
+      - hybrid_checkout_island
     verification:
       - contracts/checkout_contract/test/checkout_contract_test.dart
       - features/checkout_mfe/test/checkout_module_test.dart
@@ -31,6 +35,10 @@ contracts:
       - catalog_mfe
       - receipt_mfe
       - host_shell
+      - hybrid_island_bridge
+      - storefront_catalog_jaspr_mfe
+      - hybrid_storefront_jaspr
+      - hybrid_checkout_island
     verification:
       - contracts/catalog_contract/test/catalog_contract_test.dart
       - features/catalog_mfe/test/catalog_module_test.dart
