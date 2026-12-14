@@ -72,4 +72,4 @@ Then open:
 CI (`.github/workflows/ci.yaml`) enforces:
 - **Pure-Dart isolation (`tool/test_jaspr.sh`):** Analyzes and tests `packages/hybrid_island_bridge`, `features/storefront_catalog_jaspr_mfe`, and `apps/hybrid_storefront_jaspr` in a Flutter-free workspace.
 - **SSR & Island Integration Tests (`melos run test:changed`):** Verifies SSR HTML output, SEO tags, non-eager loading, deferred Jaspr/Flutter MFE loading, typed wire bridge round-trips (`StartCheckoutIntent` → `CartModifiedResult`, `PaymentAuthorized`), ACL revocation propagation, and two-session isolation.
-- **Hybrid Byte Budgets (`melos run budget:check:hybrid`):** Enforces `tool/hybrid_byte_budgets.yaml` for initial SSR HTML/JS budgets alongside Flutter Web island `main.dart.js` and deferred `main.dart.js_*.part.js` chunk budgets.
+- **Hybrid Byte Budgets (`melos run budget:check:hybrid`):** Runs `tool/check_byte_budgets.dart --hybrid` against the `hybrid:` section of `tool/byte_budgets.yaml` for initial SSR HTML/JS budgets alongside Flutter Web island `main.dart.js` and deferred `main.dart.js_*.part.js` chunk budgets.

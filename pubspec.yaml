@@ -106,8 +106,8 @@ melos:
       run: dart run tool/check_byte_budgets.dart
       description: "Verify compiled web JS bundle and deferred chunk sizes stay within tool/byte_budgets.yaml"
     budget:check:hybrid:
-      run: dart run tool/check_hybrid_budgets.dart
-      description: "Verify Hybrid Jaspr SSR HTML/JS and deferred Flutter Web island byte budgets against tool/hybrid_byte_budgets.yaml"
+      run: dart run tool/check_byte_budgets.dart --hybrid
+      description: "Verify Hybrid Jaspr SSR HTML/JS and deferred Flutter Web island byte budgets against tool/byte_budgets.yaml"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

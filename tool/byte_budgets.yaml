@@ -7,3 +7,35 @@ budgets:
   deferred_part_max_gzip_bytes: 24576 # 24 KiB cap (largest part gzip measured: 8,630 B)
   total_js_max_bytes: 3250000         # ~21% above measured 2,684,547 B total
   total_js_max_gzip_bytes: 980000     # ~21% above measured 806,787 B total gzip
+hybrid:
+  ssr_shell:
+    build_dir: apps/hybrid_storefront_jaspr/build/ssr
+    html_files:
+      - index.html
+      - catalog.html
+    js_files:
+      - island_loader.js
+    required_html_substrings:
+      - "<title>"
+      - 'name="description"'
+      - "--facetd-surface-primary:"
+    forbidden_html_substrings:
+      - "flutter_bootstrap.js"
+      - "main.dart.js"
+      - "canvaskit"
+      - "facetd-flutter-island"
+    budgets:
+      html_max_bytes: 32768            # 32 KiB cap (measured: 22,276–22,991 B)
+      html_max_gzip_bytes: 8192        # 8 KiB cap (measured: 3,352–3,403 B)
+      initial_js_max_bytes: 8192       # 8 KiB cap (measured: 3,596 B)
+      initial_js_max_gzip_bytes: 4096  # 4 KiB cap (measured: 1,255 B)
+  flutter_island:
+    build_dir: apps/hybrid_checkout_island/build/web
+    require_deferred_parts: true
+    budgets:
+      main_bundle_max_bytes: 2800000       # ~22% above measured 2,291,977 B
+      main_bundle_max_gzip_bytes: 820000   # ~22% above measured 672,246 B
+      deferred_part_max_bytes: 420000      # ~28% above measured 327,598 B
+      deferred_part_max_gzip_bytes: 135000 # ~31% above measured 102,362 B
+      total_js_max_bytes: 3200000          # ~22% above measured 2,619,575 B
+      total_js_max_gzip_bytes: 950000      # ~22% above measured 774,608 B
