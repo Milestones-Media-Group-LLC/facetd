@@ -201,6 +201,8 @@ class MicroFederationRegistry {
       <String, FacetdBundleRegistration>{};
   final Map<String, MicroAppModule> _modules = <String, MicroAppModule>{};
   final Map<String, MicroScope> _moduleScopes = <String, MicroScope>{};
+  final Map<String, List<BusSubscription>> _moduleSubscriptions =
+      <String, List<BusSubscription>>{};
   final Map<String, Future<MicroAppModule>> _pendingLoads =
       <String, Future<MicroAppModule>>{};
   final Map<String, int> _registerOnBusCalls = <String, int>{};
@@ -328,11 +330,56 @@ class MicroFederationRegistry {
     }
     final scope = rootScope.createChildScope();
     final module = bundle.builder(scope);
-    module.registerOnBus(bus);
+    final subscriptions = bus.trackRegistrations(() {
+      module.registerOnBus(bus);
+    });
+    _moduleSubscriptions[bundle.id] = subscriptions;
     _registerOnBusCalls[bundle.id] = (_registerOnBusCalls[bundle.id] ?? 0) + 1;
     _moduleScopes[bundle.id] = scope;
     _modules[bundle.id] = module;
     return module;
+  }
+
+  /// Invalidates and re-binds the loaded module [mfeId] during Flutter Hot
+  /// Reload.
+  ///
+  /// Cancels any tracked [BusSubscription]s registered by the previous module
+  /// instance, reconstructs the module against its existing [MicroScope], and
+  /// re-runs `registerOnBus` cleanly without throwing [StateError] on duplicate
+  /// intent handler registration. No-op if [mfeId] has not been loaded yet or
+  /// the registry is disposed.
+  void reassembleModule(String mfeId) {
+    if (_isDisposed) return;
+    final bundle = _bundles[mfeId];
+    final scope = _moduleScopes[mfeId];
+    if (bundle == null || scope == null || !_modules.containsKey(mfeId)) {
+      return;
+    }
+    _cancelModuleSubscriptions(mfeId);
+    final module = bundle.builder(scope);
+    final subscriptions = bus.trackRegistrations(() {
+      module.registerOnBus(bus);
+    });
+    _moduleSubscriptions[mfeId] = subscriptions;
+    _registerOnBusCalls[mfeId] = (_registerOnBusCalls[mfeId] ?? 0) + 1;
+    _modules[mfeId] = module;
+  }
+
+  /// Reassembles every currently loaded module (cancelling and re-binding
+  /// tracked [BusSubscription]s and rebuilding module route builders).
+  void reassemble() {
+    if (_isDisposed) return;
+    for (final mfeId in _modules.keys.toList()) {
+      reassembleModule(mfeId);
+    }
+  }
+
+  void _cancelModuleSubscriptions(String mfeId) {
+    final existing = _moduleSubscriptions.remove(mfeId);
+    if (existing == null) return;
+    for (final subscription in existing) {
+      subscription.cancel();
+    }
   }
 
   /// Eagerly loads every registered MFE.
@@ -433,6 +480,9 @@ class MicroFederationRegistry {
             _CachedRouteBuilderWidget(
               builder: routeBuilder,
               params: params ?? const <String, Object?>{},
+              registry: this,
+              mfeId: owner.id,
+              nodeId: nodeId,
             ),
           );
         }
@@ -491,6 +541,9 @@ class MicroFederationRegistry {
     loader = null;
     if (bus.lazyHandlerResolver == resolveIntentOwner) {
       bus.lazyHandlerResolver = null;
+    }
+    for (final mfeId in _moduleSubscriptions.keys.toList()) {
+      _cancelModuleSubscriptions(mfeId);
     }
     final scopes = _moduleScopes.values.toList().reversed;
     for (final scope in scopes) {
@@ -567,13 +620,22 @@ final class _GuardRejected extends _GuardDecision {
 
 /// Caches the widget produced by a [MicroRouteBuilder] so rebuilds do not
 /// re-invoke the builder or allocate duplicate child [MicroScope]s.
+///
+/// Invalidates the cached widget and reassembles the owning module on Flutter
+/// Hot Reload (`reassemble()`), preserving INV-05 [MicroBoundary] isolation.
 class _CachedRouteBuilderWidget extends StatefulWidget {
   final MicroRouteBuilder builder;
   final Map<String, Object?> params;
+  final MicroFederationRegistry? registry;
+  final String? mfeId;
+  final String? nodeId;
 
   const _CachedRouteBuilderWidget({
     required this.builder,
     required this.params,
+    this.registry,
+    this.mfeId,
+    this.nodeId,
   });
 
   @override
@@ -588,14 +650,39 @@ class _CachedRouteBuilderWidgetState extends State<_CachedRouteBuilderWidget> {
   void didUpdateWidget(_CachedRouteBuilderWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.builder, widget.builder) ||
-        !identical(oldWidget.params, widget.params)) {
+        !identical(oldWidget.params, widget.params) ||
+        !identical(oldWidget.registry, widget.registry) ||
+        oldWidget.mfeId != widget.mfeId ||
+        oldWidget.nodeId != widget.nodeId) {
       _cached = null;
     }
   }
 
   @override
+  void reassemble() {
+    super.reassemble();
+    _cached = null;
+    final registry = widget.registry;
+    final mfeId = widget.mfeId;
+    if (registry != null && mfeId != null) {
+      registry.reassembleModule(mfeId);
+    }
+  }
+
+  MicroRouteBuilder _resolveBuilder() {
+    final registry = widget.registry;
+    final mfeId = widget.mfeId;
+    final nodeId = widget.nodeId;
+    if (registry != null && mfeId != null && nodeId != null) {
+      final refreshed = registry.moduleFor(mfeId)?.builders[nodeId];
+      if (refreshed != null) return refreshed;
+    }
+    return widget.builder;
+  }
+
+  @override
   Widget build(BuildContext context) =>
-      _cached ??= widget.builder(context, widget.params);
+      _cached ??= _resolveBuilder()(context, widget.params);
 }
 
 /// Awaits guards and the deferred bundle, then mounts the MFE route widget.
@@ -625,6 +712,14 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
   @override
   void initState() {
     super.initState();
+    _outcome = _resolve();
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    _cachedChild = null;
+    widget.registry.reassembleModule(widget.bundle.id);
     _outcome = _resolve();
   }
 

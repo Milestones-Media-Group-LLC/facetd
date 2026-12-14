@@ -6,6 +6,8 @@ environment:
 
 workspace:
   - apps/host_shell
+  - apps/hybrid_checkout_island
+  - apps/hybrid_storefront_jaspr
   - apps/launchpad_flutter
   - apps/launchpad_jaspr
   - packages/facetd_core
@@ -26,12 +28,14 @@ workspace:
   - contracts/checkout_contract
   - contracts/catalog_contract
   - contracts/launchpad_tasks_contract
+  - packages/hybrid_island_bridge
   - packages/launchpad_tasks_feature
   - features/checkout_mfe
   - features/catalog_mfe
   - features/receipt_mfe
   - features/launchpad_tasks_flutter_mfe
   - features/launchpad_tasks_jaspr_mfe
+  - features/storefront_catalog_jaspr_mfe
 
 dev_dependencies:
   melos: ^8.10.2
@@ -70,8 +74,8 @@ melos:
       run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
       description: "Run code generation across packages that depend on build_runner"
     codegen:watch:
-      run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
-      description: "Run code generation watcher across packages that depend on build_runner"
+      run: dart run tool/codegen_watch.dart
+      description: "Run concurrent code generation watchers across packages that depend on build_runner"
     codegen:check:
       run: >-
         dart run melos run codegen &&
@@ -101,6 +105,9 @@ melos:
     budget:check:
       run: dart run tool/check_byte_budgets.dart
       description: "Verify compiled web JS bundle and deferred chunk sizes stay within tool/byte_budgets.yaml"
+    budget:check:hybrid:
+      run: dart run tool/check_byte_budgets.dart --hybrid
+      description: "Verify Hybrid Jaspr SSR HTML/JS and deferred Flutter Web island byte budgets against tool/byte_budgets.yaml"
     sandbox:checkout:
       run: dart run melos exec --scope="checkout_mfe" -- "flutter run -t lib/checkout_module.sandbox.g.dart"
       description: "Launch isolated checkout MFE sandbox harness"

@@ -144,9 +144,7 @@ String _emit(
   final buffer = StringBuffer()
     ..writeln('// Generated Jaspr host composition for ${program.className}.')
     ..writeln('// validate() ran at build time; errors fail this build.')
-    ..writeln("import 'package:facetd_core/facetd_core.dart';")
-    ..writeln("import 'package:facetd_jaspr/facetd_jaspr.dart';")
-    ..writeln("import 'package:facetd_runtime/facetd_runtime.dart';");
+    ..writeln("import 'package:facetd_jaspr/facetd_jaspr.dart';");
   for (final uri in moduleUris) {
     final mount = program.mounts.firstWhere(
       (candidate) => candidate.moduleUri == uri,

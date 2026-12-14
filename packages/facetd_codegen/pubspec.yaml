@@ -13,7 +13,7 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  analyzer: ^13.3.0
+  analyzer: ">=13.3.0 <15.0.0"
   build: ^4.0.7
   source_gen: ^4.2.4
   facetd_core: ^0.1.0

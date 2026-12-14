@@ -1,7 +1,16 @@
 import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:facetd_lints/facetd_lints.dart';
+import 'package:source_gen/source_gen.dart';
 import 'package:test/test.dart';
+
+Matcher get throwsInvalidSource => throwsA(
+  isA<InvalidGenerationSourceError>().having(
+    (e) => e.todo,
+    'todo',
+    isNotEmpty,
+  ),
+);
 
 void main() {
   const emitter = FacetdDescriptorEmitter();
@@ -84,7 +93,7 @@ void main() {
       );
       expect(
         () => FacetdDescriptorEmitter.descriptorName('not-an-id'),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
     });
 
@@ -198,11 +207,11 @@ void main() {
       );
       expect(
         () => emitter.segmentsFor(optional, const [optional]),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
       expect(
         () => emitter.segmentsFor(catchAll, const [catchAll]),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
     });
 
@@ -215,18 +224,18 @@ void main() {
       );
       expect(
         () => emitter.segmentsFor(stray, const [catalog, stray]),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
       expect(
         () => emitter.segmentsFor(product, const [product]),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
     });
 
     test('quotes and interpolation characters are rejected', () {
       expect(
         () => emitter.emit(model(moduleUri: "package:catalog_mfe/it's.dart")),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
       expect(
         () => emitter.segmentsFor(
@@ -243,7 +252,7 @@ void main() {
             ),
           ],
         ),
-        throwsArgumentError,
+        throwsInvalidSource,
       );
     });
 

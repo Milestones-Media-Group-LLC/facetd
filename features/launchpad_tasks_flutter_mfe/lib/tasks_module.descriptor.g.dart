@@ -6,6 +6,7 @@
 // **************************************************************************
 
 // Eager graph spec for `launchpad_tasks`. Import this library instead of the deferred module.
+// ignore_for_file: depend_on_referenced_packages
 import 'package:facetd_core/facetd_core.dart';
 import 'package:launchpad_tasks_contract/launchpad_tasks_contract.dart';
 

@@ -191,6 +191,20 @@ class GraphDescriptorSurface {
     );
   }
 
+  /// Serializes this descriptor surface to a deterministic JSON object.
+  Map<String, Object?> toJson({String? path}) => {
+    'path': ?path,
+    'variableName': variableName,
+    'mfeId': mfeId,
+    'moduleUri': moduleUri,
+    'requires': requires,
+    'intents': intents,
+    'imports': imports,
+    'defaultPolicy': defaultPolicy,
+    'nodes': [for (final node in nodes) node.toJson()],
+    if (problems.isNotEmpty) 'problems': problems,
+  };
+
   static const _descriptorArgs = {
     'mfeId',
     'moduleUri',
@@ -243,6 +257,20 @@ class GraphNodeSurface {
     this.deniedCaps = const [],
     required this.restorationPrefix,
   });
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'id': id,
+    if (parent != null) 'parent': parent,
+    'segments': [for (final segment in segments) segment.toJson()],
+    if (transition != null) 'transition': transition,
+    if (addressId != null) 'addressId': addressId,
+    if (toNodeId != null) 'toNodeId': toNodeId,
+    if (requiredCaps.isNotEmpty) 'requiredCaps': requiredCaps,
+    if (maskCaps.isNotEmpty) 'maskCaps': maskCaps,
+    if (deniedCaps.isNotEmpty) 'deniedCaps': deniedCaps,
+    if (restorationPrefix != null) 'restorationPrefix': restorationPrefix,
+  };
 }
 
 /// One path segment inside a [GraphNodeSurface].
@@ -258,6 +286,12 @@ class GraphSegmentSurface {
       paramType = null;
 
   const GraphSegmentSurface.param(this.value, this.paramType) : isParam = true;
+
+  Map<String, Object?> toJson() => {
+    'kind': isParam ? 'param' : 'literal',
+    'value': value,
+    if (paramType != null) 'paramType': paramType,
+  };
 }
 
 class _Call {

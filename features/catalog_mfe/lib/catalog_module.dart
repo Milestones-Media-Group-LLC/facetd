@@ -2,7 +2,6 @@ import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 
 part 'catalog_module.mfe.g.dart';

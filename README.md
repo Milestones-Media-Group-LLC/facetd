@@ -32,17 +32,32 @@ Each feature owns its implementation and routes. Hosts compose features from gen
 
 ## Packages
 
+### Start here (Flutter — 3 packages)
+
 | Package | What it does |
 | --- | --- |
 | [`facetd_core`](packages/facetd_core) | Pure-Dart annotations (`@MicroFrontend`, `@MicroRoute`, `@MicroHost`, `@MicroContract`), sealed contract types, and the navigation graph engine. |
-| [`facetd_runtime`](packages/facetd_runtime) | Pure-Dart renderer-independent runtime: contract bus, scoped DI, DAG scope pool, and `RuntimeFacetdLoader`. |
-| [`facetd_flutter`](packages/facetd_flutter) | Flutter host runtime: `MicroBoundary`, the graph router, `MicroApp`, `FacetdLoader`, and deferred loading. |
+| [`facetd_flutter`](packages/facetd_flutter) | Flutter host runtime: `MicroBoundary`, graph router, `MicroApp`, `FacetdLoader`, and deferred loading (**re-exports `facetd_core` and `facetd_runtime`**). |
 | [`facetd_codegen`](packages/facetd_codegen) | `build_runner` generators for module federation, graph descriptors, host composition, and sandbox harnesses. |
-| [`facetd_concurrency`](packages/facetd_concurrency) | Isolate offloading, transferable payloads, and headless background modules. |
-| [`facetd_lints`](packages/facetd_lints) | `facetd_lint` CLI that enforces the architecture rules below. |
-| [`facetd_ui`](packages/facetd_ui), [`facetd_ui_flutter`](packages/facetd_ui_flutter), [`facetd_ui_jaspr`](packages/facetd_ui_jaspr) | Write a feature's UI once in pure Dart (`FacetdNode`, `FacetdViewController`) and render it with Material 3 or as Jaspr HTML/CSS. |
-| [`facetd_jaspr`](packages/facetd_jaspr), [`facetd_jaspr_codegen`](packages/facetd_jaspr_codegen) | Jaspr SSR/hydration host runtime and its generators. |
-| [`facetd_tokens_core`](packages/facetd_tokens_core), [`facetd_tokens_flutter`](packages/facetd_tokens_flutter), [`facetd_tokens_jaspr`](packages/facetd_tokens_jaspr) | W3C DTCG design tokens compiled to `FacetdDesignTokens` (`ThemeExtension`) and `--facetd-*` CSS custom properties for Jaspr. |
+
+### Optional add-ons
+
+| Package | What it does |
+| --- | --- |
+| [`facetd_lints`](packages/facetd_lints) | `facetd_lint` CLI enforcing architecture boundaries (`--disable` and `--roots` supported for gradual adoption). |
+| [`facetd_tokens_flutter`](packages/facetd_tokens_flutter) | W3C DTCG design tokens compiled to `FacetdDesignTokens` (`ThemeExtension`, re-exports `facetd_tokens_core`). |
+| [`facetd_concurrency`](packages/facetd_concurrency) | Isolate offloading, transferable payloads, headless background modules, and `IsolateManager.inline()` for tests. |
+| [`facetd_jaspr`](packages/facetd_jaspr), [`facetd_jaspr_codegen`](packages/facetd_jaspr_codegen), [`facetd_tokens_jaspr`](packages/facetd_tokens_jaspr) | Pure-Dart Jaspr SSR/hydration host runtime, generators, and `--facetd-*` CSS custom properties. |
+| [`facetd_ui`](packages/facetd_ui), [`facetd_ui_flutter`](packages/facetd_ui_flutter), [`facetd_ui_jaspr`](packages/facetd_ui_jaspr) | Write a feature's UI once in pure Dart (`FacetdNode`, `FacetdViewController`) and render it with Material 3 or Jaspr HTML/CSS. |
+
+### Shared foundation packages (re-exported automatically)
+
+Flutter and Jaspr apps do not need to depend on these directly — `facetd_flutter`, `facetd_jaspr`, and `facetd_tokens_*` re-export them.
+
+| Package | What it does |
+| --- | --- |
+| [`facetd_runtime`](packages/facetd_runtime) | Pure-Dart renderer-independent runtime: contract bus, scoped DI, DAG scope pool, and `RuntimeFacetdLoader`. |
+| [`facetd_tokens_core`](packages/facetd_tokens_core) | Pure-Dart W3C DTCG parser, IR, and CSS/Flutter emitter primitives. |
 
 ## Quick start
 
@@ -87,11 +102,10 @@ final class NotesListAddress extends NotesAddress {
 }
 ```
 
-**2. The feature MFE** depends on `facetd_flutter`, `facetd_core`, and the contract, with `facetd_codegen` and `build_runner` as dev dependencies. It owns its intent handlers and routes.
+**2. The feature MFE** depends on `facetd_flutter` and the contract, with `facetd_codegen` and `build_runner` as dev dependencies (`facetd_flutter` re-exports `facetd_core`). It owns its intent handlers and routes.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:notes_contract/notes_contract.dart';
 
@@ -122,7 +136,7 @@ Run `dart run build_runner build` in the MFE package. It writes `notes_module.mf
 **3. The host** declares where MFEs mount. Codegen turns this into `$NotesHostMicroApp` and imports the MFE `deferred as`, so supported builds can load its code on demand.
 
 ```dart
-import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:notes_contract/notes_contract.dart';
 import 'package:notes_mfe/notes_module.descriptor.g.dart';
 
@@ -161,6 +175,10 @@ From anywhere, `MicroNavigation.of(context).push('/notes')` opens the MFE, and `
 - Contracts are versioned and lock their public surface in `contract.lock.json`.
 - Hosts import UI MFEs only `deferred as`, except their generated descriptors.
 - Flutter feature and host code uses the separated `material_ui` and `cupertino_ui` libraries as applicable.
+- Feature MFEs route through `MicroNavigation` / `MicroRouterDelegate` rather than calling `Navigator.pushNamed` directly.
+
+Adopting Facetd incrementally in an existing workspace? Relax opinionated rules or scan custom directory roots with `--disable` and `--roots`:
+`dart run facetd_lints:facetd_lint --disable=INV-04,INV-08 --roots=packages,apps`.
 
 The full specification is in [`.context/standards/invariants.md`](.context/standards/invariants.md).
 

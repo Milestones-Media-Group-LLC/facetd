@@ -894,6 +894,7 @@ sealed class CheckoutIntent implements MicroIntent {}
         'INV-06': 0,
         'INV-07': 0,
         'INV-08': 0,
+        'INV-09': 0,
       });
 
       final table = report.renderSummaryTable();

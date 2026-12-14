@@ -9,6 +9,7 @@ The same graph descriptors, contract bus, scope pool, and loader that drive a Fl
 - `JasprMicroApp` and `JasprMicroRouter`: match a location against the graph and check capabilities before any deferred library is fetched. A denied route renders a fallback without loading code.
 - `JasprMicroBoundary`: contains route build failures, reports them to `MicroFaultReporter`, and disposes the route's scope on unmount. Exception details appear only in debug builds.
 - `JasprMicroScopeProvider`, `JasprNavigator`, and `JasprFederationRegistry`.
+- Re-exports `facetd_core` and `facetd_runtime` for single-import usage (`package:facetd_jaspr/facetd_jaspr.dart`).
 
 ## Installation
 

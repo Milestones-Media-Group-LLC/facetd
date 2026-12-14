@@ -1,0 +1,33 @@
+name: hybrid_checkout_island
+description: Deferred Flutter Web MFE island hosting checkout_mfe for the Hybrid Jaspr Storefront showcase.
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+
+environment:
+  sdk: "^3.14.0"
+  flutter: ">=3.50.0"
+
+dependencies:
+  catalog_contract: any
+  checkout_contract: any
+  checkout_mfe: any
+  facetd_core: any
+  facetd_flutter: any
+  facetd_runtime: any
+  facetd_tokens_flutter: any
+  flutter:
+    sdk: flutter
+  hybrid_island_bridge: any
+  material_ui: ^1.13.0
+  web: ^1.1.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  facetd_codegen: any
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
