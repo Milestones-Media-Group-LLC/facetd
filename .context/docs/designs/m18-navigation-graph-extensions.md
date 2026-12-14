@@ -296,7 +296,7 @@ flowchart LR
 
 *   Prior M17/M18 planning baseline: [m17-m18-navigation-graph.plan.md](../plans/m17-m18-navigation-graph.plan.md)
 *   Repository invariants & agent guidelines: [AGENTS.md](../../../AGENTS.md), [CLAUDE.md](../../../CLAUDE.md), [workflow.md](../../orchestration/workflow.md)
-*   Workspace tracker & CI workflow: [board.yaml](../../kanban/board.yaml), [ci.yaml](../../../.github/workflows/ci.yaml)
+*   Workspace tracker & CI workflow: [board.yaml](../../kanban/board.yaml), [ci.yml](../../../.github/workflows/ci.yml)
 
 ### Future Improvements
 

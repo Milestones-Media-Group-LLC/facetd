@@ -4,7 +4,7 @@ Dart 3.9+ Pub Workspace (single root `pubspec.lock`) driven by Melos 8 scripts c
 
 ## Standard Gate
 
-Run these four commands from the workspace root before marking any work complete or requesting review (enforced alongside **Web build** in [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)):
+Run these four commands from the workspace root before marking any work complete or requesting review (enforced alongside **Web build** in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)):
 
 ```bash
 dart analyze --fatal-infos
