@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:host_shell/app.host.g.dart' hide warmUpFederatedLibraries;
 import 'package:host_shell/main.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_concurrency/facetd_concurrency.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 

@@ -1,5 +1,7 @@
 library;
 
+export 'package:facetd_core/facetd_core.dart';
+
 export 'src/capability_grant_controller.dart';
 export 'src/dag_scope_pool.dart';
 export 'src/micro_contract_bus.dart';

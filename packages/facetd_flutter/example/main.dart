@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 

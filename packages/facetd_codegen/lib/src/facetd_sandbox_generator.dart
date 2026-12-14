@@ -111,7 +111,6 @@ class MicroSandboxGenerator extends Generator {
     buffer.writeln();
     buffer.writeln("import 'package:material_ui/material_ui.dart';");
     buffer.writeln("import 'package:facetd_flutter/facetd_flutter.dart';");
-    buffer.writeln("import 'package:facetd_core/facetd_core.dart';");
     if (hasTokens) buffer.writeln("import '$tokensImport';");
     buffer.writeln("import '$sourceFileName';");
     buffer.writeln();

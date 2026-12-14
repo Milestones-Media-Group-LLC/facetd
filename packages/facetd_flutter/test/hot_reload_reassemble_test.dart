@@ -1,4 +1,3 @@
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,63 +67,33 @@ class _ReloadableModule extends MicroAppModule {
 
 void main() {
   group('MicroContractBus trackRegistrations & replace', () {
-    test('trackRegistrations captures and cancels subscriptions cleanly', () async {
-      final bus = MicroContractBus();
-      addTearDown(bus.dispose);
-
-      final subs = bus.trackRegistrations(() {
-        bus.registerIntentHandler<_PingIntent, _ReloadResult>(
-          (_) async => const MicroCompleted(_PongResult('v1')),
-        );
-      });
-      expect(subs, hasLength(1));
-      expect(bus.hasHandler<_PingIntent>(), isTrue);
-
-      for (final sub in subs) {
-        sub.cancel();
-      }
-      expect(bus.hasHandler<_PingIntent>(), isFalse);
-
-      // Re-registering after cancel must not throw StateError.
-      bus.registerIntentHandler<_PingIntent, _ReloadResult>(
-        (_) async => const MicroCompleted(_PongResult('v2')),
-      );
-      final result = await bus.dispatch<_PingIntent, _ReloadResult>(
-        const _PingIntent(),
-      );
-      expect(result, isA<MicroCompleted<_ReloadResult>>());
-      expect(
-        ((result as MicroCompleted<_ReloadResult>).result as _PongResult)
-            .version,
-        'v2',
-      );
-    });
-
     test(
-      'registerIntentHandler throws StateError by default and replaces when replace: true',
+      'trackRegistrations captures and cancels subscriptions cleanly',
       () async {
         final bus = MicroContractBus();
         addTearDown(bus.dispose);
 
-        bus.registerIntentHandler<_PingIntent, _ReloadResult>(
-          (_) async => const MicroCompleted(_PongResult('v1')),
-        );
+        final subs = bus.trackRegistrations(() {
+          bus.registerIntentHandler<_PingIntent, _ReloadResult>(
+            (_) async => const MicroCompleted(_PongResult('v1')),
+          );
+        });
+        expect(subs, hasLength(1));
+        expect(bus.hasHandler<_PingIntent>(), isTrue);
 
-        expect(
-          () => bus.registerIntentHandler<_PingIntent, _ReloadResult>(
-            (_) async => const MicroCompleted(_PongResult('v2')),
-          ),
-          throwsStateError,
-        );
+        for (final sub in subs) {
+          sub.cancel();
+        }
+        expect(bus.hasHandler<_PingIntent>(), isFalse);
 
+        // Re-registering after cancel must not throw StateError.
         bus.registerIntentHandler<_PingIntent, _ReloadResult>(
           (_) async => const MicroCompleted(_PongResult('v2')),
-          replace: true,
         );
-
         final result = await bus.dispatch<_PingIntent, _ReloadResult>(
           const _PingIntent(),
         );
+        expect(result, isA<MicroCompleted<_ReloadResult>>());
         expect(
           ((result as MicroCompleted<_ReloadResult>).result as _PongResult)
               .version,
@@ -132,58 +101,85 @@ void main() {
         );
       },
     );
+
+    test('registerIntentHandler throws StateError by default and replaces when replace: true', () async {
+      final bus = MicroContractBus();
+      addTearDown(bus.dispose);
+
+      bus.registerIntentHandler<_PingIntent, _ReloadResult>(
+        (_) async => const MicroCompleted(_PongResult('v1')),
+      );
+
+      expect(
+        () => bus.registerIntentHandler<_PingIntent, _ReloadResult>(
+          (_) async => const MicroCompleted(_PongResult('v2')),
+        ),
+        throwsStateError,
+      );
+
+      bus.registerIntentHandler<_PingIntent, _ReloadResult>(
+        (_) async => const MicroCompleted(_PongResult('v2')),
+        replace: true,
+      );
+
+      final result = await bus.dispatch<_PingIntent, _ReloadResult>(
+        const _PingIntent(),
+      );
+      expect(
+        ((result as MicroCompleted<_ReloadResult>).result as _PongResult)
+            .version,
+        'v2',
+      );
+    });
   });
 
   group('Hot Reload reassemble() & BusSubscription re-binding', () {
-    test(
-      'MicroFederationRegistry.reassemble() re-binds module bus subscriptions without StateError',
-      () async {
-        final bus = MicroContractBus();
-        final registry = MicroFederationRegistry(bus: bus);
-        addTearDown(() async {
-          await registry.dispose();
-          bus.dispose();
-        });
+    test('MicroFederationRegistry.reassemble() re-binds module bus subscriptions without StateError', () async {
+      final bus = MicroContractBus();
+      final registry = MicroFederationRegistry(bus: bus);
+      addTearDown(() async {
+        await registry.dispose();
+        bus.dispose();
+      });
 
-        var version = 'v1';
-        registry.registerBundle(
-          FacetdBundleRegistration(
-            id: 'reload_mfe',
-            loadLibrary: () async {},
-            builder: (scope) => _ReloadableModule(
-              scope,
-              labelProvider: () => version,
-              handlerVersionProvider: () => version,
-              createdRouteScopes: <MicroScope>[],
-              shouldThrow: () => false,
-            ),
-            intents: const {_PingIntent},
+      var version = 'v1';
+      registry.registerBundle(
+        FacetdBundleRegistration(
+          id: 'reload_mfe',
+          loadLibrary: () async {},
+          builder: (scope) => _ReloadableModule(
+            scope,
+            labelProvider: () => version,
+            handlerVersionProvider: () => version,
+            createdRouteScopes: <MicroScope>[],
+            shouldThrow: () => false,
           ),
-        );
+          intents: const {_PingIntent},
+        ),
+      );
 
-        await registry.ensureLoaded('reload_mfe');
-        final first = await bus.dispatch<_PingIntent, _ReloadResult>(
-          const _PingIntent(),
-        );
-        expect(
-          ((first as MicroCompleted<_ReloadResult>).result as _PongResult)
-              .version,
-          'v1',
-        );
+      await registry.ensureLoaded('reload_mfe');
+      final first = await bus.dispatch<_PingIntent, _ReloadResult>(
+        const _PingIntent(),
+      );
+      expect(
+        ((first as MicroCompleted<_ReloadResult>).result as _PongResult)
+            .version,
+        'v1',
+      );
 
-        version = 'v2';
-        registry.reassemble();
+      version = 'v2';
+      registry.reassemble();
 
-        final second = await bus.dispatch<_PingIntent, _ReloadResult>(
-          const _PingIntent(),
-        );
-        expect(
-          ((second as MicroCompleted<_ReloadResult>).result as _PongResult)
-              .version,
-          'v2',
-        );
-      },
-    );
+      final second = await bus.dispatch<_PingIntent, _ReloadResult>(
+        const _PingIntent(),
+      );
+      expect(
+        ((second as MicroCompleted<_ReloadResult>).result as _PongResult)
+            .version,
+        'v2',
+      );
+    });
 
     testWidgets(
       'reassembleApplication() invalidates cached route builder, preserves INV-05 MicroBoundary, and re-binds bus',
@@ -197,12 +193,7 @@ void main() {
         const hostDescriptor = FacetdGraphDescriptor(
           mfeId: 'host',
           moduleUri: 'package:host/host.dart',
-          nodes: [
-            MountNodeSpec(
-              id: 'mount_reload',
-              addressId: 'reload.home',
-            ),
-          ],
+          nodes: [MountNodeSpec(id: 'mount_reload', addressId: 'reload.home')],
         );
         const mfeDescriptor = FacetdGraphDescriptor(
           mfeId: 'reload_mfe',
@@ -308,12 +299,7 @@ void main() {
         const hostDescriptor = FacetdGraphDescriptor(
           mfeId: 'host',
           moduleUri: 'package:host/host.dart',
-          nodes: [
-            MountNodeSpec(
-              id: 'mount_reload',
-              addressId: 'reload.home',
-            ),
-          ],
+          nodes: [MountNodeSpec(id: 'mount_reload', addressId: 'reload.home')],
         );
         const mfeDescriptor = FacetdGraphDescriptor(
           mfeId: 'reload_mfe',
