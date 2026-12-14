@@ -1,6 +1,6 @@
 # facetd_flutter
 
-The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*).
+The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*).
 
 ## What it provides
 
@@ -39,7 +39,7 @@ final host = $NotesHostMicroApp(
 runApp(MaterialApp.router(routerConfig: MicroRouterConfig(registry: host.app.registry)));
 ```
 
-The [Facetd README](https://github.com/Milestones-Media-Group-LLC/flutter_mfe#quick-start) walks through a complete contract, feature, and host.
+The [Facetd README](https://github.com/Milestones-Media-Group-LLC/facetd#quick-start) walks through a complete contract, feature, and host.
 
 ## License
 
