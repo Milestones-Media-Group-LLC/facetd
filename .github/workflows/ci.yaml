@@ -148,6 +148,13 @@ jobs:
       - name: flutter build web (Launchpad starter)
         working-directory: apps/launchpad_flutter
         run: flutter build web
+      - name: Render Hybrid Jaspr SSR artifacts
+        run: dart run apps/hybrid_storefront_jaspr/bin/render_ssr.dart
+      - name: flutter build web (Hybrid Checkout Island)
+        working-directory: apps/hybrid_checkout_island
+        run: flutter build web --base-href /island/
+      - name: Check Hybrid SSR & Flutter Web island byte budgets
+        run: dart run melos run budget:check:hybrid
 
   record:
     needs: [tree, analyze, context, lint, test, codegen, web]

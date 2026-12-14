@@ -385,17 +385,18 @@ milestones:
 
   - id: "M27"
     title: "Jaspr Web/SSR Federation & Hybrid Flutter Islands"
-    status: IN_PROGRESS
+    status: DONE
     depends_on: ["M21"]
     github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
     github_milestone: 13
     # Accelerated foundation work only; #96/#97/#99 remain readiness gates for an adopter release, #120 for public stability, #112 for hybrid delivery.
     spec_ref: "docs/designs/m27-unified-ui-codegen.md"
+    completed_at: "2026-12-13T17:00:00Z"
     checklist:
       - "[x] M27.1: Extract pure-Dart packages/facetd_runtime (Bus, MicroScope, DagScopePool, ACL & Loader) re-exported by facetd_flutter (#122)"
       - "[x] M27.2: Add W3C DTCG CSS custom-property & Jaspr Styles emitter via packages/facetd_tokens_core, packages/facetd_tokens_flutter & packages/facetd_tokens_jaspr (#123)"
       - "[x] M27.3: Ship packages/facetd_jaspr, facetd_jaspr_codegen, facetd_ui, facetd_ui_flutter, facetd_ui_jaspr & unified Launchpad Flutter/Jaspr vertical proof (#124)"
-      - "[ ] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
+      - "[x] M27.4: Ship Hybrid Jaspr Shell + Deferred Flutter Web Island showcase & SSR/SEO byte-budget verification (#125)"
 
 blockers: []
 
