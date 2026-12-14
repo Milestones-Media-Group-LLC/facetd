@@ -4,7 +4,7 @@ Dart 3.9+ Pub Workspace (single root `pubspec.lock`) driven by Melos 8 scripts c
 
 ## Standard Gate
 
-Run these four commands from the workspace root before marking any work complete or requesting review (enforced alongside **Web build** in [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)):
+Run these four commands from the workspace root before marking any work complete or requesting review (enforced alongside **Web build** in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)):
 
 ```bash
 dart analyze --fatal-infos
@@ -77,7 +77,7 @@ cd features/checkout_mfe && dart run build_runner build --delete-conflicting-out
 
 ## Context-Only Verification
 
-When editing `.context/` files, root or layer shims (`AGENTS.md`), or `.github/` templates/workflows (`ci.yaml`, `goldens.yaml`, `pr-policy.yml`, `hardening.yml`, `rc-autotag.yml`, `triage.yaml`):
+When editing `.context/` files, root or layer shims (`AGENTS.md`), or `.github/` templates/workflows (`ci.yml`, `goldens.yml`, `pr-policy.yml`, `hardening.yml`, `rc-autotag.yml`, `triage.yml`):
 
 ```bash
 dart run melos run context:check

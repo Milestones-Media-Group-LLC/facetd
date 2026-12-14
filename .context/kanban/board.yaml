@@ -188,7 +188,7 @@ milestones:
     checklist:
       - "[x] Melos `codegen:check` drift detection script in root pubspec.yaml"
       - "[x] Pure-Dart contract test suites under contracts/checkout_contract/test and contracts/catalog_contract/test"
-      - "[x] CI workflow (.github/workflows/ci.yaml) running Analyze, Invariants, Test, Codegen drift, and Web build"
+      - "[x] CI workflow (.github/workflows/ci.yml) running Analyze, Invariants, Test, Codegen drift, and Web build"
 
   - id: "M14"
     title: "Semantic Contract Versioning & INV-06"
@@ -222,7 +222,7 @@ milestones:
     checklist:
       - "[x] MicroTraceInterceptor, InMemoryTelemetrySink (p50/p95), and DeveloperTimelineSink"
       - "[x] MicroFaultReporter / InMemoryFaultReporter integration in MicroBoundary and host_shell"
-      - "[x] macOS pixel golden suites (@Tags(['golden'])) and .github/workflows/goldens.yaml"
+      - "[x] macOS pixel golden suites (@Tags(['golden'])) and .github/workflows/goldens.yml"
       - "[x] Accessibility guideline tests across feature MFEs and host_shell"
 
   - id: "M17"
@@ -276,7 +276,7 @@ milestones:
     checklist:
       - "[x] M19.1: Remove MfeManifest, MicroAppModule.handleRoute/onGenerateRoute, MicroFederationRegistry.onGenerateRoute, and micro_graph_adapter.dart; update INV-05 to buildPage (#89, PR #93, 087a21ea)"
       - "[x] M19.2: Add MfeChunkInstaller / AndroidDeferredComponentInstaller / wrapWithChunkInstaller and wire optional chunkInstaller into MicroApp (#90, PR #93, 087a21ea)"
-      - "[x] M19.3: Add CI web JS byte budget checker (tool/check_byte_budgets.dart, tool/byte_budgets.yaml, budget:check, ci.yaml web job) (#91, PR #93, 087a21ea)"
+      - "[x] M19.3: Add CI web JS byte budget checker (tool/check_byte_budgets.dart, tool/byte_budgets.yaml, budget:check, ci.yml web job) (#91, PR #93, 087a21ea)"
       - "[x] M19.4: Profile navigation graph matcher (benchmark_graph_matcher.dart) and add opt-in maxStates guard returning sealed MatchBudgetExceeded (#92, PR #93, 087a21ea)"
     verification:
       - "PR #93 merged into integration (087a21ea); all 8 CI jobs green (Analyze, Invariants, Test, Codegen drift, Web build + byte budgets, Goldens macOS)"
@@ -293,7 +293,7 @@ milestones:
       - "[x] M20.1: Cycle-safe _staticSites(), parent-linked _MatchSearch with polynomial diamond-DAG memoization, MatchedFrame/resolvedFrames, segment-kind mostSpecific, rootDescriptors, nearbyMfeIds(), and Mount maskCaps/deniedCaps + evaluateAcl()"
       - "[x] M20.2: Instance MicroAppModule.builders (MicroBoundary-wrapped + safe @QueryParam coercion + nodeIds), mountMaskCaps/mountDeniedCaps codegen, GraphDescriptorSurface + INV-05 builders inspection"
       - "[x] M20.3: Direct NodeKey dispatch (fixing non-root mounts), RedirectTo + host ACL/transitions, CapabilityGrantController + CapabilityRevocationStrategy + CapabilityBusInterceptor, persistent ShellNavigator grouping + inner-first back, MfeLoader.retryNow() + parallel deep-link / prefetchNear"
-      - "[x] M20.4: Live MfeBundlesPanel + Mermaid topology card in host_shell, chunkInstaller on $HostMicroApp, context:check in ci.yaml, budget:check in hardening.yml"
+      - "[x] M20.4: Live MfeBundlesPanel + Mermaid topology card in host_shell, chunkInstaller on $HostMicroApp, context:check in ci.yml, budget:check in hardening.yml"
     verification:
       - "PR #94 merged into integration (71c17a5..cd50ee7); CI checks green (Analyze, Context, Invariants, Test, Codegen drift, Web build, Goldens macOS)"
       - "Graph matcher benchmark improvement: depth=500 cycle p95 27.981 ms -> 1.015 ms (mostSpecific:false) / 1.093 ms (mostSpecific:true); 12-layer diamond DAG mostSpecific:true p95 31.823 ms -> 0.152 ms"
