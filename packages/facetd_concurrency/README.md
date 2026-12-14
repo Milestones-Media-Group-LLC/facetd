@@ -1,6 +1,6 @@
 # facetd_concurrency
 
-Background isolate work and headless modules for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*).
+Background isolate work and headless modules for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*).
 
 ## What it provides
 

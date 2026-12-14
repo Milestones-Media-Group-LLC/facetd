@@ -1,6 +1,6 @@
 # facetd_lints
 
-The `facetd_lint` command enforces the architecture rules of **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*) workspaces.
+The `facetd_lint` command enforces the architecture rules of **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*) workspaces.
 
 ## Rules
 
