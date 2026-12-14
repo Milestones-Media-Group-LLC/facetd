@@ -15,7 +15,7 @@ environment:
 executables:
   facetd_lint: facetd_lint
 dependencies:
-  analyzer: ^13.3.0
+  analyzer: ">=13.3.0 <15.0.0"
   pub_semver: ^2.1.4
 
 dev_dependencies:
