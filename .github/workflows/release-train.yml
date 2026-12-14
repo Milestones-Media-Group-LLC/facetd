@@ -42,4 +42,4 @@ jobs:
       force: ${{ inputs.force || false }}
       dispatch_workflow: "auto-promote.yml"
       dispatch_input: ""
-      require_ci_workflow: "ci.yaml"
+      require_ci_workflow: "ci.yml"

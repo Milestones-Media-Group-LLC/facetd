@@ -207,9 +207,9 @@ flowchart LR
    - Extend `@MicroRoute` (`relative: true` / cyclic `parent:`) and `@MicroHost` (`addressBindings`, targeted `MountNodeSpec.entryNodeId` / sub-descriptor support) so recursive `/catalog/category/:categoryId/...` builds in `MfeModuleReader` / `MfeDescriptorEmitter` without stripping self segments to `[]`, and preserves distinct ancestor `:categoryId` parameters in `stackFor` via `MatchedChain.resolvedFrames`.
 4. **Pure-Dart Mermaid Graph Exporter (`packages/mfe_annotations`):**
    - Add `String toMermaid(List<MfeGraphDescriptor> descriptors, {Map<String, String> addressBindings = const {}, Set<NodeKey> canonicalMounts = const {}, Map<String, Set<String>> mountGrants = const {}, Map<String, Set<String>> mountMaskCaps = const {}, Map<String, Set<String>> mountDeniedCaps = const {}})` in `graph_engine.dart`, sanitizing Mermaid IDs (`mfe__nodeId`), escaping labels, exhaustively rendering `PageNodeSpec`, `GroupNodeSpec`, `ShellNodeSpec`, `RedirectNodeSpec`, and `MountNodeSpec` edges, and emitting cycles as edges without infinite expansion.
-5. **Docs Parity & Main-Merge Byte Budgets (`AGENTS.md`, `CLAUDE.md`, `.context/kanban/board.yaml`, `.github/workflows/ci.yaml`):**
+5. **Docs Parity & Main-Merge Byte Budgets (`AGENTS.md`, `CLAUDE.md`, `.context/kanban/board.yaml`, `.github/workflows/ci.yml`):**
    - Synchronize `AGENTS.md`, `CLAUDE.md` (`INV-01..INV-07`, replace `buildPage` instructions with instance `builders`), `.context/kanban/board.yaml`, and annotation docs.
-   - Add `tool/check_byte_budgets.dart` + `byte_budgets.json` measuring deferred split byte outputs from `flutter build web --dump-info` and wire a conditional CI check in `.github/workflows/ci.yaml` triggered on merges/pushes to `main`.
+   - Add `tool/check_byte_budgets.dart` + `byte_budgets.json` measuring deferred split byte outputs from `flutter build web --dump-info` and wire a conditional CI check in `.github/workflows/ci.yml` triggered on merges/pushes to `main`.
 
 --------------------------------------------------------------------------------
 
@@ -296,7 +296,7 @@ flowchart LR
 
 *   Prior M17/M18 planning baseline: [m17-m18-navigation-graph.plan.md](../plans/m17-m18-navigation-graph.plan.md)
 *   Repository invariants & agent guidelines: [AGENTS.md](../../../AGENTS.md), [CLAUDE.md](../../../CLAUDE.md), [workflow.md](../../orchestration/workflow.md)
-*   Workspace tracker & CI workflow: [board.yaml](../../kanban/board.yaml), [ci.yaml](../../../.github/workflows/ci.yaml)
+*   Workspace tracker & CI workflow: [board.yaml](../../kanban/board.yaml), [ci.yml](../../../.github/workflows/ci.yml)
 
 ### Future Improvements
 
@@ -420,9 +420,9 @@ All changes execute sequentially (`M18.1` → `M18.2` → `M18.3` → `M18.4` �
 *   **Type / Scope:** Host Composition Application & Tests.
 *   **Proposed Changes:** Configure `@MicroHost` (`app.dart`) with `ShellNodeSpec`, recursive category mount/bindings, `MatchStrategy`, explicit `Mount.id`, and sample capability mask/deny demo mounts; regenerate `app.host.g.dart`; update `ShowcaseDashboard` in `main.dart` with the live "MFE Bundles" panel (`MfeLoadState`, policy, duration/trigger telemetry, immediate Retry button) and reactive capability toggle demo; expand `host_shell_test.dart` and `federation_integration_test.dart` covering CUJ 1–CUJ 6 (using bounded `tester.pump()` rather than `pumpAndSettle()`).
 
-#### 22. `tool/check_byte_budgets.dart`, `byte_budgets.json`, `pubspec.yaml`, & `.github/workflows/ci.yaml` (Create / Modify — `M18.6`)
+#### 22. `tool/check_byte_budgets.dart`, `byte_budgets.json`, `pubspec.yaml`, & `.github/workflows/ci.yml` (Create / Modify — `M18.6`)
 *   **Type / Scope:** Release Split Byte-Budget Enforcement (`main` Merge Gate).
-*   **Proposed Changes:** Create `tool/check_byte_budgets.dart` + committed `byte_budgets.json` reading `apps/host_shell/build/web/main.dart.js` and `main.dart.js_*.part.js` sizes against baseline + deferred part budgets; add `check:byte_budgets` Melos script in `pubspec.yaml`; update `.github/workflows/ci.yaml` to run `check:byte_budgets` conditionally when `github.base_ref == 'main' || github.ref == 'refs/heads/main'`.
+*   **Proposed Changes:** Create `tool/check_byte_budgets.dart` + committed `byte_budgets.json` reading `apps/host_shell/build/web/main.dart.js` and `main.dart.js_*.part.js` sizes against baseline + deferred part budgets; add `check:byte_budgets` Melos script in `pubspec.yaml`; update `.github/workflows/ci.yml` to run `check:byte_budgets` conditionally when `github.base_ref == 'main' || github.ref == 'refs/heads/main'`.
 
 #### 23. `AGENTS.md`, `CLAUDE.md`, & `.context/kanban/board.yaml` (Modify — `M18.1`, `M18.6`)
 *   **Type / Scope:** Workspace Documentation & Kanban State.

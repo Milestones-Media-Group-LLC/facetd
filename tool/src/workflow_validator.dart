@@ -550,9 +550,9 @@ void _checkGateParity(
   Map<String, _ParsedWorkflow> workflows,
   List<String> errors,
 ) {
-  final ci = workflows['ci.yaml'];
+  final ci = workflows['ci.yml'];
   final hardening = workflows['hardening.yml'];
-  final goldens = workflows['goldens.yaml'];
+  final goldens = workflows['goldens.yml'];
 
   if (ci != null && hardening != null) {
     const requiredChecks = <String, List<String>>{
