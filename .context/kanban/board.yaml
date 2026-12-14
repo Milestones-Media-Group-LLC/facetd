@@ -328,7 +328,7 @@ milestones:
       - "[x] M22.3: Fix codegen:watch concurrency hang, Hot Reload reassemble() & BusSubscription re-binding (#98)"
       - "[x] M22.4: Decouple facetd_tokens_flutter barrel & DTCG IR, fix remote dark themes & add semantic error/border tokens (#99)"
       - "[x] M22.5: Add facetd_lint --json/--sarif diagnostics, remediation hints, INV-06 pubspec sync & located codegen errors (#100)"
-      - "[x] M22.6: Support analyzer ^14.0.0 (Dart 3.14+) across facetd_codegen, facetd_jaspr_codegen & facetd_lints (#173)"
+      - "[x] M22.6: Support analyzer ^14.0.0 (Dart 3.14+) across facetd_codegen, facetd_jaspr_codegen & facetd_lints (#173, PR #176, eb3c578)"
 
   - id: "M23"
     title: "First-Run UX & AX — Resilient Boundaries, mfe_test & Onboarding CLI"
@@ -400,16 +400,16 @@ milestones:
 blockers: []
 
 architectural_notes:
-  - timestamp: "2026-12-13T17:00:00Z"
+  - timestamp: "2026-12-13T17:15:00Z"
     milestone: "M22"
     note: >
-      Completed M22 publish-readiness milestone (#95, #98, #100, #173): upgraded analyzer
-      constraint to >=13.3.0 <15.0.0 (resolving analyzer 14.7.0 with zero dependency_overrides);
-      replaced melos exec -c 1 codegen:watch with concurrent topological tool/codegen_watch.dart;
-      added Hot Reload reassemble() cache invalidation and safe BusSubscription re-binding
-      (trackRegistrations + replace: true) preserving INV-05 MicroBoundary; added facetd_lint
-      --json, --sarif (SARIF v2.1.0), and --introspect (unified AST introspection + Mermaid),
-      INV-09 (no direct Navigator.pushNamed in feature MFEs), exact spans + sub-codes + remediation
+      Completed M22 publish-readiness milestone (#95) with M22.3 (#98) and M22.5 (#100)
+      on top of PR #176 (M22.6 #173, analyzer ^14.0.0 support): replaced melos exec -c 1
+      codegen:watch with concurrent topological tool/codegen_watch.dart; added Hot Reload
+      reassemble() cache invalidation and safe BusSubscription re-binding (trackRegistrations
+      + replace: true) preserving INV-05 MicroBoundary; added facetd_lint --json, --sarif
+      (SARIF v2.1.0), and --introspect (unified AST introspection + Mermaid), INV-09 (no
+      direct Navigator.pushNamed in feature MFEs), exact spans + sub-codes + remediation
       hints, INV-06 pubspec.yaml sync and export/typedef tracking, and source/JSON-path-located
       InvalidGenerationSourceError throws in FacetdDescriptorEmitter and W3cDesignTokenBuilder.
   - timestamp: "2026-12-13T00:00:00Z"
