@@ -27,7 +27,7 @@ dart run melos run publish:check
 
 Because pub.dev only exposes automated GitHub Actions publishing settings in a package's Admin tab **after the package exists**, and `dart pub publish` cannot publish a brand-new package directly under a verified publisher, complete these steps once for `0.1.0`:
 
-1. **Finalize repository naming and metadata before first publish:** If renaming `Milestones-Media-Group-LLC/flutter_mfe` to `Milestones-Media-Group-LLC/facetd`, do so before publishing `0.1.0` (and update `repository:` / `issue_tracker:` URLs in `pubspec.yaml` files) so initial pub.dev listings point to the canonical repository.
+1. **Verify repository visibility and metadata before first publish:** Ensure the repository is public at `Milestones-Media-Group-LLC/facetd` and package `repository:` / `issue_tracker:` URLs match so initial pub.dev listings point to the canonical repository.
 2. **Dry-run verify all 14 packages:**
    ```bash
    dart run melos run publish:check
@@ -44,7 +44,7 @@ Because pub.dev only exposes automated GitHub Actions publishing settings in a p
 6. **Enable GitHub Actions OIDC on each of the 14 packages on pub.dev:**
    In each package's `Admin` tab under **Automated publishing**:
    - **Enable publishing from GitHub Actions**
-   - **Repository:** `Milestones-Media-Group-LLC/flutter_mfe` (or `Milestones-Media-Group-LLC/facetd` once renamed)
+   - **Repository:** `Milestones-Media-Group-LLC/facetd`
    - **Tag pattern:** `v{{version}}`
    - **Require GitHub Actions environment:** `pub.dev`
 
