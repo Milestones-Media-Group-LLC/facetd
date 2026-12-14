@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
 import 'package:hybrid_island_bridge/hybrid_island_bridge.dart';
 import 'package:jaspr/dom.dart';

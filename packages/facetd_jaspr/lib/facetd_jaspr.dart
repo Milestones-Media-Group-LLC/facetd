@@ -1,6 +1,7 @@
 /// Jaspr SSR/hydration adapters over [facetd_runtime] and the shared navigation graph.
 library;
 
+export 'package:facetd_core/facetd_core.dart';
 export 'package:facetd_runtime/facetd_runtime.dart';
 
 export 'src/jaspr_chunk_loader.dart';

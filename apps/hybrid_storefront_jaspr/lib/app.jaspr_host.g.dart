@@ -7,9 +7,7 @@
 
 // Generated Jaspr host composition for HybridStorefrontHost.
 // validate() ran at build time; errors fail this build.
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
-import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:storefront_catalog_jaspr_mfe/storefront_catalog_module.dart'
     deferred as storefront_catalog_jaspr_mfe;
 import 'package:storefront_catalog_jaspr_mfe/storefront_catalog_module.descriptor.g.dart';

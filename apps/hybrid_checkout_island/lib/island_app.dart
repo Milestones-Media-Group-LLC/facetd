@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:checkout_contract/checkout_contract.dart';
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:facetd_tokens_flutter/tokens/default.tokens.g.dart';
 import 'package:hybrid_island_bridge/hybrid_island_bridge.dart';

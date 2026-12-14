@@ -30,17 +30,25 @@ class FacetdLintReport {
   /// Wall-clock time taken by the scan.
   final Duration elapsed;
 
+  /// Rules disabled for this scan (uppercase IDs such as `INV-04`).
+  final Set<String> disabledRules;
+
   const FacetdLintReport({
     required this.rootPath,
     required this.filesScanned,
     required this.files,
     required this.elapsed,
+    this.disabledRules = const {},
   });
 
-  /// Violation counts (warnings excluded) keyed by rule id. Always contains
-  /// every rule in [FacetdLinter.ruleIds] (with `0` when a rule produced none).
+  List<String> get _activeRuleIds => [
+    for (final id in FacetdLinter.ruleIds)
+      if (!disabledRules.contains(id)) id,
+  ];
+
+  /// Violation counts (warnings excluded) keyed by active rule id.
   Map<String, int> get countsByRule {
-    final counts = <String, int>{for (final id in FacetdLinter.ruleIds) id: 0};
+    final counts = <String, int>{for (final id in _activeRuleIds) id: 0};
     for (final file in files) {
       for (final violation in file.violations) {
         if (violation.isWarning) continue;
@@ -111,11 +119,14 @@ class FacetdLintReport {
       ..writeln('${'-' * ruleWidth}-+-${'-' * countWidth}')
       ..writeln(row('Total', '$totalViolations'));
     if (totalWarnings > 0) buffer.writeln(row('Warnings', '$totalWarnings'));
-    buffer
-      ..writeln()
-      ..writeln(
-        'Files scanned: $filesScanned  Elapsed: ${elapsed.inMilliseconds}ms',
-      );
+    buffer.writeln();
+    if (disabledRules.isNotEmpty) {
+      final sorted = disabledRules.toList()..sort();
+      buffer.writeln('Disabled: ${sorted.join(', ')}');
+    }
+    buffer.writeln(
+      'Files scanned: $filesScanned  Elapsed: ${elapsed.inMilliseconds}ms',
+    );
     return buffer.toString();
   }
 
@@ -128,6 +139,8 @@ class FacetdLintReport {
     'totalViolations': totalViolations,
     'totalWarnings': totalWarnings,
     'isClean': isClean,
+    if (disabledRules.isNotEmpty)
+      'disabledRules': disabledRules.toList()..sort(),
     'countsByRule': countsByRule,
     'violations': [
       for (final file in files)
@@ -153,7 +166,7 @@ class FacetdLintReport {
             'informationUri':
                 'https://github.com/Milestones-Media-Group-LLC/flutter_mfe',
             'rules': [
-              for (final id in FacetdLinter.ruleIds)
+              for (final id in _activeRuleIds)
                 {
                   'id': id,
                   'shortDescription': {
@@ -269,13 +282,19 @@ class FacetdWorkspaceScanner {
   /// `*.descriptor.g.dart` is opted in (other generated Dart is still scanned
   /// by the per-file rules). After the file walk, INV-07 checks mount
   /// addresses against contract `nodeId`s and reports duplicate address ids.
+  /// Rules named in [disabledRules] (case-insensitive) are skipped.
   static FacetdLintReport scan(
     Directory root, {
     List<String> roots = defaultRoots,
+    Set<String> disabledRules = const {},
   }) {
     final stopwatch = Stopwatch()..start();
     final absoluteRoot = root.absolute;
     final rootPrefix = _withTrailingSeparator(absoluteRoot.path);
+    final rootSet = roots.toSet();
+    final normalizedDisabled = Set<String>.unmodifiable(<String>{
+      for (final rule in disabledRules) rule.trim().toUpperCase(),
+    });
 
     final sources = <_SourceFile>[];
     for (final rootName in roots) {
@@ -296,7 +315,7 @@ class FacetdWorkspaceScanner {
     final deferredMfePackages = <String>{
       for (final file in sources)
         if (GraphDescriptorSurface.isDescriptorPath(file.relativePath))
-          ?_featurePackage(file.relativePath),
+          ?_featurePackage(file.relativePath, roots: rootSet),
     };
 
     final results = <FacetdLintFileResult>[];
@@ -305,6 +324,8 @@ class FacetdWorkspaceScanner {
         filePath: file.relativePath,
         sourceCode: file.source,
         deferredMfePackages: deferredMfePackages,
+        disabledRules: normalizedDisabled,
+        scanRoots: rootSet,
       );
       if (violations.isNotEmpty) {
         results.add(
@@ -313,18 +334,16 @@ class FacetdWorkspaceScanner {
       }
     }
 
-    _merge(results, _graphWorkspaceViolations(sources));
+    if (!normalizedDisabled.contains('INV-07')) {
+      _merge(results, _graphWorkspaceViolations(sources, roots: rootSet));
+    }
 
-    if (roots.contains('contracts')) {
-      final contractsDir = Directory(
-        '${absoluteRoot.path}${Platform.pathSeparator}contracts',
-      );
-      if (contractsDir.existsSync()) {
-        final packages = contractsDir.listSync().whereType<Directory>().toList()
-          ..sort((a, b) => a.path.compareTo(b.path));
-        for (final package in packages) {
-          _merge(results, _checkContractPackageLocated(package, rootPrefix));
-        }
+    if (!normalizedDisabled.contains('INV-06')) {
+      for (final package in discoverContractPackages(
+        absoluteRoot,
+        roots: roots,
+      )) {
+        _merge(results, _checkContractPackageLocated(package, rootPrefix));
       }
     }
 
@@ -336,17 +355,47 @@ class FacetdWorkspaceScanner {
       filesScanned: sources.length,
       files: results,
       elapsed: stopwatch.elapsed,
+      disabledRules: normalizedDisabled,
     );
+  }
+
+  /// Discovers contract package directories under [roots].
+  ///
+  /// Every subdirectory under a `'contracts'` root is treated as a contract
+  /// package; under any other root, subdirectories ending in `_contract` are
+  /// included. Results are deduplicated and sorted by path.
+  static List<Directory> discoverContractPackages(
+    Directory root, {
+    List<String> roots = defaultRoots,
+  }) {
+    final absoluteRoot = root.absolute;
+    final seen = <String>{};
+    final packages = <Directory>[];
+    for (final rootName in roots) {
+      final dir = Directory(
+        '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
+      );
+      if (!dir.existsSync()) continue;
+      for (final candidate in dir.listSync().whereType<Directory>()) {
+        final name = _baseName(candidate.path);
+        if (rootName != 'contracts' && !name.endsWith('_contract')) continue;
+        final key = candidate.absolute.path.replaceAll('\\', '/');
+        if (seen.add(key)) packages.add(candidate);
+      }
+    }
+    packages.sort((a, b) => a.path.compareTo(b.path));
+    return packages;
   }
 
   /// INV-07 across files: duplicate contract `nodeId`s (sibling addresses)
   /// and mount `addressId`s that no contract declares (DanglingAddress).
   static List<FacetdLintFileResult> _graphWorkspaceViolations(
-    List<_SourceFile> sources,
-  ) {
+    List<_SourceFile> sources, {
+    required Set<String> roots,
+  }) {
     final byPackage = <String, List<_SourceFile>>{};
     for (final file in sources) {
-      final package = _contractPackage(file.relativePath);
+      final package = _contractPackage(file.relativePath, roots: roots);
       if (package == null) continue;
       byPackage.putIfAbsent(package, () => []).add(file);
     }
@@ -460,19 +509,52 @@ class FacetdWorkspaceScanner {
     }
   }
 
-  static String? _featurePackage(String relativePath) {
-    final segments = relativePath.split('/');
-    final index = segments.indexOf('features');
-    if (index == -1 || index + 1 >= segments.length) return null;
-    final name = segments[index + 1];
-    return name.endsWith('_mfe') ? name : null;
+  static String? _packageAfterRoot(String relativePath, Set<String> roots) {
+    final normalized = relativePath.replaceAll('\\', '/');
+    for (final rootName in roots) {
+      final prefix = '$rootName/';
+      if (normalized.startsWith(prefix)) {
+        final rest = normalized.substring(prefix.length);
+        final slash = rest.indexOf('/');
+        final candidate = slash == -1 ? rest : rest.substring(0, slash);
+        return candidate.isEmpty ? null : candidate;
+      }
+    }
+    final segments = normalized.split('/');
+    for (var i = segments.length - 2; i >= 0; i--) {
+      if (roots.contains(segments[i])) {
+        final candidate = segments[i + 1];
+        return candidate.isEmpty ? null : candidate;
+      }
+    }
+    return null;
   }
 
-  static String? _contractPackage(String relativePath) {
+  static String? _featurePackage(
+    String relativePath, {
+    required Set<String> roots,
+  }) {
+    final segments = relativePath.split('/');
+    final index = segments.indexOf('features');
+    if (index != -1 && index + 1 < segments.length) {
+      final name = segments[index + 1];
+      return name.endsWith('_mfe') ? name : null;
+    }
+    final pkg = _packageAfterRoot(relativePath, roots);
+    return (pkg != null && pkg.endsWith('_mfe')) ? pkg : null;
+  }
+
+  static String? _contractPackage(
+    String relativePath, {
+    required Set<String> roots,
+  }) {
     final segments = relativePath.split('/');
     final index = segments.indexOf('contracts');
-    if (index == -1 || index + 1 >= segments.length) return null;
-    return segments[index + 1];
+    if (index != -1 && index + 1 < segments.length) {
+      return segments[index + 1];
+    }
+    final pkg = _packageAfterRoot(relativePath, roots);
+    return (pkg != null && pkg.endsWith('_contract')) ? pkg : null;
   }
 
   static ({int offset, int line, int column, int length}) _spanOf(
@@ -643,17 +725,14 @@ class FacetdWorkspaceScanner {
     return results;
   }
 
-  /// Rewrites `contract.lock.json` for every versioned `contracts/*` package
-  /// under [root] and returns the paths of the packages that were written.
-  static List<String> updateContractLocks(Directory root) {
-    final contractsDir = Directory(
-      '${root.absolute.path}${Platform.pathSeparator}contracts',
-    );
-    if (!contractsDir.existsSync()) return const [];
+  /// Rewrites `contract.lock.json` for every versioned contract package under
+  /// [roots] in [root] and returns the paths of the packages that were written.
+  static List<String> updateContractLocks(
+    Directory root, {
+    List<String> roots = defaultRoots,
+  }) {
     final written = <String>[];
-    final packages = contractsDir.listSync().whereType<Directory>().toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-    for (final package in packages) {
+    for (final package in discoverContractPackages(root, roots: roots)) {
       final surface = ContractSurface.extract(package);
       if (!surface.isVersioned) continue;
       surface.writeLock(package);
