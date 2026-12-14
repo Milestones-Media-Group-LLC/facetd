@@ -1,0 +1,18 @@
+name: hybrid_island_bridge
+description: Pure-Dart versioned wire protocol and bridge between a Jaspr SSR shell and a deferred Flutter Web MFE island.
+version: 0.1.0
+publish_to: "none"
+resolution: workspace
+repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  catalog_contract: any
+  checkout_contract: any
+  facetd_core: any
+  facetd_runtime: any
+
+dev_dependencies:
+  test: ^1.25.0

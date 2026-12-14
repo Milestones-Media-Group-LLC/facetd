@@ -330,9 +330,16 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
       _phase = _Phase.ready;
       _hostScope = component.app.registry.rootScope.createChildScope();
     } else if (resolution is JasprRouteMatched) {
-      _phase = _Phase.loading;
       _dropHostScope();
-      unawaited(_activate(resolution, generation));
+      final mfeId = resolution.mfeId!;
+      final bundle = component.app.registry.bundleById(mfeId);
+      if (component.app.registry.isLoaded(mfeId) &&
+          (bundle == null || bundle.guards.isEmpty)) {
+        _phase = _Phase.ready;
+      } else {
+        _phase = _Phase.loading;
+        unawaited(_activate(resolution, generation));
+      }
     }
     if (notify && mounted) setState(() {});
   }

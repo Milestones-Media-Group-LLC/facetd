@@ -387,3 +387,47 @@ nodes:
       - apps/launchpad_jaspr/test/launchpad_jaspr_test.dart
     contracts: [launchpad_tasks, navigation_graph, facetd_tokens]
     invariants: [INV-02, INV-06, INV-07]
+
+  - id: hybrid_island_bridge
+    path: packages/hybrid_island_bridge
+    layer: pure-dart-foundation
+    depends_on: [facetd_core, facetd_runtime, catalog_contract, checkout_contract]
+    related: [storefront_catalog_jaspr_mfe, hybrid_storefront_jaspr, hybrid_checkout_island]
+    tests:
+      - packages/hybrid_island_bridge/test/hybrid_island_bridge_test.dart
+    contracts: [catalog, checkout]
+    invariants: [INV-02, INV-03]
+
+  - id: storefront_catalog_jaspr_mfe
+    path: features/storefront_catalog_jaspr_mfe
+    layer: pure-dart-foundation
+    depends_on: [facetd_core, facetd_runtime, facetd_jaspr, facetd_tokens_jaspr, catalog_contract, checkout_contract, hybrid_island_bridge]
+    related: [hybrid_storefront_jaspr, hybrid_checkout_island]
+    tests:
+      - apps/hybrid_storefront_jaspr/test/hybrid_storefront_test.dart
+    contracts: [catalog, checkout, navigation_graph, facetd_tokens]
+    invariants: [INV-01, INV-02, INV-05, INV-06, INV-07]
+
+  - id: hybrid_storefront_jaspr
+    path: apps/hybrid_storefront_jaspr
+    layer: pure-dart-foundation
+    depends_on: [facetd_core, facetd_runtime, facetd_jaspr, facetd_tokens_jaspr, facetd_ui_jaspr, catalog_contract, checkout_contract, hybrid_island_bridge, storefront_catalog_jaspr_mfe]
+    related: [hybrid_checkout_island]
+    tests:
+      - apps/hybrid_storefront_jaspr/test/hybrid_storefront_test.dart
+    docs:
+      - docs/hybrid-jaspr-flutter-islands.md
+    contracts: [catalog, checkout, navigation_graph, facetd_tokens]
+    invariants: [INV-02, INV-06, INV-07]
+
+  - id: hybrid_checkout_island
+    path: apps/hybrid_checkout_island
+    layer: host-application
+    depends_on: [facetd_core, facetd_runtime, facetd_flutter, facetd_tokens_flutter, catalog_contract, checkout_contract, checkout_mfe, hybrid_island_bridge]
+    related: [hybrid_storefront_jaspr]
+    tests:
+      - apps/hybrid_checkout_island/test/hybrid_island_integration_test.dart
+    docs:
+      - docs/hybrid-jaspr-flutter-islands.md
+    contracts: [catalog, checkout, navigation_graph, facetd_tokens]
+    invariants: [INV-06, INV-07, INV-08]
