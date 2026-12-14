@@ -8,9 +8,22 @@ import 'graph_descriptor_surface.dart';
 /// Represents an architectural lint violation.
 class FacetdLintViolation {
   final String ruleId;
+
+  /// Granular machine-readable sub-code (e.g. `INV-07-DANGLING-ADDRESS`).
+  final String? subCode;
+
   final String message;
   final int offset;
   final int line;
+
+  /// 1-based column number in the source file.
+  final int column;
+
+  /// Character length of the highlighted span (`0` when point-located).
+  final int length;
+
+  /// Structured, actionable remediation guidance for humans and AI agents.
+  final String? remediation;
 
   /// Warnings are reported but do not fail the scan (e.g. INV-06 additive
   /// contract changes without a minor version bump).
@@ -18,11 +31,32 @@ class FacetdLintViolation {
 
   FacetdLintViolation({
     required this.ruleId,
+    this.subCode,
     required this.message,
     required this.offset,
     required this.line,
+    this.column = 1,
+    this.length = 0,
+    this.remediation,
     this.isWarning = false,
   });
+
+  /// Canonical sub-code, falling back to [ruleId] when none was specified.
+  String get effectiveSubCode => subCode ?? ruleId;
+
+  /// Serializes this violation into a deterministic JSON object.
+  Map<String, Object?> toJson({String? file}) => {
+    'file': ?file,
+    'ruleId': ruleId,
+    'subCode': effectiveSubCode,
+    'severity': isWarning ? 'warning' : 'error',
+    'message': message,
+    'offset': offset,
+    'line': line,
+    'column': column,
+    'length': length,
+    'remediation': ?remediation,
+  };
 
   @override
   String toString() =>
@@ -74,6 +108,7 @@ class FacetdLinter {
     'INV-06',
     'INV-07',
     'INV-08',
+    'INV-09',
   ];
 
   /// Analyzes a Dart source file and returns any architectural violations found.
@@ -141,9 +176,15 @@ List<FacetdLintViolation> _descriptorShapeViolations(String sourceCode) {
       if (!_importProblemPrefixes.any(problem.startsWith))
         FacetdLintViolation(
           ruleId: 'INV-07',
+          subCode: 'INV-07-NON-LITERAL-DESCRIPTOR',
           message: 'Non-literal descriptor: $problem',
           offset: 0,
           line: 1,
+          column: 1,
+          length: 0,
+          remediation:
+              'Keep *.descriptor.g.dart generated from build_runner using only '
+              'const literals, dotted enums, and spec constructors.',
         ),
   ];
 
@@ -151,26 +192,51 @@ List<FacetdLintViolation> _descriptorShapeViolations(String sourceCode) {
   for (final node in surface.nodes) {
     final id = node.id;
     if (id == null || seen.add(id)) continue;
+    final needle = "id: '$id'";
+    final firstIndex = sourceCode.indexOf(needle);
+    final span = _spanOf(
+      sourceCode,
+      needle,
+      startFrom: firstIndex >= 0 ? firstIndex + needle.length : 0,
+    );
     violations.add(
       FacetdLintViolation(
         ruleId: 'INV-07',
+        subCode: 'INV-07-ID-CLASH',
         message: 'IdClash: node "$id" is declared more than once.',
-        offset: 0,
-        line: _lineOf(sourceCode, "id: '$id'"),
+        offset: span.offset,
+        line: span.line,
+        column: span.column,
+        length: span.length,
+        remediation:
+            'Assign a unique `@MicroRoute(..., id: ...)` to each route node in '
+            'this descriptor and re-run `dart run melos run codegen`.',
       ),
     );
   }
   return violations;
 }
 
-int _lineOf(String source, String needle) {
-  final index = source.indexOf(needle);
-  if (index < 0) return 1;
-  var line = 1;
-  for (var i = 0; i < index; i++) {
-    if (source.codeUnitAt(i) == 10) line++;
+({int offset, int line, int column, int length}) _spanOf(
+  String source,
+  String needle, {
+  int startFrom = 0,
+}) {
+  var index = source.indexOf(needle, startFrom);
+  if (index < 0 && startFrom > 0) {
+    index = source.indexOf(needle);
   }
-  return line;
+  if (index < 0) return (offset: 0, line: 1, column: 1, length: 0);
+  var line = 1;
+  var lastNewline = -1;
+  for (var i = 0; i < index; i++) {
+    if (source.codeUnitAt(i) == 10) {
+      line++;
+      lastNewline = i;
+    }
+  }
+  final column = index - lastNewline;
+  return (offset: index, line: line, column: column, length: needle.length);
 }
 
 /// Describes where a file sits in the workspace layout.
@@ -273,13 +339,24 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
   /// Sealed classes that are a `MicroNodeAddress` root, or extend one.
   final Set<String> _addressRoots = <String>{};
 
-  void _report(String ruleId, String message, AstNode node) {
+  void _report(
+    String ruleId,
+    String message,
+    AstNode node, {
+    String? subCode,
+    String? remediation,
+  }) {
+    final loc = lineInfo.getLocation(node.offset);
     violations.add(
       FacetdLintViolation(
         ruleId: ruleId,
+        subCode: subCode,
         message: message,
         offset: node.offset,
-        line: lineInfo.getLocation(node.offset).lineNumber,
+        line: loc.lineNumber,
+        column: loc.columnNumber,
+        length: node.length,
+        remediation: remediation,
       ),
     );
   }
@@ -338,6 +415,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Cross-MFE import detected: "$uri". Communication must occur '
               'strictly via contracts over MicroContractBus.',
           node,
+          subCode: 'INV-01-CROSS-MFE-IMPORT',
+          remediation:
+              'Remove the import of "$importedPackage" and communicate through '
+              'a pure-Dart `contracts/*_contract` package over MicroContractBus.',
         );
       }
     }
@@ -349,6 +430,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'INV-02',
           'Pure Dart contract violated: contracts must not import "$uri".',
           node,
+          subCode: 'INV-02-FLUTTER-IMPORT',
+          remediation:
+              'Remove the Flutter/UI import "$uri" from this pure-Dart package '
+              'and move Flutter-specific code to a Flutter adapter package.',
         );
       }
     } else if (_isLegacyBundledUiUri(uri)) {
@@ -359,6 +444,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'Use package:material_ui/material_ui.dart or '
             'package:cupertino_ui/cupertino_ui.dart instead.',
         node,
+        subCode: 'INV-08-LEGACY-UI-IMPORT',
+        remediation: uri.contains('cupertino')
+            ? "Replace with `import 'package:cupertino_ui/cupertino_ui.dart';`."
+            : "Replace with `import 'package:material_ui/material_ui.dart';`.",
       );
     }
 
@@ -369,6 +458,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Descriptor import whitelist: "$uri" must be a plain import of '
               'facetd_core or a *_contract library.',
           node,
+          subCode: 'INV-07-DISALLOWED-DESCRIPTOR-IMPORT',
+          remediation:
+              'Remove `deferred`/combinators from this descriptor import and '
+              'regenerate via `dart run melos run codegen`.',
         );
       } else if (uri.isEmpty || !descriptorImportAllowed(uri)) {
         _report(
@@ -376,6 +469,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Descriptor import whitelist: "$uri" is not package:facetd_core '
               'or a *_contract library.',
           node,
+          subCode: 'INV-07-DISALLOWED-DESCRIPTOR-IMPORT',
+          remediation:
+              'Only import `package:facetd_core/...` or `package:*_contract/...` '
+              'inside `*.descriptor.g.dart`.',
         );
       }
     } else if (uri.startsWith('package:')) {
@@ -392,6 +489,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Non-deferred MFE import: "$uri". UI MFE libraries are loaded with '
               '`deferred as`; only *.descriptor.g.dart is imported eagerly.',
           node,
+          subCode: 'INV-07-NON-DEFERRED-IMPORT',
+          remediation:
+              "Change to `import '$uri' deferred as $importedPackage;` or "
+              'import its `*.descriptor.g.dart` file if only metadata is needed.',
         );
       }
     }
@@ -408,6 +509,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'INV-02',
           'Pure Dart contract violated: contracts must not export "$uri".',
           node,
+          subCode: 'INV-02-FLUTTER-EXPORT',
+          remediation:
+              'Remove the Flutter/UI export "$uri" from this pure-Dart package.',
         );
       }
     } else if (_isLegacyBundledUiUri(uri)) {
@@ -417,6 +521,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'Use package:material_ui/material_ui.dart or '
             'package:cupertino_ui/cupertino_ui.dart instead.',
         node,
+        subCode: 'INV-08-LEGACY-UI-EXPORT',
+        remediation: uri.contains('cupertino')
+            ? "Replace with `export 'package:cupertino_ui/cupertino_ui.dart';`."
+            : "Replace with `export 'package:material_ui/material_ui.dart';`.",
       );
     }
     super.visitExportDirective(node);
@@ -460,6 +568,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             "Contract class '$className' must be sealed or final so "
                 'MicroContractBus switches stay exhaustive.',
             node,
+            subCode: 'INV-03-UNSEALED-CONTRACT',
+            remediation:
+                "Mark `$className` as `sealed class` (for roots) or `final class` (for leaves).",
           );
         }
       }
@@ -475,6 +586,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           "Address class '$className' must be a sealed root. Final leaves "
               'extend that root.',
           node,
+          subCode: 'INV-03-UNSEALED-ADDRESS-ROOT',
+          remediation: "Change `$className` to `sealed class $className implements MicroNodeAddress`.",
         );
       }
 
@@ -487,6 +600,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'INV-03',
             "Address leaf '$className' must have a const constructor.",
             node,
+            subCode: 'INV-03-NON-CONST-ADDRESS',
+            remediation: "Add a `const $className(...)` constructor.",
           );
         }
         if (!_hasNodeId(node)) {
@@ -494,6 +609,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'INV-03',
             "Address leaf '$className' must declare static const String nodeId.",
             node,
+            subCode: 'INV-03-MISSING-NODE-ID',
+            remediation:
+                "Add `static const String nodeId = '<contract>.<route>';` to `$className`.",
           );
         }
       }
@@ -515,6 +633,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             "Route builder '$name' must wrap every mounted MFE route in "
                 'MicroBoundary.',
             node,
+            subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
+            remediation:
+                'Wrap the returned route subtree in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
           );
         }
       } else if (name == 'builders' && node.isGetter) {
@@ -563,6 +684,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
         "Route builder 'builders' must wrap every mounted MFE route in "
             'MicroBoundary.',
         reportTarget,
+        subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
+        remediation:
+            'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
       );
     }
   }
@@ -580,6 +704,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               "Route builder 'builders' entry must wrap every mounted MFE "
                   'route in MicroBoundary.',
               element,
+              subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
+              remediation:
+                  'Wrap this `builders` map entry in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
             );
           }
         }
@@ -594,6 +721,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
         "Route builder 'builders' must wrap every mounted MFE route in "
             'MicroBoundary.',
         reportTarget,
+        subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
+        remediation:
+            'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
       );
     }
   }
@@ -609,6 +739,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Raw Color literal detected in feature MFE. State must be '
               'projected onto FacetdDesignTokens.',
           node,
+          subCode: 'INV-04-RAW-COLOR-LITERAL',
+          remediation:
+              'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }
@@ -625,10 +758,46 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Raw Color literal detected in feature MFE. State must be '
               'projected onto FacetdDesignTokens.',
           node,
+          subCode: 'INV-04-RAW-COLOR-LITERAL',
+          remediation:
+              'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }
+
+    // INV-09: Disallow direct Navigator.pushNamed calls inside feature MFEs.
+    if (_context.isFeatureFile &&
+        !_context.allowsEagerMfeImport &&
+        _isNavigatorPushNamed(node)) {
+      _report(
+        'INV-09',
+        'Direct Navigator.pushNamed call detected in feature MFE. '
+            'Route navigation must go through MicroNavigation / MicroRouterDelegate.',
+        node,
+        subCode: 'INV-09-NAVIGATOR-PUSH-NAMED',
+        remediation:
+            'Replace `Navigator.pushNamed(...)` with `MicroNavigation.of(context).push(...)` '
+            'using typed contract route constants or addresses.',
+      );
+    }
+
     super.visitMethodInvocation(node);
+  }
+
+  static bool _isNavigatorPushNamed(MethodInvocation node) {
+    if (node.methodName.name != 'pushNamed') return false;
+    final target = node.target;
+    if (target is SimpleIdentifier && target.name == 'Navigator') {
+      return true;
+    }
+    if (target is MethodInvocation &&
+        target.target is SimpleIdentifier &&
+        (target.target! as SimpleIdentifier).name == 'Navigator' &&
+        (target.methodName.name == 'of' ||
+            target.methodName.name == 'maybeOf')) {
+      return true;
+    }
+    return false;
   }
 
   @override
@@ -641,6 +810,9 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           'Raw Colors.* constant detected in feature MFE. State must be '
               'projected onto FacetdDesignTokens.',
           node,
+          subCode: 'INV-04-RAW-COLORS-CONST',
+          remediation:
+              'Replace `Colors.*` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }

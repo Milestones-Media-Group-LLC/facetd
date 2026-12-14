@@ -3,15 +3,19 @@
 /// Usage:
 ///
 /// ```sh
-/// dart run packages/facetd_lints/bin/facetd_lint.dart [root-dir] [--quiet]
+/// dart run packages/facetd_lints/bin/facetd_lint.dart [root-dir] [--quiet] [--json | --sarif | --introspect]
 /// dart run packages/facetd_lints/bin/facetd_lint.dart --update-contract-locks
 /// ```
 ///
 /// `--update-contract-locks` rewrites `contracts/*/contract.lock.json` from
 /// the current contract sources (INV-06 baseline) instead of linting.
+/// `--json` emits deterministic machine-readable JSON diagnostics.
+/// `--sarif` emits SARIF v2.1.0 for GitHub Code Scanning / IDE integration.
+/// `--introspect` emits the unified AST introspection JSON schema over
+/// contracts, graph descriptors, and Mermaid topology.
 ///
 /// Exit codes: `0` when the workspace is clean, `1` when violations exist,
-/// `2` when the workspace root cannot be located.
+/// `2` when the workspace root cannot be located or arguments are invalid.
 library;
 
 import 'dart:io';
@@ -25,11 +29,21 @@ const int exitNoRoot = 2;
 void main(List<String> arguments) {
   final quiet = arguments.contains('--quiet');
   final updateLocks = arguments.contains('--update-contract-locks');
+  final jsonOutput = arguments.contains('--json');
+  final sarifOutput = arguments.contains('--sarif');
+  final introspectOutput = arguments.contains('--introspect');
   final positional = arguments.where((a) => !a.startsWith('--')).toList();
 
-  if (positional.length > 1) {
+  final modeCount = [
+    updateLocks,
+    jsonOutput,
+    sarifOutput,
+    introspectOutput,
+  ].where((enabled) => enabled).length;
+  if (positional.length > 1 || modeCount > 1) {
     stderr.writeln(
-      'Usage: facetd_lint [root-dir] [--quiet] [--update-contract-locks]',
+      'Usage: facetd_lint [root-dir] [--quiet] '
+      '[--json | --sarif | --introspect | --update-contract-locks]',
     );
     exit(exitNoRoot);
   }
@@ -45,7 +59,7 @@ void main(List<String> arguments) {
     final located = FacetdWorkspaceScanner.locateWorkspaceRoot(
       Directory.current,
     );
-    if (located == null) {
+    if (located == null && !jsonOutput && !sarifOutput && !introspectOutput) {
       stderr.writeln(
         'facetd_lint: could not locate a workspace root (pubspec.yaml with a '
         '`workspace:` key) above ${Directory.current.path}; '
@@ -70,7 +84,23 @@ void main(List<String> arguments) {
     exit(exitClean);
   }
 
+  if (introspectOutput) {
+    final snapshot = FacetdWorkspaceIntrospection.scan(root);
+    stdout.write(snapshot.renderJson());
+    exit(exitClean);
+  }
+
   final report = FacetdWorkspaceScanner.scan(root);
+
+  if (jsonOutput) {
+    stdout.write(report.renderJson());
+    exit(report.isClean ? exitClean : exitViolations);
+  }
+
+  if (sarifOutput) {
+    stdout.write(report.renderSarif());
+    exit(report.isClean ? exitClean : exitViolations);
+  }
 
   if (!quiet) {
     stdout.writeln('Scanning ${report.rootPath}');

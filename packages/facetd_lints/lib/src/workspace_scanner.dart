@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'contract_surface.dart';
@@ -117,6 +118,98 @@ class FacetdLintReport {
       );
     return buffer.toString();
   }
+
+  /// Machine-readable JSON representation of this lint report.
+  Map<String, Object?> toJson() => {
+    'schemaVersion': '1.0.0',
+    'rootPath': rootPath,
+    'filesScanned': filesScanned,
+    'elapsedMs': elapsed.inMilliseconds,
+    'totalViolations': totalViolations,
+    'totalWarnings': totalWarnings,
+    'isClean': isClean,
+    'countsByRule': countsByRule,
+    'violations': [
+      for (final file in files)
+        for (final violation in file.violations)
+          violation.toJson(file: file.path),
+    ],
+  };
+
+  /// Pretty-printed JSON representation of this lint report.
+  String renderJson() =>
+      '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
+
+  /// SARIF v2.1.0 representation of this lint report for GitHub Code Scanning
+  /// and IDE diagnostics.
+  Map<String, Object?> toSarif() => {
+    r'$schema': 'https://json.schemastore.org/sarif-2.1.0.json',
+    'version': '2.1.0',
+    'runs': [
+      {
+        'tool': {
+          'driver': {
+            'name': 'facetd_lint',
+            'informationUri':
+                'https://github.com/Milestones-Media-Group-LLC/flutter_mfe',
+            'rules': [
+              for (final id in FacetdLinter.ruleIds)
+                {
+                  'id': id,
+                  'shortDescription': {
+                    'text': _ruleDescriptions[id] ?? 'Facetd invariant $id',
+                  },
+                },
+            ],
+          },
+        },
+        'results': [
+          for (final file in files)
+            for (final violation in file.violations)
+              {
+                'ruleId': violation.ruleId,
+                'level': violation.isWarning ? 'warning' : 'error',
+                'message': {'text': violation.message},
+                'locations': [
+                  {
+                    'physicalLocation': {
+                      'artifactLocation': {'uri': file.path},
+                      'region': {
+                        'startLine': violation.line,
+                        'startColumn': violation.column,
+                        'charOffset': violation.offset,
+                        if (violation.length > 0)
+                          'charLength': violation.length,
+                      },
+                    },
+                  },
+                ],
+                'properties': {
+                  'subCode': violation.effectiveSubCode,
+                  if (violation.remediation != null)
+                    'remediation': violation.remediation,
+                },
+              },
+        ],
+      },
+    ],
+  };
+
+  /// Pretty-printed SARIF v2.1.0 JSON representation of this lint report.
+  String renderSarif() =>
+      '${const JsonEncoder.withIndent('  ').convert(toSarif())}\n';
+
+  static const Map<String, String> _ruleDescriptions = <String, String>{
+    'INV-01': 'Feature MFEs must not import other feature MFEs directly.',
+    'INV-02': 'Contracts and facetd_core must remain pure Dart.',
+    'INV-03': 'Contract types must be sealed/final with const address leaves.',
+    'INV-04': 'Feature MFEs must use FacetdDesignTokens instead of raw Colors.',
+    'INV-05': 'MFE route builders must wrap mounted routes in MicroBoundary.',
+    'INV-06': 'Contract surface changes must follow semantic versioning.',
+    'INV-07': 'Graph descriptors must be literal, deferred, and clash-free.',
+    'INV-08': 'Use separated material_ui/cupertino_ui instead of bundled UI.',
+    'INV-09': 'Feature MFEs must not call Navigator.pushNamed directly.',
+  };
 }
 
 /// Walks the workspace and runs [FacetdLinter] over every Dart file.
@@ -230,18 +323,7 @@ class FacetdWorkspaceScanner {
         final packages = contractsDir.listSync().whereType<Directory>().toList()
           ..sort((a, b) => a.path.compareTo(b.path));
         for (final package in packages) {
-          final violations = checkContractPackage(package);
-          if (violations.isNotEmpty) {
-            results.add(
-              FacetdLintFileResult(
-                path: _relativePath(
-                  '${package.path}${Platform.pathSeparator}$contractLockFileName',
-                  rootPrefix,
-                ),
-                violations: violations,
-              ),
-            );
-          }
+          _merge(results, _checkContractPackageLocated(package, rootPrefix));
         }
       }
     }
@@ -290,30 +372,34 @@ class FacetdWorkspaceScanner {
           seenPackage[route.value] = entry.key;
         }
       }
-      final clashes = <FacetdLintViolation>[];
       for (final owner in owners.entries) {
         if (owner.value.length < 2) continue;
-        clashes.add(
-          FacetdLintViolation(
-            ruleId: 'INV-07',
-            message:
-                'IdClash: address nodeId "${owner.key}" is declared by '
-                '${owner.value.join(' and ')}.',
-            offset: 0,
-            line: 1,
-          ),
-        );
-      }
-      if (clashes.isNotEmpty) {
+        final located = _locateNodeId(files, owner.key);
         results.add(
           FacetdLintFileResult(
-            path: files.first.relativePath,
-            violations: clashes,
+            path: located.path,
+            violations: [
+              FacetdLintViolation(
+                ruleId: 'INV-07',
+                subCode: 'INV-07-ID-CLASH',
+                message:
+                    'IdClash: address nodeId "${owner.key}" is declared by '
+                    '${owner.value.join(' and ')}.',
+                offset: located.span.offset,
+                line: located.span.line,
+                column: located.span.column,
+                length: located.span.length,
+                remediation:
+                    'Give each MicroNodeAddress subclass a globally unique '
+                    'static const String nodeId.',
+              ),
+            ],
           ),
         );
       }
     }
 
+    final sortedNodeIds = nodeIds.toList()..sort();
     for (final file in sources) {
       if (!GraphDescriptorSurface.isDescriptorPath(file.relativePath)) continue;
       final surface = GraphDescriptorSurface.fromSources([file.source]);
@@ -322,17 +408,25 @@ class FacetdWorkspaceScanner {
         if (node.kind != 'mount') continue;
         final addressId = node.addressId;
         if (addressId != null && nodeIds.contains(addressId)) continue;
+        final span = addressId == null
+            ? _spanOf(file.source, "id: '${node.id}'")
+            : _spanOf(file.source, "addressId: '$addressId'");
+        final availableHint = sortedNodeIds.isEmpty
+            ? 'Declare a MicroNodeAddress subclass with static const String nodeId in a contracts/* package.'
+            : 'Use a declared contract nodeId (${sortedNodeIds.join(', ')}) or add a matching MicroNodeAddress.';
         dangling.add(
           FacetdLintViolation(
             ruleId: 'INV-07',
+            subCode: 'INV-07-DANGLING-ADDRESS',
             message: addressId == null
                 ? 'DanglingAddress: mount "${node.id}" has no addressId.'
                 : 'DanglingAddress: mount "${node.id}" references "$addressId", '
                       'which is not a contract nodeId.',
-            offset: 0,
-            line: addressId == null
-                ? 1
-                : _lineOf(file.source, "addressId: '$addressId'"),
+            offset: span.offset,
+            line: span.line,
+            column: span.column,
+            length: span.length,
+            remediation: availableHint,
           ),
         );
       }
@@ -381,57 +475,172 @@ class FacetdWorkspaceScanner {
     return segments[index + 1];
   }
 
-  static int _lineOf(String source, String needle) {
+  static ({int offset, int line, int column, int length}) _spanOf(
+    String source,
+    String needle,
+  ) {
     final index = source.indexOf(needle);
-    if (index < 0) return 1;
+    if (index < 0) return (offset: 0, line: 1, column: 1, length: 0);
     var line = 1;
+    var lastNewline = -1;
     for (var i = 0; i < index; i++) {
-      if (source.codeUnitAt(i) == 10) line++;
+      if (source.codeUnitAt(i) == 10) {
+        line++;
+        lastNewline = i;
+      }
     }
-    return line;
+    return (
+      offset: index,
+      line: line,
+      column: index - lastNewline,
+      length: needle.length,
+    );
+  }
+
+  static ({String path, ({int offset, int line, int column, int length}) span})
+  _locateNodeId(List<_SourceFile> files, String nodeId) {
+    final singleQuoted = "'$nodeId'";
+    final doubleQuoted = '"$nodeId"';
+    for (final file in files) {
+      if (file.source.contains(singleQuoted)) {
+        return (
+          path: file.relativePath,
+          span: _spanOf(file.source, singleQuoted),
+        );
+      }
+      if (file.source.contains(doubleQuoted)) {
+        return (
+          path: file.relativePath,
+          span: _spanOf(file.source, doubleQuoted),
+        );
+      }
+    }
+    return (
+      path: files.first.relativePath,
+      span: (offset: 0, line: 1, column: 1, length: 0),
+    );
   }
 
   /// INV-06 for one `contracts/*` package: diffs its current surface against
   /// `contract.lock.json`. Unversioned packages (no `@MicroContract`) are
   /// skipped; a versioned package without a lock is a violation.
   static List<FacetdLintViolation> checkContractPackage(Directory package) {
+    final located = _checkContractPackageLocated(
+      package,
+      _withTrailingSeparator(package.absolute.path),
+    );
+    return [for (final file in located) ...file.violations];
+  }
+
+  static List<FacetdLintFileResult> _checkContractPackageLocated(
+    Directory package,
+    String rootPrefix,
+  ) {
     final current = ContractSurface.extract(package);
     if (!current.isVersioned) return const [];
 
-    FacetdLintViolation violation(String message, {bool isWarning = false}) =>
-        FacetdLintViolation(
-          ruleId: 'INV-06',
-          message: message,
-          offset: 0,
-          line: 1,
-          isWarning: isWarning,
-        );
+    final byPath = <String, List<FacetdLintViolation>>{};
+    final lockRelPath = _relativePath(
+      '${package.path}${Platform.pathSeparator}$contractLockFileName',
+      rootPrefix,
+    );
+    final annotationSpan = current.annotationSpan;
+    final annotationPath = annotationSpan == null
+        ? lockRelPath
+        : _relativePath(
+            '${package.path}${Platform.pathSeparator}${annotationSpan.file}',
+            rootPrefix,
+          );
+
+    void addViolation({
+      required String path,
+      required String subCode,
+      required String message,
+      ContractSourceSpan? span,
+      String? remediation,
+      bool isWarning = false,
+    }) {
+      byPath
+          .putIfAbsent(path, () => [])
+          .add(
+            FacetdLintViolation(
+              ruleId: 'INV-06',
+              subCode: subCode,
+              message: message,
+              offset: span?.offset ?? 0,
+              line: span?.line ?? 1,
+              column: span?.column ?? 1,
+              length: span?.length ?? 0,
+              remediation: remediation,
+              isWarning: isWarning,
+            ),
+          );
+    }
 
     final lock = ContractSurface.readLock(package);
     if (lock == null) {
-      return [
-        violation(
-          'Contract "${current.name}" has no $contractLockFileName; run '
-          '`facetd_lint --update-contract-locks` and commit it.',
-        ),
-      ];
+      addViolation(
+        path: lockRelPath,
+        subCode: 'INV-06-MISSING-LOCK',
+        message:
+            'Contract "${current.name}" has no $contractLockFileName; run '
+            '`facetd_lint --update-contract-locks` and commit it.',
+        remediation:
+            'Run `dart run packages/facetd_lints/bin/facetd_lint.dart '
+            '--update-contract-locks` and commit $contractLockFileName.',
+      );
+    } else {
+      for (final problem in current.locatedProblems) {
+        addViolation(
+          path: _relativePath(
+            '${package.path}${Platform.pathSeparator}${problem.span.file}',
+            rootPrefix,
+          ),
+          subCode: problem.subCode,
+          message: problem.message,
+          span: problem.span,
+          remediation: problem.remediation,
+        );
+      }
+
+      final diff = ContractDiff.compare(lock, current);
+      for (final change in diff.unversionedBreaking) {
+        addViolation(
+          path: annotationPath,
+          subCode: 'INV-06-UNVERSIONED-BREAKING',
+          message:
+              '$change Breaking change to "${current.name}" requires a major '
+              'version bump (lock: ${lock.version}, now: ${current.version}).',
+          span: annotationSpan,
+          remediation:
+              'Bump the major version in @MicroContract(version: ...) and '
+              'pubspec.yaml, then run `facetd_lint --update-contract-locks`.',
+        );
+      }
+      for (final change in diff.unversionedAdditive) {
+        addViolation(
+          path: annotationPath,
+          subCode: 'INV-06-UNVERSIONED-ADDITIVE',
+          message:
+              '$change Additive change to "${current.name}" should bump the '
+              'minor version (lock: ${lock.version}, now: ${current.version}).',
+          span: annotationSpan,
+          remediation:
+              'Bump the minor version in @MicroContract(version: ...) and '
+              'pubspec.yaml, then run `facetd_lint --update-contract-locks`.',
+          isWarning: true,
+        );
+      }
     }
 
-    final diff = ContractDiff.compare(lock, current);
-    return [
-      for (final problem in current.problems) violation(problem),
-      for (final change in diff.unversionedBreaking)
-        violation(
-          '$change Breaking change to "${current.name}" requires a major '
-          'version bump (lock: ${lock.version}, now: ${current.version}).',
+    final results = <FacetdLintFileResult>[
+      for (final entry in byPath.entries)
+        FacetdLintFileResult(
+          path: entry.key,
+          violations: entry.value..sort((a, b) => a.offset.compareTo(b.offset)),
         ),
-      for (final change in diff.unversionedAdditive)
-        violation(
-          '$change Additive change to "${current.name}" should bump the minor '
-          'version (lock: ${lock.version}, now: ${current.version}).',
-          isWarning: true,
-        ),
-    ];
+    ]..sort((a, b) => a.path.compareTo(b.path));
+    return results;
   }
 
   /// Rewrites `contract.lock.json` for every versioned `contracts/*` package

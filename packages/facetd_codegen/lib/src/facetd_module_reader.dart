@@ -31,6 +31,8 @@ class FacetdModuleModel {
   final List<FacetdRouteSpec> routes;
   final bool hasOnRegisterHook;
   final bool onRegisterTakesScope;
+  final Element? element;
+  final Map<String, Element> routeElements;
 
   const FacetdModuleModel({
     required this.className,
@@ -43,6 +45,8 @@ class FacetdModuleModel {
     required this.routes,
     required this.hasOnRegisterHook,
     this.onRegisterTakesScope = false,
+    this.element,
+    this.routeElements = const {},
   });
 
   String get implementationClassName => sourceClassName ?? className;
@@ -87,6 +91,8 @@ Future<FacetdModuleModel> readFacetdModule(
     routes: extracted.routes,
     hasOnRegisterHook: extracted.hasOnRegisterHook,
     onRegisterTakesScope: extracted.onRegisterTakesScope,
+    element: element,
+    routeElements: extracted.routeElements,
   );
 }
 
@@ -143,6 +149,8 @@ Future<FacetdModuleModel> readFacetdTargetModule(
     routes: extracted.routes,
     hasOnRegisterHook: extracted.hasOnRegisterHook,
     onRegisterTakesScope: extracted.onRegisterTakesScope,
+    element: element,
+    routeElements: extracted.routeElements,
   );
 }
 
@@ -178,6 +186,7 @@ class _ExtractedModuleData {
   final Map<String, String> requires;
   final List<FacetdIntentSpec> intents;
   final List<FacetdRouteSpec> routes;
+  final Map<String, Element> routeElements;
   final bool hasOnRegisterHook;
   final bool onRegisterTakesScope;
 
@@ -186,6 +195,7 @@ class _ExtractedModuleData {
     required this.requires,
     required this.intents,
     required this.routes,
+    required this.routeElements,
     required this.hasOnRegisterHook,
     required this.onRegisterTakesScope,
   });
@@ -224,6 +234,7 @@ Future<_ExtractedModuleData> _extractModuleData(
   ]);
 
   final routes = <FacetdRouteSpec>[];
+  final routeElements = <String, Element>{};
   var hasOnRegisterHook = false;
   var onRegisterTakesScope = false;
   MethodElement? onRegister;
@@ -371,20 +382,20 @@ Future<_ExtractedModuleData> _extractModuleData(
       );
     }
 
-    routes.add(
-      FacetdRouteSpec(
-        methodName: method.name ?? '',
-        isStatic: method.isStatic,
-        path: path,
-        transition: transition,
-        parameters: params,
-        nodeId: nodeId,
-        parentId: parentId,
-        shell: shell,
-        requiredCaps: requiredCaps,
-        isViewController: isViewController,
-      ),
+    final spec = FacetdRouteSpec(
+      methodName: method.name ?? '',
+      isStatic: method.isStatic,
+      path: path,
+      transition: transition,
+      parameters: params,
+      nodeId: nodeId,
+      parentId: parentId,
+      shell: shell,
+      requiredCaps: requiredCaps,
+      isViewController: isViewController,
     );
+    routes.add(spec);
+    routeElements[spec.resolvedId] = method;
   }
 
   final knownIds = <String>{};
@@ -412,6 +423,7 @@ Future<_ExtractedModuleData> _extractModuleData(
     requires: requiresMap,
     intents: intents,
     routes: routes,
+    routeElements: routeElements,
     hasOnRegisterHook: hasOnRegisterHook,
     onRegisterTakesScope: onRegisterTakesScope,
   );

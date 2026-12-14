@@ -21,9 +21,9 @@ dependencies:
     sdk: flutter
   material_ui: ^1.13.0
   facetd_tokens_core: ^0.1.0
+  source_gen: ^4.2.4
 
 dev_dependencies:
   build_runner: ^2.4.0
-  source_gen: ^4.2.4
   flutter_test:
     sdk: flutter

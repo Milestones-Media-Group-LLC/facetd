@@ -91,6 +91,9 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.scope, widget.scope)) {
       _effectiveScope = null;
+      if (!oldWidget.scope.isDisposed) {
+        oldWidget.scope.dispose();
+      }
     }
   }
 
