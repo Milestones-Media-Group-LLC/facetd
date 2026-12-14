@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_jaspr/facetd_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';

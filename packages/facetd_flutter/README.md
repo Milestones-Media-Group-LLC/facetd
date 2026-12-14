@@ -10,13 +10,13 @@ The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Grou
 - `MicroApp`, `MicroRouterConfig`, and `MicroNavigation`: a `Router` built on the typed navigation graph, with deep links, shell navigators, guards, and capability checks.
 - `FacetdLoader`: deferred loading with on-demand, eager, and idle-prefetch policies, automatic retry, and a `FacetdBundlesPanel` for debugging load states.
 - Opt-in tracing (`MicroTraceInterceptor`) and fault reporting (`InMemoryFaultReporter`).
+- Re-exports `facetd_core` and `facetd_runtime` so Flutter MFEs and hosts only need a single `package:facetd_flutter/facetd_flutter.dart` import.
 
 ## Installation
 
 ```yaml
 dependencies:
   facetd_flutter: ^0.1.0
-  facetd_core: ^0.1.0
 
 dev_dependencies:
   build_runner: ^2.4.0

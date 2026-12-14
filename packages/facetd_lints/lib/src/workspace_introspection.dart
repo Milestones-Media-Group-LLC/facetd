@@ -50,20 +50,13 @@ class FacetdWorkspaceIntrospection {
         ? absoluteRoot.path
         : '${absoluteRoot.path}${Platform.pathSeparator}';
 
-    final contracts = <String, ContractSurface>{};
-    if (roots.contains('contracts')) {
-      final contractsDir = Directory(
-        '${absoluteRoot.path}${Platform.pathSeparator}contracts',
-      );
-      if (contractsDir.existsSync()) {
-        final packages = contractsDir.listSync().whereType<Directory>().toList()
-          ..sort((a, b) => a.path.compareTo(b.path));
-        for (final pkg in packages) {
-          final name = _baseName(pkg.path);
-          contracts[name] = ContractSurface.extract(pkg);
-        }
-      }
-    }
+    final contracts = <String, ContractSurface>{
+      for (final pkg in FacetdWorkspaceScanner.discoverContractPackages(
+        absoluteRoot,
+        roots: roots,
+      ))
+        _baseName(pkg.path): ContractSurface.extract(pkg),
+    };
 
     final descriptors = <WorkspaceDescriptorEntry>[];
     for (final rootName in roots) {
@@ -152,7 +145,8 @@ class FacetdWorkspaceIntrospection {
       ? '${const JsonEncoder.withIndent('  ').convert(toJson())}\n'
       : '${jsonEncode(toJson())}\n';
 
-  static String _safe(String raw) => raw.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
+  static String _safe(String raw) =>
+      raw.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
 
   static String _label(GraphNodeSurface node) => switch (node.kind) {
     'page' => '${node.id} (page)',

@@ -111,6 +111,13 @@ class FacetdLinter {
     'INV-09',
   ];
 
+  static const Set<String> _defaultScanRoots = <String>{
+    'apps',
+    'packages',
+    'contracts',
+    'features',
+  };
+
   /// Analyzes a Dart source file and returns any architectural violations found.
   ///
   /// [filePath] should be the workspace-root-relative path using forward
@@ -120,11 +127,20 @@ class FacetdLinter {
   /// `*.descriptor.g.dart`. The workspace scanner fills this in. An import of
   /// one of those packages must be `deferred` unless it is the descriptor
   /// library, a same-package import, or a test/sandbox file.
+  ///
+  /// Rules whose IDs appear in [disabledRules] (case-insensitive) are omitted
+  /// from the returned violations. [scanRoots] overrides the top-level
+  /// directories used to resolve package boundaries.
   static List<FacetdLintViolation> analyzeSource({
     required String filePath,
     required String sourceCode,
     Set<String> deferredMfePackages = const {},
+    Set<String> disabledRules = const {},
+    Set<String> scanRoots = _defaultScanRoots,
   }) {
+    final normalizedDisabled = <String>{
+      for (final rule in disabledRules) rule.trim().toUpperCase(),
+    };
     final violations = <FacetdLintViolation>[];
     final parseResult = parseString(
       content: sourceCode,
@@ -139,11 +155,16 @@ class FacetdLinter {
       lineInfo: lineInfo,
       violations: violations,
       deferredMfePackages: deferredMfePackages,
+      scanRoots: scanRoots,
     );
     unit.accept(visitor);
 
     if (GraphDescriptorSurface.isDescriptorPath(normalized)) {
       violations.addAll(_descriptorShapeViolations(sourceCode));
+    }
+
+    if (normalizedDisabled.isNotEmpty) {
+      violations.removeWhere((v) => normalizedDisabled.contains(v.ruleId));
     }
 
     violations.sort((a, b) => a.offset.compareTo(b.offset));
@@ -242,8 +263,12 @@ List<FacetdLintViolation> _descriptorShapeViolations(String sourceCode) {
 /// Describes where a file sits in the workspace layout.
 class _FileContext {
   final String filePath;
+  final Set<String> scanRoots;
 
-  _FileContext(this.filePath);
+  _FileContext(
+    this.filePath, {
+    this.scanRoots = FacetdLinter._defaultScanRoots,
+  });
 
   static const Set<String> _pureDartPackages = <String>{
     'facetd_core',
@@ -256,13 +281,17 @@ class _FileContext {
     'facetd_jaspr_codegen',
   };
 
-  late final bool isFeatureFile = _segmentIndex('features') != -1;
+  late final bool isFeatureFile =
+      _segmentIndex('features') != -1 ||
+      (workspacePackage?.endsWith('_mfe') ?? false);
 
-  /// Under `contracts/` — subject to INV-02 and INV-03.
-  late final bool isContractFile = _segmentIndex('contracts') != -1;
+  /// Under `contracts/` (or a `*_contract` package under custom roots) —
+  /// subject to INV-02 and INV-03.
+  late final bool isContractFile =
+      _segmentIndex('contracts') != -1 ||
+      (workspacePackage?.endsWith('_contract') ?? false);
 
-  /// Package directory name immediately under `contracts/`, `features/`,
-  /// `packages/`, or `apps/`.
+  /// Package directory name immediately under any configured scan root.
   late final String? workspacePackage = _resolveWorkspacePackage();
 
   /// Must stay pure Dart (INV-02): `contracts/*`, pure-Dart packages,
@@ -272,8 +301,9 @@ class _FileContext {
       isContractFile || _isPureDartPackage(workspacePackage);
 
   /// The package name of the enclosing feature, e.g. `catalog_mfe` for
-  /// `features/catalog_mfe/lib/x.dart`. Null when not under `features/`.
-  late final String? featurePackage = _featurePackage();
+  /// `features/catalog_mfe/lib/x.dart`. Null when not in a feature package.
+  late final String? featurePackage =
+      _featurePackage() ?? (isFeatureFile ? workspacePackage : null);
 
   late final bool isTokensFile = filePath.contains('.tokens.');
 
@@ -292,10 +322,19 @@ class _FileContext {
   }
 
   String? _resolveWorkspacePackage() {
-    final segments = filePath.replaceAll('\\', '/').split('/');
-    const roots = <String>{'contracts', 'features', 'packages', 'apps'};
+    final normalized = filePath.replaceAll('\\', '/');
+    for (final rootName in scanRoots) {
+      final prefix = '$rootName/';
+      if (normalized.startsWith(prefix)) {
+        final rest = normalized.substring(prefix.length);
+        final slash = rest.indexOf('/');
+        final candidate = slash == -1 ? rest : rest.substring(0, slash);
+        if (candidate.isNotEmpty) return candidate;
+      }
+    }
+    final segments = normalized.split('/');
     for (var i = segments.length - 2; i >= 0; i--) {
-      if (roots.contains(segments[i])) {
+      if (scanRoots.contains(segments[i])) {
         final candidate = segments[i + 1];
         return candidate.isEmpty ? null : candidate;
       }
@@ -331,7 +370,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
     required this.lineInfo,
     required this.violations,
     required this.deferredMfePackages,
-  }) : _context = _FileContext(filePath);
+    required Set<String> scanRoots,
+  }) : _context = _FileContext(filePath, scanRoots: scanRoots);
 
   /// Sealed class names declared in the current compilation unit (INV-03 b).
   final Set<String> _sealedClassNames = <String>{};
@@ -587,7 +627,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               'extend that root.',
           node,
           subCode: 'INV-03-UNSEALED-ADDRESS-ROOT',
-          remediation: "Change `$className` to `sealed class $className implements MicroNodeAddress`.",
+          remediation:
+              "Change `$className` to `sealed class $className implements MicroNodeAddress`.",
         );
       }
 
@@ -634,8 +675,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
                 'MicroBoundary.',
             node,
             subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
-            remediation:
-                'Wrap the returned route subtree in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
+            remediation: 'Wrap the returned route subtree in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
           );
         }
       } else if (name == 'builders' && node.isGetter) {
@@ -685,8 +725,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'MicroBoundary.',
         reportTarget,
         subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
-        remediation:
-            'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
+        remediation: 'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
       );
     }
   }
@@ -705,8 +744,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
                   'route in MicroBoundary.',
               element,
               subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
-              remediation:
-                  'Wrap this `builders` map entry in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
+              remediation: 'Wrap this `builders` map entry in `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
             );
           }
         }
@@ -722,8 +760,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
             'MicroBoundary.',
         reportTarget,
         subCode: 'INV-05-MISSING-MICRO-BOUNDARY',
-        remediation:
-            'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
+        remediation: 'Wrap every route in `builders` with `MicroBoundary(scope: scope.createChildScope(), child: ...)`.',
       );
     }
   }
@@ -740,8 +777,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               'projected onto FacetdDesignTokens.',
           node,
           subCode: 'INV-04-RAW-COLOR-LITERAL',
-          remediation:
-              'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
+          remediation: 'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }
@@ -759,8 +795,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               'projected onto FacetdDesignTokens.',
           node,
           subCode: 'INV-04-RAW-COLOR-LITERAL',
-          remediation:
-              'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
+          remediation: 'Replace raw `Color(...)` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }
@@ -811,8 +846,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               'projected onto FacetdDesignTokens.',
           node,
           subCode: 'INV-04-RAW-COLORS-CONST',
-          remediation:
-              'Replace `Colors.*` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
+          remediation: 'Replace `Colors.*` with `context.tokens.resolveSurface(SurfaceToken.<role>)`.',
         );
       }
     }

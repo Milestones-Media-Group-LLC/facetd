@@ -36,6 +36,7 @@ class FacetdDescriptorEmitter {
       '// Eager graph spec for `${model.mfeId}`. Import this library '
       'instead of the deferred module.',
     );
+    buffer.writeln('// ignore_for_file: depend_on_referenced_packages');
     buffer.writeln("import 'package:facetd_core/facetd_core.dart';");
     final imports =
         model.intents.map((intent) => intent.importUri).toSet().toList()
@@ -134,11 +135,7 @@ class FacetdDescriptorEmitter {
     buffer.write('segments: [');
     for (final segment in segments) {
       if (!segment.isParam) {
-        _rejectLiteral(
-          segment.value,
-          'literal segment',
-          element: routeElement,
-        );
+        _rejectLiteral(segment.value, 'literal segment', element: routeElement);
         buffer.write("LiteralSegment('${segment.value}'), ");
       } else if (segment.paramType == null || segment.paramType == 'string') {
         buffer.write("ParamSegment('${segment.value}'), ");

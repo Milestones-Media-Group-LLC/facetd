@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
-import 'package:facetd_core/facetd_core.dart';
 
 class TestIntent implements MicroIntent {}
 
@@ -1244,6 +1243,26 @@ void main() {
       expect(disposed, isTrue);
       expect(() => registry.registerBundle(bundle()), throwsStateError);
       expect(() => registry.ensureLoaded('fake'), throwsStateError);
+    });
+  });
+
+  group('facetd_core re-export', () {
+    test('exposes core annotations and graph specs via facetd_flutter', () {
+      const mfe = MicroFrontend('notes');
+      const host = MicroHost(
+        host: [PageNodeSpec(id: 'home', segments: [])],
+      );
+      const descriptor = FacetdGraphDescriptor(
+        mfeId: 'notes',
+        moduleUri: 'package:notes_mfe/notes_module.dart',
+        nodes: [
+          PageNodeSpec(id: 'list', segments: [LiteralSegment('notes')]),
+        ],
+      );
+
+      expect(mfe.id, 'notes');
+      expect(host.host, hasLength(1));
+      expect(descriptor.nodes.single.id, 'list');
     });
   });
 }

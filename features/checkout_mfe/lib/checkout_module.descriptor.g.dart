@@ -6,6 +6,7 @@
 // **************************************************************************
 
 // Eager graph spec for `checkout`. Import this library instead of the deferred module.
+// ignore_for_file: depend_on_referenced_packages
 import 'package:facetd_core/facetd_core.dart';
 import 'package:checkout_contract/checkout_contract.dart';
 

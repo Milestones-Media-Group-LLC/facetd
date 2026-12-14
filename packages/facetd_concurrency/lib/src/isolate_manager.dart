@@ -11,10 +11,18 @@ class IsolateManager {
   /// Process-wide default manager.
   static final IsolateManager instance = IsolateManager();
 
-  /// Creates a manager. Prefer [instance] in production; a dedicated instance
-  /// (or a subclass overriding the `compute*` methods) lets tests and hosts
-  /// swap the scheduling strategy, e.g. hashing inline under a fake clock.
-  IsolateManager();
+  final bool _inline;
+
+  /// Creates a manager. Prefer [instance] in production; see
+  /// [IsolateManager.inline] for deterministic inline execution in tests.
+  IsolateManager() : _inline = false;
+
+  /// Creates a manager that executes all tasks inline on the calling isolate
+  /// without spawning a background isolate.
+  ///
+  /// Useful for deterministic tests under `fake_async` or `WidgetTester` where
+  /// spawning real isolates introduces non-deterministic scheduling.
+  IsolateManager.inline() : _inline = true;
 
   /// Runs [callback] with [message] on a background isolate using Flutter's compute engine.
   ///
@@ -29,7 +37,10 @@ class IsolateManager {
     ComputeCallback<M, R> callback,
     M message, {
     String? debugLabel,
-  }) {
+  }) async {
+    if (_inline) {
+      return await callback(message);
+    }
     return compute(callback, message, debugLabel: debugLabel);
   }
 
@@ -42,12 +53,18 @@ class IsolateManager {
     TransferableDataEnvelope Function(TransferableDataEnvelope input) processor,
     TransferableDataEnvelope input,
   ) async {
+    if (_inline) {
+      return processor(input);
+    }
     return compute((TransferableDataEnvelope env) => processor(env), input);
   }
 
   /// Computes the SHA-256 digest of [data] in a background isolate and returns
   /// it as a 64-character lowercase hex string (uses `package:crypto`).
-  Future<String> computeSha256Checksum(Uint8List data) {
+  Future<String> computeSha256Checksum(Uint8List data) async {
+    if (_inline) {
+      return _sha256Hex(data);
+    }
     return compute(_sha256Hex, data, debugLabel: 'IsolateManager.sha256');
   }
 
@@ -56,7 +73,10 @@ class IsolateManager {
   ///
   /// Suitable for cache keys and change detection only; it offers no
   /// collision resistance and must not be used for integrity or security.
-  Future<String> computeFnv1aHash(Uint8List data) {
+  Future<String> computeFnv1aHash(Uint8List data) async {
+    if (_inline) {
+      return _fnv1aHex(data);
+    }
     return compute(_fnv1aHex, data, debugLabel: 'IsolateManager.fnv1a');
   }
 
