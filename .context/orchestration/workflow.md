@@ -53,13 +53,13 @@ A stacked child is not superseded merely because its parent is: cherry-pick only
 1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`.
 2. **Claim** by posting a `CLAIM` handoff (see [handoff-template.md](handoff-template.md)) and swapping labels (`state:ready` → `state:in-progress`, self-assign). The first accepted `CLAIM` owns the issue.
 3. **Branch** `{user}/{type}/{slug}` off `integration` (e.g. `jlambright/feature/m18-direct-dispatch`), implement, and run the issue's verification command plus the Standard Gate.
-4. **Open a PR into `integration`** using [`.github/pull_request_template.md`](../../.github/pull_request_template.md). The closing keyword must be its own bare line (not bold and not a bullet): `Closes #N` for the task, then `Part of #E` for the epic (`**Closes:** #N` does not link). [`.github/workflows/triage.yaml`](../../.github/workflows/triage.yaml) (`M13.4`) applies `area:*` labels by changed paths, transitions linked issues to `state:code-review` on PR open and `state:done` on merge, and checks that issues keep exactly one `state:*` label. Post a `CODE_REVIEW_REQUEST` handoff.
+4. **Open a PR into `integration`** using [`.github/pull_request_template.md`](../../.github/pull_request_template.md). The closing keyword must be its own bare line (not bold and not a bullet): `Closes #N` for the task, then `Part of #E` for the epic (`**Closes:** #N` does not link). [`.github/workflows/triage.yml`](../../.github/workflows/triage.yml) (`M13.4`) applies `area:*` labels by changed paths, transitions linked issues to `state:code-review` on PR open and `state:done` on merge, and checks that issues keep exactly one `state:*` label. Post a `CODE_REVIEW_REQUEST` handoff.
 5. **On merge**, verify `state:done`, then move any unblocked downstream issue to `state:ready`. When every sub-issue of an epic is done and the gate passes, close the epic and update [`.context/kanban/board.yaml`](../kanban/board.yaml).
 6. **If blocked**, set `state:blocked` and post a `BLOCKER` handoff with exact analyzer/compiler output.
 
 ## Standard Gate
 
-Defined canonically in [system/verification.md](../system/verification.md) and enforced by [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) (**Analyze**, **Invariants**, **Test**, **Codegen drift**, plus **Web build** `flutter build web` in `apps/host_shell`) and [`.github/workflows/goldens.yaml`](../../.github/workflows/goldens.yaml) (macOS **Goldens**):
+Defined canonically in [system/verification.md](../system/verification.md) and enforced by [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (**Analyze**, **Invariants**, **Test**, **Codegen drift**, plus **Web build** `flutter build web` in `apps/host_shell`) and [`.github/workflows/goldens.yml`](../../.github/workflows/goldens.yml) (macOS **Goldens**):
 
 ```bash
 dart analyze --fatal-infos
