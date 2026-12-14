@@ -3,7 +3,7 @@ description: Deferred Flutter Web MFE island hosting checkout_mfe for the Hybrid
 version: 0.1.0
 publish_to: "none"
 resolution: workspace
-repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+repository: https://github.com/Milestones-Media-Group-LLC/facetd
 
 environment:
   sdk: "^3.14.0"

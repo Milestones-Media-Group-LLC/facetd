@@ -1,6 +1,6 @@
 # facetd_tokens_flutter
 
-Flutter design tokens for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*), generated from W3C Design Tokens Community Group (DTCG) JSON.
+Flutter design tokens for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*), generated from W3C Design Tokens Community Group (DTCG) JSON.
 
 ## What it provides
 

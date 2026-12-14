@@ -15,7 +15,7 @@ Add `mmg_lints` as a pinned git dependency in your workspace root `pubspec.yaml`
 dev_dependencies:
   mmg_lints:
     git:
-      url: https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git
+      url: https://github.com/Milestones-Media-Group-LLC/facetd.git
       ref: <pinned-commit-sha>
       path: packages/mmg_lints
 ```
