@@ -70,8 +70,8 @@ melos:
       run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner build --delete-conflicting-outputs"
       description: "Run code generation across packages that depend on build_runner"
     codegen:watch:
-      run: dart run melos exec -c 1 --order-dependents --depends-on="build_runner" -- "dart run build_runner watch --delete-conflicting-outputs"
-      description: "Run code generation watcher across packages that depend on build_runner"
+      run: dart run tool/codegen_watch.dart
+      description: "Run concurrent code generation watchers across packages that depend on build_runner"
     codegen:check:
       run: >-
         dart run melos run codegen &&
