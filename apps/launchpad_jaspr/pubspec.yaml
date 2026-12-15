@@ -3,7 +3,7 @@ description: Pure-Dart Jaspr SSR host app sharing launchpad_tasks_feature with l
 version: 0.1.0
 publish_to: "none"
 resolution: workspace
-repository: https://github.com/Milestones-Media-Group-LLC/flutter_mfe
+repository: https://github.com/Milestones-Media-Group-LLC/facetd
 
 environment:
   sdk: "^3.14.0"

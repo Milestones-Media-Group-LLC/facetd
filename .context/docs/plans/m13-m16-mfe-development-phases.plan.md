@@ -25,7 +25,7 @@ Invariants INV-01..INV-05 stay unchanged; M14 adds **INV-06** (contract changes 
 
 | Action | File / Target Location | Responsibility & Planned Changes |
 |---|---|---|
-| **Create** | `.github/workflows/ci.yaml` | Jobs: `analyze` (`dart analyze --fatal-infos`), `lint` (`melos run lint:invariants`), `test` (`melos run test:changed`), `codegen` (`melos run codegen:check`), `goldens` (macOS only, M16). Flutter pinned via `subosito/flutter-action` to the version in `.fvmrc`/README; pub cache keyed on root `pubspec.lock`. |
+| **Create** | `.github/workflows/ci.yml` | Jobs: `analyze` (`dart analyze --fatal-infos`), `lint` (`melos run lint:invariants`), `test` (`melos run test:changed`), `codegen` (`melos run codegen:check`), `goldens` (macOS only, M16). Flutter pinned via `subosito/flutter-action` to the version in `.fvmrc`/README; pub cache keyed on root `pubspec.lock`. |
 | **Modify** | root `pubspec.yaml` | Add `codegen:check` (runs `codegen`, then `git diff --exit-code -- '*.g.dart'`), `test:goldens` and `test:goldens:update` scripts. |
 | **Create** | `contracts/checkout_contract/test/`, `contracts/catalog_contract/test/` | `package:test` suites: route constants, intent/result value semantics, exhaustive `switch` over each sealed hierarchy (compile-time check that INV-03 holds), event payloads. |
 | **Modify** | `packages/mfe_annotations/lib/src/annotations.dart` | Add `@MicroContract(name, version)` library-level annotation and `MicroFrontend.requires` (`Map<String, String>` contract name → semver constraint). Pure Dart (INV-02). |
@@ -53,7 +53,7 @@ Invariants INV-01..INV-05 stay unchanged; M14 adds **INV-06** (contract changes 
 #### Phase 1 (Milestone M13): CI Pipeline, Codegen Drift Gate & Contract Tests
 1. Add `codegen:check` and verify locally that it passes on a clean tree and fails after hand-editing any `*.g.dart`.
 2. Write contract test suites for both contract packages (exhaustive switches make an un-sealed hierarchy a compile error, not just a lint finding).
-3. Create `.github/workflows/ci.yaml` with the four jobs above, `concurrency` cancel-in-progress, and a required-status note in the README.
+3. Create `.github/workflows/ci.yml` with the four jobs above, `concurrency` cancel-in-progress, and a required-status note in the README.
 4. Gate: all existing commands + `codegen:check` green locally; CI green on a PR.
 
 #### Phase 2 (Milestone M14): Semantic Contract Versioning & INV-06

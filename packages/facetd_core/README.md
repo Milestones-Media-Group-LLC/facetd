@@ -1,6 +1,6 @@
 # facetd_core
 
-Pure-Dart annotations, sealed contract types, and the typed navigation graph engine for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*).
+Pure-Dart annotations, sealed contract types, and the typed navigation graph engine for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*).
 
 This package has no Flutter dependency, so contract packages and server-side (Jaspr) hosts can depend on it.
 
@@ -44,7 +44,7 @@ final class NoteCreatedResult extends NotesResult {
 }
 ```
 
-See the [Facetd README](https://github.com/Milestones-Media-Group-LLC/flutter_mfe#quick-start) for the full contract, feature, and host walkthrough.
+See the [Facetd README](https://github.com/Milestones-Media-Group-LLC/facetd#quick-start) for the full contract, feature, and host walkthrough.
 
 ## License
 

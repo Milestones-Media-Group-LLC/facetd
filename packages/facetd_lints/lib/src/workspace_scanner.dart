@@ -164,7 +164,7 @@ class FacetdLintReport {
           'driver': {
             'name': 'facetd_lint',
             'informationUri':
-                'https://github.com/Milestones-Media-Group-LLC/flutter_mfe',
+                'https://github.com/Milestones-Media-Group-LLC/facetd',
             'rules': [
               for (final id in _activeRuleIds)
                 {

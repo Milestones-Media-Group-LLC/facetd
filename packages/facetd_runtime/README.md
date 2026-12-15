@@ -1,6 +1,6 @@
 # facetd_runtime
 
-Pure-Dart runtime primitives for **[Facetd](https://github.com/Milestones-Media-Group-LLC/flutter_mfe)** (*Many facets. One experience.*) — contract-driven microfrontends for Dart, Flutter, and Jaspr.
+Pure-Dart runtime primitives for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*) — contract-driven microfrontends for Dart, Flutter, and Jaspr.
 
 Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/packages/facetd_flutter), which re-exports them, and Jaspr hosts use them through [`facetd_jaspr`](https://pub.dev/packages/facetd_jaspr). Depend on `facetd_runtime` directly when you write renderer-neutral feature logic or a server-side host.
 
