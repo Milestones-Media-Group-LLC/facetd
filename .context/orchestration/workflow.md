@@ -1,6 +1,6 @@
 # Agent Workflow: GitHub as the Distributed Work-Item Bus
 
-Adapted from the RIVET work-item bus. **GitHub is the upstream source of truth** for what is planned, who owns it, and what state it is in; `.context/kanban/board.yaml` is the local milestone and session continuity board.
+GitHub-backed work-item bus. **GitHub is the upstream source of truth** for what is planned, who owns it, and what state it is in; `.context/kanban/board.yaml` is the local milestone and session continuity board.
 
 | Where | Holds |
 | --- | --- |
@@ -50,7 +50,7 @@ A stacked child is not superseded merely because its parent is: cherry-pick only
 
 ## Agent Loop
 
-1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`.
+1. **Find work:** `gh issue list -R Milestones-Media-Group-LLC/facetd -l state:ready -l type:task`.
 2. **Claim** by posting a `CLAIM` handoff (see [handoff-template.md](handoff-template.md)) and swapping labels (`state:ready` → `state:in-progress`, self-assign). The first accepted `CLAIM` owns the issue.
 3. **Branch** `{user}/{type}/{slug}` off `integration` (e.g. `jlambright/feature/m18-direct-dispatch`), implement, and run the issue's verification command plus the Standard Gate.
 4. **Open a PR into `integration`** using [`.github/pull_request_template.md`](../../.github/pull_request_template.md). The closing keyword must be its own bare line (not bold and not a bullet): `Closes #N` for the task, then `Part of #E` for the epic (`**Closes:** #N` does not link). [`.github/workflows/triage.yml`](../../.github/workflows/triage.yml) (`M13.4`) applies `area:*` labels by changed paths, transitions linked issues to `state:code-review` on PR open and `state:done` on merge, and checks that issues keep exactly one `state:*` label. Post a `CODE_REVIEW_REQUEST` handoff.

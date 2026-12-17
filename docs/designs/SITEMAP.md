@@ -14,7 +14,7 @@ For large features, breaking `INV-06` contract evolutions, or unsliced epics (`T
 
 | Design / Plan | Scope | Author / Context | Status |
 | :--- | :--- | :--- | :--- |
-| [Reference Application Suite](reference-application-suite.md) | Launchpad starter, FieldDesk renderer parity, Studio hybrid island; preserve legacy regression coverage | SHAmen adopter track (#105, #124, #120, #125) | Stage 1 proposal |
+| [Reference Application Suite](reference-application-suite.md) | Launchpad starter, FieldDesk renderer parity, Studio hybrid island; preserve legacy regression coverage | Dual-renderer adopter track (#105, #124, #120, #125) | Stage 1 proposal |
 | [M27 Unified UI & Token Codegen](m27-unified-ui-codegen.md) | Pure-Dart DTCG token IR, `facetd_ui` declarative AST/controller, `@MicroFrontendTarget` dual Flutter/Jaspr generation | M22/M27 (`#97`, `#99`, `#123`, `#124`) | Implemented (Launchpad proof) |
 | [M18 Navigation Graph Extensions](../../.context/docs/designs/m18-navigation-graph-extensions.md) ([brief](../../.context/docs/designs/m18-navigation-graph-extensions.brief.md)) | Nested shells, `locate(via:)`, `prefetchNear`, deny-override ACLs, `RegexParam`, Mermaid | M18 extensions (`#47`) | Completed (`0.1.0`) |
 | [Product Viability & Roadmap (`M22`–`M27`)](product-roadmap-m22-m27.md) | `v0.2.0` → `v1.1.0` UX, DX, AX, Platform & Jaspr SSR federation milestones (`#95`–`#125`) | Product Team Swarm (`M22`–`M27`) | Planned (`M22` Ready) |

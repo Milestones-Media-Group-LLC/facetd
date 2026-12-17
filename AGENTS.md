@@ -1,7 +1,7 @@
 # AGENTS.md — `facetd` (formerly `flutter_mfe`) Universal Agent Entrypoint
 
 > [!CONTEXT-HINT]
-> This repository follows the **Clean Domain-Driven `.context/` Architecture** (shared with **RIVET** and **dart_build_engine**).
+> This repository follows the **Clean Domain-Driven `.context/` Architecture** (shared across Milestones Media Group repositories).
 > Canonical guidance lives in [`.context/`](.context/README.md) · Master index: [`.context/index.md`](.context/index.md) · Knowledge graph: [`.context/graph/knowledge_graph.yaml`](.context/graph/knowledge_graph.yaml) · Contract registry: [`.context/contracts/registry.yaml`](.context/contracts/registry.yaml) · Milestone board: [`.context/kanban/board.yaml`](.context/kanban/board.yaml)
 
 Keep shared instructions, architecture specs, and milestone evidence inside `.context/`. Do not duplicate rules in root shims.

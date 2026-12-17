@@ -5,11 +5,11 @@ description: Executes the full flutter_mfe EGM Task Engineering Loop — GitHub 
 
 # MFE Task Engineering Loop (`mfe-task-loop`)
 
-This skill orchestrates the end-to-end **Task Engineering Loop** for `flutter_mfe`, fusing the **GitHub Work-Item Bus** (`Milestones-Media-Group-LLC/flutter_mfe`) with **Elephant-Goldfish Model (EGM)** pre-code and post-code adversarial verification gates.
+This skill orchestrates the end-to-end **Task Engineering Loop** for `flutter_mfe`, fusing the **GitHub Work-Item Bus** (`Milestones-Media-Group-LLC/facetd`) with **Elephant-Goldfish Model (EGM)** pre-code and post-code adversarial verification gates.
 
 ## Execution Constraints (CRITICAL)
 
-1. **GitHub Is Work-State Authority:** Use GitHub Issues (`Milestones-Media-Group-LLC/flutter_mfe`, Project #4) as truth for task ownership, `blocked_by`, and labels (`state:*`); mirror milestone state changes in `.context/kanban/board.yaml`.
+1. **GitHub Is Work-State Authority:** Use GitHub Issues (`Milestones-Media-Group-LLC/facetd`, Project #4) as truth for task ownership, `blocked_by`, and labels (`state:*`); mirror milestone state changes in `.context/kanban/board.yaml`.
 2. **Branch & Worktree Hygiene:** Never work directly on `integration` or `main`. Branch `{user}/{type}/{slug}` (`type`: `feature|fix|chore|refactor|docs|test|perf|ci|spike`) off `origin/integration` in a dedicated worktree. Never backmerge `main`; use rebase-only linear history.
 3. **Never Hand-Edit Generated Files:** Edit annotations, token JSON, or generators, then regenerate `*.tokens.g.dart`, `*.mfe.g.dart`, `*.sandbox.g.dart`, `*.descriptor.g.dart`, and `*.host.g.dart` in dependency order (`pre_tool_guard.py` enforces this in the harness).
 4. **No Self-Review & Zero-Leak Context Firewall:** Pre-code plan gates (`Mode: PLAN`) and post-code diff gates (`Mode: DIFF`) MUST run through `mfe-goldfish-loop` using fresh `invoke_subagent` Goldfish auditors without passing parent chat transcripts or author rationalizations.
@@ -32,7 +32,7 @@ This skill orchestrates the end-to-end **Task Engineering Loop** for `flutter_mf
 1. **Hydrate Minimal Context:** Run [mfe-elephant](../mfe-elephant/SKILL.md) for the target issue or user prompt.
 2. **Discover or Inspect Issue:**
    - If no issue is specified, query claimable work:
-     `gh issue list -R Milestones-Media-Group-LLC/flutter_mfe -l state:ready -l type:task`
+     `gh issue list -R Milestones-Media-Group-LLC/facetd -l state:ready -l type:task`
    - Check Definition of Ready (`DoR`): all `blocked_by` issues closed, target packages/contracts/invariants clear, deterministic verification command stated.
 3. **Classify Tier & Plan Intelligent Spawning (`--plan-spawn`):**
    - Run `python3 .agents/plugins/flutter-mfe-egm/scripts/resolve_context.py [<pkg>...] --plan-spawn --mode PLAN --json` to select orchestration gear (`inline` / `invoke_subagent` / `run_workflow` / `swarm`), topological `writeWaves`, model tiers (`flash` vs `pro`), and `budgetRecommendation`.
