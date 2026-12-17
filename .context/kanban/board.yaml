@@ -355,7 +355,7 @@ milestones:
       - "[ ] M24.2: Add ShellBuilder chrome, adaptive MicroPage transitions, PopScope/restoration fixes & Brownfield GoRouter adapter (#108)"
       - "[ ] M24.3: Ship mfe_riverpod, mfe_bloc & AuthCapabilityAdapter with bus event ACLs and logout teardown (#109)"
       - "[ ] M24.4: Add contract-first mfe create/mount scaffolding & mfe context sync portable Adopter Agent Packs (#110)"
-      - "[ ] M24.5: Support non-router embedded MicroSlot multi-pane mounting & live widget-slot placeholders (#174)"
+      - "[x] M24.5: Support non-router embedded MicroSlot multi-pane mounting & live widget-slot placeholders (#174)"
 
   - id: "M25"
     title: "Production Scale — Multi-Platform Delivery, Telemetry & Sandbox v2"
