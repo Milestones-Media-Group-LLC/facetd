@@ -33,17 +33,97 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   FLUTTER_VERSION: "3.50.1"
 
 jobs:
-  release:
-    name: Melos version and tag
-    if: github.ref == 'refs/heads/main'
+  preview:
+    name: Preview Melos version (dry run)
+    if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
+
+      - run: dart pub get
+
+      - name: Fetch release tags
+        run: git fetch --tags --force
+
+      - name: Build Melos version arguments
+        id: args
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+          GRADUATE: ${{ inputs.graduate }}
+          MANUAL_VERSION: ${{ inputs.manual_version }}
+        run: |
+          set -euo pipefail
+          MANUAL_VERSION="${MANUAL_VERSION//[[:space:]]/}"
+          if [[ "$PRERELEASE" == "true" && "$GRADUATE" == "true" ]]; then
+            echo "Error: cannot combine prerelease and graduate." >&2
+            exit 1
+          fi
+          if [[ -n "$MANUAL_VERSION" && ( "$PRERELEASE" == "true" || "$GRADUATE" == "true" ) ]]; then
+            echo "Error: cannot combine manual_version with prerelease or graduate." >&2
+            exit 1
+          fi
+          if [[ -n "$MANUAL_VERSION" && ! "$MANUAL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Error: invalid SemVer manual_version '$MANUAL_VERSION'." >&2
+            exit 1
+          fi
+
+          args=(--yes)
+          if [[ "$PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          elif [[ "$GRADUATE" == "true" ]]; then
+            args+=(--graduate)
+          elif [[ -n "$MANUAL_VERSION" ]]; then
+            args+=(-V "facetd_core:${MANUAL_VERSION}")
+          fi
+
+          printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/melos-version-args.txt"
+          echo "Loaded ${#args[@]} Melos argument(s)."
+
+      - name: Preview Melos version (dry run)
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < "$RUNNER_TEMP/melos-version-args.txt"
+          MELOS_NO_STAGE=1 dart run melos version "${ARGS[@]}" --no-git-commit-version --no-git-tag-version
+
+          {
+            echo "### Melos Lockstep Version Preview (Dry Run)"
+            echo ""
+            echo "**VERSION:** \`$(tr -d '[:space:]' < VERSION)\`"
+            echo ""
+            echo '```'
+            git status --short
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          git status --short
+          git --no-pager diff
+
+  release:
+    name: Melos version and tag
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -64,7 +144,6 @@ jobs:
         run: git fetch --tags --force
 
       - name: Configure git
-        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -103,29 +182,8 @@ jobs:
           printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/melos-version-args.txt"
           echo "Loaded ${#args[@]} Melos argument(s)."
 
-      - name: Preview Melos version (dry run)
-        if: ${{ inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          mapfile -t ARGS < "$RUNNER_TEMP/melos-version-args.txt"
-          MELOS_NO_STAGE=1 dart run melos version "${ARGS[@]}" --no-git-commit-version --no-git-tag-version
-
-          {
-            echo "### Melos Lockstep Version Preview (Dry Run)"
-            echo ""
-            echo "**VERSION:** \`$(tr -d '[:space:]' < VERSION)\`"
-            echo ""
-            echo '```'
-            git status --short
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          git status --short
-          git --no-pager diff
-
       - name: Run Melos version and tag
         id: release
-        if: ${{ !inputs.dry_run }}
         run: |
           set -euo pipefail
           mapfile -t ARGS < "$RUNNER_TEMP/melos-version-args.txt"
@@ -155,11 +213,11 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Push release commit and tag
-        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        if: ${{ steps.release.outputs.did_release == 'true' }}
         run: git push origin main --follow-tags
 
       - name: Create GitHub Release
-        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        if: ${{ steps.release.outputs.did_release == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           NEW_VERSION: ${{ steps.release.outputs.version }}
