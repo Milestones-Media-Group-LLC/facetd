@@ -1,6 +1,6 @@
 # Guarded Kanban Lifecycle
 
-GitHub Issues (`Milestones-Media-Group-LLC/flutter_mfe`, Project #4) are the live task-level source of truth; [`.context/kanban/board.yaml`](../kanban/board.yaml) maintains the local milestone state, epic links, verification notes, and session continuity evidence.
+GitHub Issues (`Milestones-Media-Group-LLC/facetd`, Project #4) are the live task-level source of truth; [`.context/kanban/board.yaml`](../kanban/board.yaml) maintains the local milestone state, epic links, verification notes, and session continuity evidence.
 
 ## Lifecycle States & GitHub Label Mapping
 

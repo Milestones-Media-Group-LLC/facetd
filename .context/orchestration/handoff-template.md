@@ -71,7 +71,7 @@ When recording session verification evidence or handoffs in [`.context/kanban/bo
 id: "M18.1"
 title: "Short task or milestone title"
 status: "IN_PROGRESS" # BACKLOG | READY | IN_PROGRESS | CODE_REVIEW | DONE | BLOCKED
-github_issue: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/..."
+github_issue: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/..."
 depends_on: []
 spec_ref: ".context/docs/designs/m18-navigation-graph-extensions.md"
 verification:
