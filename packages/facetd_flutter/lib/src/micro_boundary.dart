@@ -20,11 +20,30 @@ import 'micro_scope.dart';
 /// Every trapped fault is reported once to the [MicroFaultReporter] resolved
 /// from [scope] (if any) as a [MicroFaultReport] tagged with [mfeId],
 /// [routeName], the current location and the number of retries so far.
+/// Signature for building a custom fault fallback inside [MicroBoundary].
+///
+/// Receives the trapped [error], optional [stackTrace], and a [retry] callback
+/// that remounts the isolated subtree. Returned widgets are rendered directly
+/// without wrapping them in a `Scaffold` or `Material`.
+typedef MicroBoundaryErrorBuilder = Widget Function(
+  BuildContext context,
+  Object error,
+  StackTrace? stackTrace,
+  VoidCallback retry,
+);
+
 class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     extends StatefulWidget {
   final MicroScope scope;
   final Widget child;
   final WidgetBuilder? fallbackBuilder;
+
+  /// Optional custom error builder receiving `(context, error, stackTrace, retry)`.
+  ///
+  /// When provided, takes precedence over [fallbackBuilder] and the default
+  /// fallback card, rendering directly inside the boundary bounds with no
+  /// `Scaffold` or `Material` chrome.
+  final MicroBoundaryErrorBuilder? errorBuilder;
   final VoidCallback? onMount;
   final VoidCallback? onUnmount;
   final Locale? localeOverride;
@@ -40,6 +59,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     required this.scope,
     required this.child,
     this.fallbackBuilder,
+    this.errorBuilder,
     this.onMount,
     this.onUnmount,
     this.localeOverride,
@@ -55,6 +75,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     extends State<MicroBoundary<I, R>> {
   bool _hasError = false;
   Object? _error;
+  StackTrace? _stackTrace;
   int _retryGeneration = 0;
   String? _location;
   List<MicroScope> _lastDagScopes = const [];
@@ -107,6 +128,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   void _handleError(Object e, StackTrace s) {
     _hasError = true;
     _error = e;
+    _stackTrace = s;
     // Resolve now (the scope is alive) but report after the frame, so a
     // reporter that updates UI never calls setState during this build.
     final reporter = (_effectiveScope ?? widget.scope)
@@ -133,11 +155,24 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     setState(() {
       _hasError = false;
       _error = null;
+      _stackTrace = null;
       _retryGeneration++;
     });
   }
 
-  Widget _buildFallback(BuildContext context, Object? error) {
+  Widget _buildFallback(
+    BuildContext context,
+    Object? error,
+    StackTrace? stackTrace,
+  ) {
+    if (widget.errorBuilder != null) {
+      return widget.errorBuilder!(
+        context,
+        error ?? StateError('Unknown build fault'),
+        stackTrace,
+        _retry,
+      );
+    }
     if (widget.fallbackBuilder != null) {
       return widget.fallbackBuilder!(context);
     }
@@ -221,7 +256,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     final activeScope = _syncEffectiveScope(context);
     Widget content;
     if (_hasError) {
-      content = _buildFallback(context, _error);
+      content = _buildFallback(context, _error, _stackTrace);
     } else {
       content = _FaultIsolatingBoundary(
         key: ValueKey<int>(_retryGeneration),
@@ -257,7 +292,12 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
 class _FaultIsolatingBoundary extends StatelessWidget {
   final Widget child;
   final void Function(Object error, StackTrace stackTrace) onError;
-  final Widget Function(BuildContext context, Object? error) fallbackBuilder;
+  final Widget Function(
+    BuildContext context,
+    Object? error,
+    StackTrace? stackTrace,
+  )
+  fallbackBuilder;
 
   const _FaultIsolatingBoundary({
     super.key,
@@ -277,6 +317,7 @@ class _FaultIsolatingElement extends StatelessElement {
   _FaultIsolatingElement(_FaultIsolatingBoundary super.widget);
 
   Object? _caughtError;
+  StackTrace? _caughtStack;
 
   @override
   _FaultIsolatingBoundary get widget => super.widget as _FaultIsolatingBoundary;
@@ -284,7 +325,7 @@ class _FaultIsolatingElement extends StatelessElement {
   @override
   Widget build() {
     if (_caughtError != null) {
-      return widget.fallbackBuilder(this, _caughtError);
+      return widget.fallbackBuilder(this, _caughtError, _caughtStack);
     }
     return super.build();
   }
@@ -319,6 +360,7 @@ class _FaultIsolatingElement extends StatelessElement {
 
     if (caughtError != null && _caughtError == null) {
       _caughtError = caughtError;
+      _caughtStack = caughtStack;
       widget.onError(caughtError!, caughtStack ?? StackTrace.empty);
       super.performRebuild();
     }

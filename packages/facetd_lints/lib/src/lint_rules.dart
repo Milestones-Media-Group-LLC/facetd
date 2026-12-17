@@ -522,7 +522,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
           !uri.endsWith('.descriptor.g.dart') &&
           node.deferredKeyword == null &&
           !_context.allowsEagerMfeImport &&
-          importedPackage != featurePackage;
+          importedPackage != featurePackage &&
+          importedPackage != _context.workspacePackage;
       if (eagerChunk) {
         _report(
           'INV-07',
