@@ -24,6 +24,7 @@ dart analyze --fatal-infos
 dart run melos run test:changed
 dart run melos run lint:invariants
 dart run melos run codegen:check
+actionlint .github/workflows/*.yml # also run `task audit:ci` and `task lint:tooling` from the parent monorepo
 ```
 
 ## Context Navigation
