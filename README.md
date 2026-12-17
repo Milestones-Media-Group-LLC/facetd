@@ -199,7 +199,12 @@ dart run melos run lint:invariants
 dart run melos run codegen:check
 ```
 
-See [`.context/system/verification.md`](.context/system/verification.md) for the full gate and [`AGENTS.md`](AGENTS.md) for contributor guidance.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [`.context/system/verification.md`](.context/system/verification.md), and [`AGENTS.md`](AGENTS.md) for contributor guidance and verification commands.
+
+## Security & Community
+
+- Report vulnerabilities privately via [SECURITY.md](SECURITY.md).
+- Participation is governed by our [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 

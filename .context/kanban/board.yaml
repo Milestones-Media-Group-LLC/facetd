@@ -183,7 +183,7 @@ milestones:
     title: "CI Pipeline, Codegen Drift Gate & Contract Tests"
     status: DONE
     depends_on: ["M12"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/5"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/5"
     spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-1-milestone-m13"
     checklist:
       - "[x] Melos `codegen:check` drift detection script in root pubspec.yaml"
@@ -194,7 +194,7 @@ milestones:
     title: "Semantic Contract Versioning & INV-06"
     status: DONE
     depends_on: ["M13"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/6"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/6"
     spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-2-milestone-m14"
     checklist:
       - "[x] @MicroContract annotation and MicroFrontend.requires constraints in mfe_annotations"
@@ -206,7 +206,7 @@ milestones:
     title: "Router API Deep Links & State Restoration"
     status: DONE
     depends_on: ["M13", "M14"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/7"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/7"
     spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-3-milestone-m15"
     checklist:
       - "[x] MicroRouteInformationParser, MicroRouteConfiguration, MicroRouterDelegate, MicroRouterConfig, and MicroNavigation"
@@ -217,7 +217,7 @@ milestones:
     title: "Observability, Fault Reporting, Goldens & Accessibility"
     status: DONE
     depends_on: ["M14", "M15"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/8"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/8"
     spec_ref: ".context/docs/plans/m13-m16-mfe-development-phases.plan.md#phase-4-milestone-m16"
     checklist:
       - "[x] MicroTraceInterceptor, InMemoryTelemetrySink (p50/p95), and DeveloperTimelineSink"
@@ -229,7 +229,7 @@ milestones:
     title: "Typed Navigation Graph & Deferred Loading Framework"
     status: DONE
     depends_on: ["M16"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/46"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/46"
     spec_ref: ".context/docs/plans/m17-m18-navigation-graph.plan.md"
     started_at: "2026-11-13T02:49:19Z"
     completed_at: "2026-11-13T16:20:26Z"
@@ -248,7 +248,7 @@ milestones:
     title: "Navigation Graph Extensions & Ecosystem Completion"
     status: DONE
     depends_on: ["M17"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/47"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/47"
     github_milestone: 6
     spec_ref: ".context/docs/plans/m17-m18-navigation-graph.plan.md#10"
     design_ref: ".context/docs/designs/m18-navigation-graph-extensions.md"
@@ -269,7 +269,7 @@ milestones:
     title: "Post-0.1.0 Cleanup & Ecosystem Hardening"
     status: DONE
     depends_on: ["M18"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/88"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/88"
     github_milestone: 7
     started_at: "2026-11-22T14:15:00Z"
     completed_at: "2026-11-22T23:22:27Z"
@@ -318,7 +318,7 @@ milestones:
     title: "Publishable Foundation, Correctness/Security Fixes & Machine-Readable Core"
     status: DONE
     depends_on: ["M21"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/95"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/95"
     github_milestone: 8
     spec_ref: "docs/designs/product-roadmap-m22-m27.md#milestone-1-m22--v020--epic-95-publishable-foundation-correctnesssecurity-fixes--machine-readable-core"
     completed_at: "2026-12-13T17:00:00Z"
@@ -334,7 +334,7 @@ milestones:
     title: "First-Run UX & AX — Resilient Boundaries, mfe_test & Onboarding CLI"
     status: BACKLOG
     depends_on: ["M22"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/101"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/101"
     github_milestone: 9
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
     checklist:
@@ -347,7 +347,7 @@ milestones:
     title: "Brownfield & Agent Portability — Config-Driven Layout, State Interop & Adopter AX Packs"
     status: BACKLOG
     depends_on: ["M23"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/106"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/106"
     github_milestone: 10
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
     checklist:
@@ -361,7 +361,7 @@ milestones:
     title: "Production Scale — Multi-Platform Delivery, Telemetry & Sandbox v2"
     status: BACKLOG
     depends_on: ["M24"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/111"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/111"
     github_milestone: 11
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
     checklist:
@@ -374,7 +374,7 @@ milestones:
     title: "Ecosystem Mastery & GA — Visual DevTools, mfe mcp, IDE Autofixes & API Freeze"
     status: BACKLOG
     depends_on: ["M25"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/116"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/116"
     github_milestone: 12
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
     checklist:
@@ -387,7 +387,7 @@ milestones:
     title: "Jaspr Web/SSR Federation & Hybrid Flutter Islands"
     status: DONE
     depends_on: ["M21"]
-    github_epic: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe/issues/121"
+    github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/121"
     github_milestone: 13
     # Accelerated foundation work only; #96/#97/#99 remain readiness gates for an adopter release, #120 for public stability, #112 for hybrid delivery.
     spec_ref: "docs/designs/m27-unified-ui-codegen.md"
@@ -424,7 +424,7 @@ architectural_notes:
   - timestamp: "2026-11-25T00:00:00Z"
     milestone: "M27"
     note: >
-      SHAmen is the first planned dual-renderer adopter. Begin the backward-compatible runtime extraction alongside M22; retain all original M27 acceptance criteria and keep public release and hybrid island gates unchanged. PR #127 merged after green pre-merge CI and Goldens. Follow-up capability and loader extraction is implemented on a work branch with verification pending; token IR, Jaspr federation and publishability gates remain open.
+      Early dual-renderer adopters require Flutter and Jaspr as peer renderers. Begin the backward-compatible runtime extraction alongside M22; retain all original M27 acceptance criteria and keep public release and hybrid island gates unchanged. PR #127 merged after green pre-merge CI and Goldens. Follow-up capability and loader extraction is implemented on a work branch with verification pending; token IR, Jaspr federation and publishability gates remain open.
   - timestamp: "2026-11-01T15:00:00Z"
     milestone: "M7"
     note: >
@@ -469,7 +469,7 @@ architectural_notes:
     milestone: "CTX"
     note: >
       Consolidated scattered agent docs, plans, reviews, and SAVEPOINT.yaml into the
-      domain-driven .context/ harness aligned with RIVET and dart_build_engine.
+      domain-driven .context/ harness aligned with Milestones Media Group repositories.
   - timestamp: "2026-11-22T00:00:00Z"
     milestone: "M18"
     note: >

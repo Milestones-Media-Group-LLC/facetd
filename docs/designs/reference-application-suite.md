@@ -2,7 +2,7 @@
 
 **Status:** Stage 1 design proposal; implementation follows review.  
 **Decision:** Build purpose-built examples from scratch; keep the current catalog/checkout/receipt showcase as a regression fixture, not as the basis of the new product examples.  
-**Drivers:** SHAmen SHM-019, M23.4 (#105), M26.4 (#120), M27.3 (#124), M27.4 (#125).
+**Drivers:** M23.4 (#105), M26.4 (#120), M27.3 (#124), M27.4 (#125).
 
 ## 1. Goals and non-goals
 
@@ -11,7 +11,7 @@
 - Exercise real federation, not mock widgets or screenshots: independently loadable feature packages, generated host composition, actual intent dispatch, event subscriptions, capability changes and resource disposal.
 - Demonstrate a hybrid web host without requiring the Flutter engine on the initial SEO-friendly route.
 - Preserve existing CI, golden baselines and byte budgets while the new suite grows. No retirement until a coverage migration is reviewed and verified.
-- Avoid building a backend product, copying SHAmen/RIVET code, importing production secrets, introducing real payment flows, or making examples a prerequisite dependency of runtime packages.
+- Avoid building a backend product, copying private application code, importing production secrets, introducing real payment flows, or making examples a prerequisite dependency of runtime packages.
 
 ## 2. Three reference products
 
@@ -108,7 +108,7 @@ Keep current host_shell web build, Goldens, budget and workspace gates intact. A
 5. Implement Studio under #125 after #124 and #112. Do not claim hybrid support until real browser bridge/SSR/network tests pass.
 6. Retire or rename legacy showcase only in a separate review with a coverage map proving equivalent or stronger regression coverage. Keep existing user-facing examples runnable until replacements are verified.
 
-SHAmen may start its own client SDK work in parallel but should pin a tested framework revision. The examples are framework validation products, not a SHAmen-specific dependency.
+Adopters may build client SDK integrations in parallel against a pinned framework revision. The examples are framework validation products, not an adopter-specific dependency.
 
 ## Implementation status
 
