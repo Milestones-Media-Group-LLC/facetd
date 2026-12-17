@@ -27,17 +27,17 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   FLUTTER_VERSION: "3.50.1"
 
 jobs:
-  publish:
-    name: Publish Facetd packages to pub.dev
+  verify:
+    name: Verify Facetd packages for pub.dev
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: pub.dev
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v6
         with:
@@ -74,8 +74,32 @@ jobs:
       - name: Run pub.dev dry-run checks
         run: dart run melos run publish:check
 
+  publish:
+    name: Publish Facetd packages to pub.dev
+    needs: verify
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-${{ hashFiles('pubspec.yaml', '**/pubspec.yaml') }}"
+
+      - run: dart pub get
+
       - name: Authenticate with pub.dev via GitHub OIDC
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
           set -euo pipefail
           if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
@@ -90,5 +114,4 @@ jobs:
           printf '%s\n' "${TOKEN}" | dart pub token add https://pub.dev
 
       - name: Publish unpublished packages with Melos
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: dart run melos publish --no-dry-run --yes --no-git-tag-version
