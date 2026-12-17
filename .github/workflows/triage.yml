@@ -12,6 +12,8 @@ on:
   issues:
     types: [opened, labeled, unlabeled, reopened]
 
+permissions: {}
+
 jobs:
   pr-area-labels:
     name: PR area labels
