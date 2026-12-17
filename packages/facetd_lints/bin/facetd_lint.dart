@@ -31,7 +31,7 @@ const int exitNoRoot = 2;
 
 const String _usage =
     'Usage: facetd_lint [root-dir] [--quiet] '
-    '[--disable=<rules>] [--roots=<dirs>] '
+    '[--disable=<rules>] [--roots=<dirs>] [--deferred-packages=<patterns>] '
     '[--json | --sarif | --introspect | --update-contract-locks]';
 
 const Set<String> _coreInvariants = <String>{'INV-01', 'INV-02', 'INV-07'};
@@ -44,6 +44,7 @@ void main(List<String> arguments) {
   var introspectOutput = false;
   final disabledRules = <String>{};
   final customRoots = <String>{};
+  final deferredPatterns = <String>[];
   final positional = <String>[];
 
   Never failUsage(String message) {
@@ -125,6 +126,19 @@ void main(List<String> arguments) {
         failUsage('--roots requires at least one non-empty directory name.');
       }
       customRoots.addAll(roots);
+    } else if (arg == '--deferred-packages') {
+      if (i + 1 >= arguments.length || arguments[i + 1].startsWith('--')) {
+        failUsage(
+          '--deferred-packages requires a pattern list '
+          '(e.g. --deferred-packages=mfe_*).',
+        );
+      }
+      deferredPatterns.addAll(
+        parseCommaList('--deferred-packages', arguments[++i]),
+      );
+    } else if (arg.startsWith('--deferred-packages=')) {
+      final raw = arg.substring('--deferred-packages='.length);
+      deferredPatterns.addAll(parseCommaList('--deferred-packages', raw));
     } else if (arg.startsWith('-')) {
       failUsage('unknown option: $arg');
     } else {
@@ -220,6 +234,7 @@ void main(List<String> arguments) {
     root,
     roots: roots,
     disabledRules: disabledRules,
+    deferredPackagePatterns: deferredPatterns,
   );
 
   if (jsonOutput) {

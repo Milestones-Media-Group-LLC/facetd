@@ -283,10 +283,15 @@ class FacetdWorkspaceScanner {
   /// by the per-file rules). After the file walk, INV-07 checks mount
   /// addresses against contract `nodeId`s and reports duplicate address ids.
   /// Rules named in [disabledRules] (case-insensitive) are skipped.
+  ///
+  /// Packages matching [deferredPackagePatterns] (or `deferred_packages` in
+  /// `<root>/facetd.yaml`) are added to the INV-07 deferred-import set in
+  /// addition to packages shipping `*.descriptor.g.dart` descriptors.
   static FacetdLintReport scan(
     Directory root, {
     List<String> roots = defaultRoots,
     Set<String> disabledRules = const {},
+    List<String> deferredPackagePatterns = const [],
   }) {
     final stopwatch = Stopwatch()..start();
     final absoluteRoot = root.absolute;
@@ -295,6 +300,10 @@ class FacetdWorkspaceScanner {
     final normalizedDisabled = Set<String>.unmodifiable(<String>{
       for (final rule in disabledRules) rule.trim().toUpperCase(),
     });
+    final effectivePatterns = <String>[
+      ...loadConfiguredDeferredPatterns(absoluteRoot),
+      ...deferredPackagePatterns,
+    ];
 
     final sources = <_SourceFile>[];
     for (final rootName in roots) {
@@ -316,6 +325,12 @@ class FacetdWorkspaceScanner {
       for (final file in sources)
         if (GraphDescriptorSurface.isDescriptorPath(file.relativePath))
           ?_featurePackage(file.relativePath, roots: rootSet),
+      ..._discoverConfiguredDeferredPackages(
+        absoluteRoot,
+        roots: roots,
+        sources: sources,
+        patterns: effectivePatterns,
+      ),
     };
 
     final results = <FacetdLintFileResult>[];
@@ -357,6 +372,151 @@ class FacetdWorkspaceScanner {
       elapsed: stopwatch.elapsed,
       disabledRules: normalizedDisabled,
     );
+  }
+
+  /// Reads `deferred_packages` glob patterns from `<root>/facetd.yaml` when
+  /// present. Supports both block lists (`- mfe_*`) and inline lists
+  /// (`deferred_packages: [mfe_*, feature_*]`).
+  static List<String> loadConfiguredDeferredPatterns(Directory root) {
+    final config = File('${root.path}${Platform.pathSeparator}facetd.yaml');
+    if (!config.existsSync()) return const [];
+    final patterns = <String>[];
+    var inDeferredList = false;
+    for (final rawLine in config.readAsLinesSync()) {
+      final withoutComment = _stripYamlComment(rawLine);
+      final trimmed = withoutComment.trim();
+      if (trimmed.isEmpty) continue;
+
+      final keyMatch = RegExp(
+        r'^(?:deferred_packages|deferredPackagePatterns)\s*:(.*)$',
+      ).firstMatch(trimmed);
+      if (keyMatch != null) {
+        final rest = keyMatch.group(1)!.trim();
+        if (rest.startsWith('[') && rest.endsWith(']')) {
+          final inner = rest.substring(1, rest.length - 1);
+          for (final item in inner.split(',')) {
+            final cleaned = _unquoteYamlScalar(item);
+            if (cleaned.isNotEmpty) patterns.add(cleaned);
+          }
+          inDeferredList = false;
+        } else if (rest.isEmpty) {
+          inDeferredList = true;
+        } else {
+          final cleaned = _unquoteYamlScalar(rest);
+          if (cleaned.isNotEmpty) patterns.add(cleaned);
+          inDeferredList = false;
+        }
+        continue;
+      }
+
+      if (inDeferredList) {
+        if (trimmed.startsWith('-')) {
+          final item = _unquoteYamlScalar(trimmed.substring(1));
+          if (item.isNotEmpty) patterns.add(item);
+        } else if (!withoutComment.startsWith(' ') &&
+            !withoutComment.startsWith('\t')) {
+          inDeferredList = false;
+        }
+      }
+    }
+    return patterns;
+  }
+
+  static Set<String> _discoverConfiguredDeferredPackages(
+    Directory root, {
+    required List<String> roots,
+    required List<_SourceFile> sources,
+    required List<String> patterns,
+  }) {
+    if (patterns.isEmpty) return const {};
+    final compiled = [
+      for (final raw in patterns)
+        if (raw.trim().isNotEmpty)
+          (
+            hasSlash: raw.trim().contains('/'),
+            regex: _globToRegExp(raw.trim().replaceAll('\\', '/')),
+          ),
+    ];
+    if (compiled.isEmpty) return const {};
+
+    bool matches(String rootName, String pkgName) {
+      final relPath = '$rootName/$pkgName';
+      for (final pattern in compiled) {
+        final target = pattern.hasSlash ? relPath : pkgName;
+        if (pattern.regex.hasMatch(target)) return true;
+      }
+      return false;
+    }
+
+    final matched = <String>{};
+    for (final rootName in roots) {
+      final dir = Directory('${root.path}${Platform.pathSeparator}$rootName');
+      if (!dir.existsSync()) continue;
+      for (final candidate in dir.listSync().whereType<Directory>()) {
+        final pkgName = _baseName(candidate.path);
+        if (skippedDirectoryNames.contains(pkgName)) continue;
+        if (matches(rootName, pkgName)) {
+          matched.add(pkgName);
+        }
+      }
+    }
+
+    final rootSet = roots.toSet();
+    for (final file in sources) {
+      final pkgName = _packageAfterRoot(file.relativePath, rootSet);
+      if (pkgName == null || matched.contains(pkgName)) continue;
+      final normalized = file.relativePath.replaceAll('\\', '/');
+      final rootName = roots.firstWhere(
+        (r) => normalized.startsWith('$r/'),
+        orElse: () => '',
+      );
+      if (rootName.isNotEmpty && matches(rootName, pkgName)) {
+        matched.add(pkgName);
+      }
+    }
+    return matched;
+  }
+
+  static RegExp _globToRegExp(String pattern) {
+    final buffer = StringBuffer('^');
+    for (var i = 0; i < pattern.length; i++) {
+      final ch = pattern[i];
+      if (ch == '*') {
+        buffer.write('.*');
+      } else if (ch == '?') {
+        buffer.write('.');
+      } else {
+        buffer.write(RegExp.escape(ch));
+      }
+    }
+    buffer.write(r'$');
+    return RegExp(buffer.toString());
+  }
+
+  static String _stripYamlComment(String line) {
+    var inSingle = false;
+    var inDouble = false;
+    for (var i = 0; i < line.length; i++) {
+      final ch = line[i];
+      if (ch == "'" && !inDouble) {
+        inSingle = !inSingle;
+      } else if (ch == '"' && !inSingle) {
+        inDouble = !inDouble;
+      } else if (ch == '#' && !inSingle && !inDouble) {
+        return line.substring(0, i);
+      }
+    }
+    return line;
+  }
+
+  static String _unquoteYamlScalar(String raw) {
+    var value = raw.trim();
+    if (value.length >= 2 &&
+        ((value.startsWith("'") && value.endsWith("'")) ||
+            (value.startsWith('"') && value.endsWith('"')))) {
+      value = value.substring(1, value.length - 1).trim();
+    }
+    return value;
   }
 
   /// Discovers contract package directories under [roots].
