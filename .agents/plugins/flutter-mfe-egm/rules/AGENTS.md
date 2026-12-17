@@ -14,7 +14,7 @@ EGM artifact directory: `.agents/egm-artifacts`
 ## Non-Negotiable EGM Isolation Invariants
 
 1. **No Self-Review:** A Goldfish review (`mfe-goldfish-loop` or `mfe-context-loop` drift audit) MUST run via fresh, zero-context subagents (`invoke_subagent`). If subagent spawning is unavailable in the active harness, stop and report the gap instead of reviewing in the Elephant session.
-2. **Code & GitHub Authority:** Live Dart code overrides docs (`AGENTS.md` / `CLAUDE.md`); GitHub Issues (`Milestones-Media-Group-LLC/flutter_mfe`, Project #4) override `.context/kanban/board.yaml` when the two disagree.
+2. **Code & GitHub Authority:** Live Dart code overrides docs (`AGENTS.md` / `CLAUDE.md`); GitHub Issues (`Milestones-Media-Group-LLC/facetd`, Project #4) override `.context/kanban/board.yaml` when the two disagree.
 3. **Artifact-First Scratch:** Write plans, drift reports, and Goldfish review reports to `.agents/egm-artifacts/`; promote approved architectural specs to `docs/designs/` and register them in `docs/designs/SITEMAP.md`.
 4. **Enforce INV-01..INV-07 & Standard Gate:** Never hand-edit `*.g.dart`; preserve `contract.lock.json` semver alignment (`INV-06`); keep `dart analyze --fatal-infos`, `dart run melos run test:changed`, `dart run melos run lint:invariants`, and `dart run melos run codegen:check` green.
 5. **JIT Context & Smart-Zone Budget:** Run `python3 .agents/plugins/flutter-mfe-egm/scripts/resolve_context.py <pkg-or-path>` (or `--diff origin/integration`) before planning/editing; offload verbose logs to `.agents/egm-artifacts/logs/`; compact via `mfe-compact` at phase boundaries or after 2 failures.
