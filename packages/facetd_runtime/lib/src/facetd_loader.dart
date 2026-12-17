@@ -154,6 +154,7 @@ final class RuntimeFacetdLoader<M extends Object> {
   final Map<String, Future<void>> _inflight = <String, Future<void>>{};
   final Map<String, Completer<void>> _backoffWakeups =
       <String, Completer<void>>{};
+  final Map<String, Timer> _backoffTimers = <String, Timer>{};
   final ListQueue<String> _prefetch = ListQueue<String>();
   final Set<String> _armed = <String>{};
 
@@ -255,6 +256,10 @@ final class RuntimeFacetdLoader<M extends Object> {
     if (_disposed) return;
     _disposed = true;
     _armed.clear();
+    for (final timer in _backoffTimers.values) {
+      timer.cancel();
+    }
+    _backoffTimers.clear();
     for (final wakeup in _backoffWakeups.values) {
       if (!wakeup.isCompleted) wakeup.complete();
     }
@@ -380,15 +385,40 @@ final class RuntimeFacetdLoader<M extends Object> {
         final wakeup = Completer<void>();
         _backoffWakeups[mfeId] = wakeup;
         await Future.any<void>(<Future<void>>[
-          _clock.delay(wait),
+          _waitBackoff(mfeId, wait),
           wakeup.future,
         ]);
+        _backoffTimers.remove(mfeId)?.cancel();
         if (identical(_backoffWakeups[mfeId], wakeup)) {
           _backoffWakeups.remove(mfeId);
         }
         _armed.remove(mfeId);
       }
     }
+  }
+
+  Future<void> _waitBackoff(String mfeId, Duration wait) {
+    final clock = _clock;
+    if (clock is SystemFacetdClock) {
+      final completer = Completer<void>();
+      final effectiveWait = wait <= Duration.zero ? Duration.zero : wait;
+      _backoffTimers[mfeId]?.cancel();
+      _backoffTimers[mfeId] = Timer(effectiveWait, () {
+        if (!completer.isCompleted) completer.complete();
+      });
+      return completer.future;
+    }
+    if (clock is FakeFacetdClock) {
+      final completer = Completer<void>();
+      final due = clock.now().add(wait);
+      _backoffTimers[mfeId]?.cancel();
+      _backoffTimers[mfeId] = Timer(wait, () {
+        if (due.isAfter(clock._now)) clock._now = due;
+        if (!completer.isCompleted) completer.complete();
+      });
+      return completer.future;
+    }
+    return clock.delay(wait);
   }
 
   Duration _backoffFor(int failedAttempt) {
