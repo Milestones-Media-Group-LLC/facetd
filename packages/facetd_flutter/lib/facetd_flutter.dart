@@ -15,6 +15,7 @@ export 'src/facetd_loader.dart';
 export 'src/micro_page.dart';
 export 'src/micro_restoration.dart';
 export 'src/micro_router.dart';
+export 'src/micro_slot.dart';
 export 'src/micro_telemetry.dart';
 export 'src/shell_navigator.dart';
 export 'src/facetd_bundles_panel.dart';
