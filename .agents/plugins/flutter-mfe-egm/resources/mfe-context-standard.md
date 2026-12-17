@@ -9,7 +9,7 @@ This standard governs workspace context files (`AGENTS.md`, `CLAUDE.md`, `.conte
 When sources disagree, truth flows strictly downward:
 
 1. **Live Source Code & CI Workflows** (`apps/`, `packages/`, `contracts/`, `features/`, `.github/workflows/`, root `pubspec.yaml`).
-2. **GitHub Issues & Project Board** (`Milestones-Media-Group-LLC/flutter_mfe`, Project #4) for live task/milestone ownership and status.
+2. **GitHub Issues & Project Board** (`Milestones-Media-Group-LLC/facetd`, Project #4) for live task/milestone ownership and status.
 3. **Architecture & Workflow Specs** (`AGENTS.md`, `CLAUDE.md`, `.context/orchestration/workflow.md`).
 4. **Local State Mirrors & Historical Plans** (`.context/kanban/board.yaml`, `.context/docs/plans/*.plan.md`, `agent_handoff_prompt.yaml`).
 
