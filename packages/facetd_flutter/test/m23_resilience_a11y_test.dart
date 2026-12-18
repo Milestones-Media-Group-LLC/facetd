@@ -264,6 +264,79 @@ void main() {
       });
     });
 
+    test(
+      'RuntimeFacetdLoader late-settling stale attempt does not cancel active attempt timeout',
+      () {
+        fakeAsync((async) {
+          final clock = runtime.FakeFacetdClock(DateTime.utc(2026));
+          final firstAttempt = Completer<String>();
+          final secondAttempt = Completer<String>();
+          var attempts = 0;
+          final loader = runtime.RuntimeFacetdLoader<String>(
+            clock: clock,
+            attemptTimeout: const Duration(milliseconds: 500),
+            backoff: const [Duration(milliseconds: 100)],
+            maxAttempts: 2,
+            ensureLoaded: (id) {
+              attempts++;
+              return attempts == 1 ? firstAttempt.future : secondAttempt.future;
+            },
+          );
+
+          Object? finalError;
+          unawaited(
+            loader.load('racy').then(
+              (_) {},
+              onError: (Object error, StackTrace _) => finalError = error,
+            ),
+          );
+          async.flushMicrotasks();
+          expect(attempts, 1);
+
+          // Attempt 1 times out at 500ms, then backoff finishes at 600ms -> Attempt 2 starts
+          async.elapse(const Duration(milliseconds: 600));
+          expect(attempts, 2);
+
+          // Stale attempt 1 settles while attempt 2 is in flight
+          firstAttempt.complete('stale');
+          async.flushMicrotasks();
+
+          // Attempt 2's 500ms timeout must STILL fire and exhaust the loader
+          async.elapse(const Duration(milliseconds: 500));
+          expect(finalError, isA<TimeoutException>());
+          expect(async.pendingTimers, isEmpty);
+          loader.dispose();
+        });
+      },
+    );
+
+    test(
+      'RuntimeFacetdLoader does not leak attempt timer when ensureLoaded throws synchronously',
+      () {
+        fakeAsync((async) {
+          final clock = runtime.FakeFacetdClock(DateTime.utc(2026));
+          final loader = runtime.RuntimeFacetdLoader<String>(
+            clock: clock,
+            attemptTimeout: const Duration(seconds: 5),
+            maxAttempts: 1,
+            ensureLoaded: (id) => throw StateError('sync boom'),
+          );
+
+          Object? finalError;
+          unawaited(
+            loader.load('sync').then(
+              (_) {},
+              onError: (Object error, StackTrace _) => finalError = error,
+            ),
+          );
+          async.flushMicrotasks();
+          expect(finalError, isA<StateError>());
+          expect(async.pendingTimers, isEmpty);
+          loader.dispose();
+        });
+      },
+    );
+
     testWidgets('graceDelay suppresses spinner flash on fast loads', (
       tester,
     ) async {

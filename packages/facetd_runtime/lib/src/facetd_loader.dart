@@ -418,12 +418,28 @@ final class RuntimeFacetdLoader<M extends Object> {
   Future<M> _loadWithTimeout(String mfeId) {
     final timeout = _attemptTimeout;
     if (timeout == null) return _ensureLoaded(mfeId);
+    final Future<M> loadFuture;
+    try {
+      loadFuture = _ensureLoaded(mfeId);
+    } catch (error, stack) {
+      return Future<M>.error(error, stack);
+    }
     final completer = Completer<M>();
     final clock = _clock;
     final due = clock.now().add(timeout);
     _attemptTimers[mfeId]?.cancel();
-    _attemptTimers[mfeId] = Timer(timeout, () {
-      _attemptTimers.remove(mfeId);
+    late final Timer timer;
+    void cancelOwnTimer() {
+      timer.cancel();
+      if (identical(_attemptTimers[mfeId], timer)) {
+        _attemptTimers.remove(mfeId);
+      }
+    }
+
+    timer = Timer(timeout, () {
+      if (identical(_attemptTimers[mfeId], timer)) {
+        _attemptTimers.remove(mfeId);
+      }
       if (clock is FakeFacetdClock && due.isAfter(clock._now)) {
         clock._now = due;
       }
@@ -434,13 +450,14 @@ final class RuntimeFacetdLoader<M extends Object> {
         );
       }
     });
-    _ensureLoaded(mfeId).then(
+    _attemptTimers[mfeId] = timer;
+    loadFuture.then(
       (module) {
-        _attemptTimers.remove(mfeId)?.cancel();
+        cancelOwnTimer();
         if (!completer.isCompleted) completer.complete(module);
       },
       onError: (Object error, StackTrace stack) {
-        _attemptTimers.remove(mfeId)?.cancel();
+        cancelOwnTimer();
         if (!completer.isCompleted) completer.completeError(error, stack);
       },
     );

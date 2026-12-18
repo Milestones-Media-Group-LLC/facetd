@@ -878,12 +878,20 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          child,
-          Semantics(
-            liveRegion: true,
-            label: l10n.routeLoadedAnnouncement,
-            child: const SizedBox.shrink(),
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            child: IgnorePointer(
+              child: Semantics(
+                liveRegion: true,
+                label: l10n.routeLoadedAnnouncement,
+                child: const SizedBox.shrink(),
+              ),
+            ),
           ),
+          child,
         ],
       ),
     );

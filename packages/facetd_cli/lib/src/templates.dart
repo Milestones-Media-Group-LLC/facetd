@@ -232,6 +232,7 @@ dev_dependencies:
     if (headless) {
       return '''
 import 'package:${featureName}_contract/${featureName}_contract.dart';
+import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_runtime/facetd_runtime.dart';
 
 /// Headless service for the $featureName feature.
@@ -325,10 +326,11 @@ dev_dependencies:
     final normalizedRoute =
         routePath.startsWith('/') ? routePath : '/$routePath';
     return '''
-import 'package:${featureName}_contract/${featureName}_contract.dart';
-import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_jaspr/facetd_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
+
+part '${featureName}_jaspr_module.jaspr.g.dart';
 
 @MicroFrontend(
   '${featureName}_jaspr',
@@ -339,8 +341,8 @@ class ${pascal}JasprModule {
 
   @MicroRoute('$normalizedRoute')
   static Component entry(BuildContext context) {
-    return section([
-      h1([const Component.text('$pascal Jaspr MFE')]),
+    return const section(<Component>[
+      h1(<Component>[Component.text('$pascal Jaspr MFE')]),
     ]);
   }
 }
