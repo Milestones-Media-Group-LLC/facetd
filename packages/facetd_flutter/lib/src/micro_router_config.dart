@@ -129,22 +129,78 @@ final class MicroNavigation {
 /// Rejection page for a static capability denial.
 ///
 /// Shown instead of loading the MFE, so `isLoaded` stays false and no chunk
-/// is fetched. [missing] and [explicitlyDenied] are sorted for a stable label.
+/// is fetched. [missing] and [explicitlyDenied] are sorted for a stable debug
+/// label and hidden in release builds.
 class CapabilityDeniedPage extends StatelessWidget {
   final Set<String> missing;
   final Set<String> explicitlyDenied;
+  final VoidCallback? onBack;
 
   const CapabilityDeniedPage({
     super.key,
     required this.missing,
     this.explicitlyDenied = const {},
+    this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l10n = FacetdLocalizations.of(context);
     final names = <String>{...missing, ...explicitlyDenied}.toList()..sort();
-    return Scaffold(
-      body: Center(child: Text('Access denied: ${names.join(', ')}')),
+    final canPop =
+        onBack != null || (Navigator.maybeOf(context)?.canPop() ?? false);
+
+    return Semantics(
+      liveRegion: true,
+      child: Scaffold(
+        backgroundColor: colors.surface,
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 40,
+                    color: colors.error,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.accessDeniedTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    kDebugMode && names.isNotEmpty
+                        ? l10n.accessDeniedDebugDetails(names)
+                        : l10n.accessDeniedBody,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (canPop) ...[
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed:
+                          onBack ?? () => Navigator.of(context).maybePop(),
+                      child: Text(l10n.goBackLabel),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

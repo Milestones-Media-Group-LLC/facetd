@@ -58,9 +58,10 @@ class _FacetdBundlesPanelState extends State<FacetdBundlesPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = FacetdLocalizations.of(context);
     final ids = {...widget.mfeIds, ..._last.keys}.toList()..sort();
     if (ids.isEmpty) {
-      return const Text('No MFE load activity yet.');
+      return Text(l10n.bundlesPanelEmpty);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,21 +73,20 @@ class _FacetdBundlesPanelState extends State<FacetdBundlesPanel> {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
-                Text(_line(id, _last[id])),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(_line(id, _last[id])),
+                ),
                 if (widget.loader.stateOf(id).value is FacetdLoadFailed &&
                     widget.onRetry != null)
                   TextButton(
                     key: Key('retry_$id'),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(48, 48),
+                      tapTargetSize: MaterialTapTargetSize.padded,
                     ),
                     onPressed: () => widget.onRetry!(id),
-                    child: const Text('Retry'),
+                    child: Text(l10n.retryLabel),
                   ),
               ],
             ),
