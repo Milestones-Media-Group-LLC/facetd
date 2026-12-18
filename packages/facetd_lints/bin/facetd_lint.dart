@@ -168,10 +168,6 @@ void main(List<String> arguments) {
     exit(exitNoRoot);
   }
 
-  final roots = customRoots.isEmpty
-      ? FacetdWorkspaceScanner.defaultRoots
-      : customRoots.toList();
-
   final Directory root;
   if (positional.isNotEmpty) {
     root = Directory(positional.single);
@@ -192,6 +188,17 @@ void main(List<String> arguments) {
     }
     root = located ?? Directory.current;
   }
+
+  final config = FacetdWorkspaceScanner.loadWorkspaceConfig(root);
+  final configuredRoots = config.roots
+      .map(normalizeRoot)
+      .where((r) => r.isNotEmpty)
+      .toList();
+  final roots = customRoots.isNotEmpty
+      ? customRoots.toList()
+      : (configuredRoots.isNotEmpty
+            ? configuredRoots
+            : FacetdWorkspaceScanner.defaultRoots);
 
   if (!_looksLikeWorkspace(root, roots)) {
     stderr.writeln(
