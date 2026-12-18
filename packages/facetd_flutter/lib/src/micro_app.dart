@@ -1,11 +1,14 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_core/facetd_core.dart' as graph;
 
 import 'capability_grant_controller.dart';
 import 'facetd_chunk_installer.dart';
+import 'micro_boundary.dart';
 import 'micro_contract_bus.dart';
 import 'micro_federation_registry.dart';
 import 'facetd_loader.dart';
+import 'micro_router.dart';
 import 'micro_scope.dart';
 
 /// Hand-written or generated host composition.
@@ -46,6 +49,12 @@ class MicroApp implements MicroComposition {
     this.initialLocation = '/',
     MicroScope? rootScope,
     FacetdChunkInstaller? chunkInstaller,
+    this.fallbackBuilder,
+    this.deniedBuilder,
+    this.localeOverride,
+    Duration? attemptTimeout,
+    Duration graceDelay = Duration.zero,
+    void Function(FacetdChunkInstallProgress progress)? onChunkProgress,
   }) : modules = List<FacetdGraphDescriptor>.unmodifiable(modules) {
     final validation = graph.validate(
       descriptors,
@@ -61,7 +70,16 @@ class MicroApp implements MicroComposition {
       bus: bus,
       rootScope: rootScope,
       providedContracts: providedContracts,
+      deniedBuilder: deniedBuilder,
     );
+    if (fallbackBuilder != null || localeOverride != null) {
+      registry.rootScope.registerSingleton<MicroBoundaryDefaults>(
+        MicroBoundaryDefaults(
+          fallbackBuilder: fallbackBuilder,
+          localeOverride: localeOverride,
+        ),
+      );
+    }
     for (final module in this.modules) {
       final libraryLoader = loaders[module.mfeId];
       final builder = moduleBuilders[module.mfeId];
@@ -90,7 +108,13 @@ class MicroApp implements MicroComposition {
       );
     }
     registry.composition = this;
-    mfeLoader = FacetdLoader(ensureLoaded: registry.ensureLoaded);
+    mfeLoader = FacetdLoader(
+      ensureLoaded: registry.ensureLoaded,
+      attemptTimeout: attemptTimeout,
+      graceDelay: graceDelay,
+      chunkInstaller: chunkInstaller,
+      onChunkProgress: onChunkProgress,
+    );
     registry.loader = mfeLoader;
     for (final module in this.modules) {
       if (module.defaultPolicy == FacetdLoadPolicy.onDemand) continue;
@@ -121,6 +145,9 @@ class MicroApp implements MicroComposition {
   final CapabilityRevocationStrategy revocationStrategy;
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
+  final WidgetBuilder? fallbackBuilder;
+  final MicroCapabilityDeniedBuilder? deniedBuilder;
+  final Locale? localeOverride;
   late final MicroFederationRegistry registry;
   late final FacetdLoader mfeLoader;
 

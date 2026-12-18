@@ -8,8 +8,11 @@ import 'package:facetd_runtime/facetd_runtime.dart'
     show UnknownFacetdException, FacetdIncompatibleContractException;
 
 import 'capability_grant_controller.dart';
+import 'facetd_chunk_installer.dart';
+import 'facetd_localizations.dart';
 import 'micro_contract_bus.dart';
 import 'micro_page.dart';
+import 'micro_router.dart';
 import 'micro_scope.dart';
 import 'facetd_loader.dart';
 
@@ -73,6 +76,15 @@ typedef FacetdLibraryLoader = Future<void> Function();
 /// `$CheckoutModuleFederation.new`) once its library is loaded.
 typedef FacetdModuleBuilder = MicroAppModule Function(MicroScope scope);
 
+/// Builder for deferred loading UI that receives current [FacetdLoadState] and
+/// optional [FacetdChunkInstallProgress].
+typedef FacetdProgressLoadingBuilder = Widget Function(
+  BuildContext context,
+  RouteSettings settings,
+  FacetdLoadState state,
+  FacetdChunkInstallProgress? progress,
+);
+
 /// Decides whether navigation into a federated MFE route may proceed.
 ///
 /// Guards are evaluated by [MicroFederationRegistry.buildPage] before
@@ -87,11 +99,11 @@ abstract class MicroRouteGuard {
 
   /// Widget rendered in place of the MFE when [canActivate] returned `false`.
   Widget buildRejected(BuildContext context, RouteSettings settings) {
+    final l10n = FacetdLocalizations.of(context);
     return _DefaultMessagePage(
       icon: Icons.lock_outline,
-      title: 'Route blocked',
-      message:
-          'Navigation to "${settings.name}" was rejected by a route guard.',
+      title: l10n.routeBlockedTitle,
+      message: l10n.routeBlockedMessage(kDebugMode ? settings.name : null),
     );
   }
 }
@@ -178,9 +190,16 @@ class MicroFederationRegistry {
   final Widget Function(BuildContext context, RouteSettings settings)?
   loadingBuilder;
 
+  /// Optional progress-aware loading builder receiving load state and chunk
+  /// install progress.
+  final FacetdProgressLoadingBuilder? progressLoadingBuilder;
+
   /// Builder used when a loaded MFE does not recognize a route it claimed.
   final Widget Function(BuildContext context, RouteSettings settings)?
   notFoundBuilder;
+
+  /// Optional default capability denial builder forwarded from [MicroApp].
+  final MicroCapabilityDeniedBuilder? deniedBuilder;
 
   /// Contract name → version linked into the host (e.g. `checkoutContractVersion`).
   /// Every bundle's `requires` must be satisfied by these before its MFE
@@ -216,7 +235,9 @@ class MicroFederationRegistry {
     required this.bus,
     MicroScope? rootScope,
     this.loadingBuilder,
+    this.progressLoadingBuilder,
     this.notFoundBuilder,
+    this.deniedBuilder,
     this.providedContracts = const {},
     bool installLazyHandlerResolver = true,
   }) : rootScope = rootScope ?? DefaultMicroScope(bus: bus) {
@@ -583,7 +604,16 @@ class MicroFederationRegistry {
     return null;
   }
 
-  Widget _buildLoading(BuildContext context, RouteSettings settings) {
+  Widget _buildLoading(
+    BuildContext context,
+    RouteSettings settings, {
+    FacetdLoadState state = const FacetdLoading(1),
+    FacetdChunkInstallProgress? progress,
+  }) {
+    final progressBuilder = progressLoadingBuilder;
+    if (progressBuilder != null) {
+      return progressBuilder(context, settings, state, progress);
+    }
     final builder = loadingBuilder;
     if (builder != null) return builder(context, settings);
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -593,10 +623,11 @@ class MicroFederationRegistry {
   Widget buildNotFound(BuildContext context, RouteSettings settings) {
     final builder = notFoundBuilder;
     if (builder != null) return builder(context, settings);
+    final l10n = FacetdLocalizations.of(context);
     return _DefaultMessagePage(
       icon: Icons.explore_off_outlined,
-      title: 'Route not found',
-      message: 'No MicroFrontend route matches "${settings.name}".',
+      title: l10n.routeNotFoundTitle,
+      message: l10n.routeNotFoundMessage(kDebugMode ? settings.name : null),
     );
   }
 }
@@ -708,17 +739,67 @@ class _DeferredFacetdRoute extends StatefulWidget {
 class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
   late Future<_DeferredOutcome> _outcome;
   Widget? _cachedChild;
+  late final FocusScopeNode _focusScopeNode = FocusScopeNode(
+    debugLabel: 'facetd_route_${widget.bundle.id}',
+  );
+  bool _focusTransferred = false;
+  Timer? _graceTimer;
+  bool _showLoading = true;
+  StreamSubscription<FacetdChunkInstallProgress>? _progressSub;
+  FacetdChunkInstallProgress? _lastProgress;
 
   @override
   void initState() {
     super.initState();
+    _armGraceDelay();
+    _subscribeProgress();
     _outcome = _resolve();
+  }
+
+  void _armGraceDelay() {
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    final delay = widget.registry.loader?.graceDelay ?? Duration.zero;
+    if (delay > Duration.zero) {
+      _showLoading = false;
+      _graceTimer = Timer(delay, () {
+        if (!mounted) return;
+        setState(() {
+          _showLoading = true;
+        });
+      });
+    } else {
+      _showLoading = true;
+    }
+  }
+
+  void _subscribeProgress() {
+    _progressSub?.cancel();
+    _progressSub = null;
+    final stream = widget.registry.loader?.progressOf(widget.bundle.id);
+    if (stream != null) {
+      _progressSub = stream.listen((progress) {
+        if (!mounted) return;
+        setState(() {
+          _lastProgress = progress;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _graceTimer?.cancel();
+    _progressSub?.cancel();
+    _focusScopeNode.dispose();
+    super.dispose();
   }
 
   @override
   void reassemble() {
     super.reassemble();
     _cachedChild = null;
+    _focusTransferred = false;
     widget.registry.reassembleModule(widget.bundle.id);
     _outcome = _resolve();
   }
@@ -773,10 +854,39 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
 
   void _retry() {
     _cachedChild = null;
+    _focusTransferred = false;
+    _armGraceDelay();
     final next = _resolve(forceRetry: true);
     setState(() {
       _outcome = next;
     });
+  }
+
+  Widget _wrapLoadedRoute(BuildContext context, Widget child) {
+    if (!_focusTransferred) {
+      _focusTransferred = true;
+      _graceTimer?.cancel();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _focusScopeNode.canRequestFocus) {
+          _focusScopeNode.requestFocus();
+        }
+      });
+    }
+    final l10n = FacetdLocalizations.of(context);
+    return FocusScope(
+      node: _focusScopeNode,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          child,
+          Semantics(
+            liveRegion: true,
+            label: l10n.routeLoadedAnnouncement,
+            child: const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -790,20 +900,21 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
         }
         if (snapshot.hasError) {
           final active = widget.registry.loader;
-          if (active != null && error != null) {
+          if (error != null) {
             return FacetdRetryPage(
               mfeId: widget.bundle.id,
               error: error,
               exhausted: true,
-              onRetry: active.isRetryable(error) ? _retry : null,
+              clock: active?.clock ?? const SystemFacetdClock(),
+              onRetry:
+                  (active == null || active.isRetryable(error)) ? _retry : null,
             );
           }
+          final l10n = FacetdLocalizations.of(context);
           return _DefaultMessagePage(
             icon: Icons.error_outline,
-            title: "Couldn't load this page",
-            message: kDebugMode
-                ? snapshot.error.toString()
-                : 'Check your connection, then try again.',
+            title: l10n.loadFailedTitle(),
+            message: l10n.loadFailedBody,
           );
         }
         final outcome = snapshot.data;
@@ -814,10 +925,12 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
             widget.settings,
           ),
           _DeferredReadyBuilder(:final builder, :final params) =>
-            _cachedChild ??= builder(context, params),
-          _DeferredReady(:final childWidget) =>
+            _wrapLoadedRoute(context, _cachedChild ??= builder(context, params)),
+          _DeferredReady(:final childWidget) => _wrapLoadedRoute(
+            context,
             childWidget ??
                 widget.registry.buildNotFound(context, widget.settings),
+          ),
         };
       },
     );
@@ -826,7 +939,12 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
   Widget _pending(BuildContext context) {
     final active = widget.registry.loader;
     if (active == null) {
-      return widget.registry._buildLoading(context, widget.settings);
+      if (!_showLoading) return const SizedBox.shrink();
+      return widget.registry._buildLoading(
+        context,
+        widget.settings,
+        progress: _lastProgress,
+      );
     }
     return ValueListenableBuilder<FacetdLoadState>(
       valueListenable: active.stateOf(widget.bundle.id),
@@ -837,10 +955,17 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
             error: error,
             nextRetryAt: nextRetryAt,
             exhausted: !active.autoRetryPending(widget.bundle.id),
+            clock: active.clock,
             onRetry: active.isRetryable(error) ? _retry : null,
           ),
-          FacetdIdle() || FacetdLoading() || FacetdLoaded() =>
-            widget.registry._buildLoading(context, widget.settings),
+          FacetdIdle() || FacetdLoading() || FacetdLoaded() => _showLoading
+              ? widget.registry._buildLoading(
+                  context,
+                  widget.settings,
+                  state: state,
+                  progress: _lastProgress,
+                )
+              : const SizedBox.shrink(),
         };
       },
     );
@@ -873,13 +998,14 @@ class _IncompatibleFacetdPage extends StatelessWidget {
   const _IncompatibleFacetdPage({required this.error});
 
   @override
-  Widget build(BuildContext context) => _DefaultMessagePage(
-    icon: Icons.warning_amber_rounded,
-    title: 'This page needs an update',
-    message: kDebugMode
-        ? error.toString()
-        : "This version of the app can't open it yet.",
-  );
+  Widget build(BuildContext context) {
+    final l10n = FacetdLocalizations.of(context);
+    return _DefaultMessagePage(
+      icon: Icons.warning_amber_rounded,
+      title: l10n.incompatibleVersionTitle,
+      message: kDebugMode ? error.toString() : l10n.incompatibleVersionBody,
+    );
+  }
 }
 
 class _DefaultMessagePage extends StatelessWidget {
@@ -896,24 +1022,49 @@ class _DefaultMessagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: theme.colorScheme.error),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: theme.textTheme.titleLarge,
-                textAlign: TextAlign.center,
+    final colors = theme.colorScheme;
+    final l10n = FacetdLocalizations.of(context);
+    final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
+    return Semantics(
+      liveRegion: true,
+      child: Scaffold(
+        backgroundColor: colors.surface,
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 48, color: colors.error),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (canPop) ...[
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text(l10n.goBackLabel),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(message, textAlign: TextAlign.center),
-            ],
+            ),
           ),
         ),
       ),

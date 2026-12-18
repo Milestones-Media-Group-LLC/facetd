@@ -54,6 +54,10 @@ class $CheckoutModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/checkout/:cartId',
+        fallbackBuilder: scope
+            .maybeGet<MicroBoundaryDefaults>()
+            ?.fallbackBuilder,
+        localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,
         child: Builder(
           builder: (context) =>
               CheckoutModule.checkoutPage(context, cartId, fault: fault),
@@ -93,6 +97,12 @@ class $CheckoutModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/checkout/:cartId',
+          fallbackBuilder: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.fallbackBuilder,
+          localeOverride: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.localeOverride,
           child: Builder(
             builder: (context) =>
                 CheckoutModule.checkoutPage(context, cartId, fault: fault),
