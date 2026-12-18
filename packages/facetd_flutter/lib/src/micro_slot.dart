@@ -218,7 +218,7 @@ class _MicroSlotState extends State<MicroSlot> {
   FacetdLoader? _activeLoader;
   MicroContractBus? _ownedBus;
   MicroScope? _childScope;
-  bool _scopeInitialized = false;
+  MicroScope? _resolvedParentScope;
   bool _standaloneReady = false;
   StackTrace? _lastLoadStack;
 
@@ -232,28 +232,41 @@ class _MicroSlotState extends State<MicroSlot> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_scopeInitialized) {
-      _scopeInitialized = true;
-      _initChildScope();
+    final parent = _resolveParentScope(listen: true);
+    if (_childScope == null ||
+        _childScope!.isDisposed ||
+        !identical(parent, _resolvedParentScope)) {
+      _recreateChildScope(parent: parent);
     }
   }
 
-  void _initChildScope() {
-    final parent =
-        widget.parentScope ??
-        widget.registry?.rootScope ??
-        MicroScopeProvider.maybeOf(context);
+  MicroScope? _resolveParentScope({required bool listen}) {
+    final explicit = widget.parentScope ?? widget.registry?.rootScope;
+    if (explicit != null) return explicit;
+    return listen
+        ? MicroScopeProvider.maybeOf(context)
+        : context.getInheritedWidgetOfExactType<MicroScopeProvider>()?.scope;
+  }
+
+  MicroScope _recreateChildScope({MicroScope? parent}) {
+    final previous = _childScope;
+    if (previous != null && !previous.isDisposed) {
+      unawaited(previous.dispose());
+    }
+    final resolvedParent = parent ?? _resolveParentScope(listen: false);
+    _resolvedParentScope = resolvedParent;
     final MicroScope scope;
-    if (parent != null) {
-      scope = parent.createChildScope();
+    if (resolvedParent != null) {
+      scope = resolvedParent.createChildScope();
     } else {
-      final bus = widget.bus ?? (_ownedBus = MicroContractBus());
+      final bus = widget.bus ?? (_ownedBus ??= MicroContractBus());
       scope = DefaultMicroScope(bus: bus);
     }
     if (widget.faultReporter != null) {
       scope.registerSingleton<MicroFaultReporter>(widget.faultReporter!);
     }
     _childScope = scope;
+    return scope;
   }
 
   void _initLoader() {
@@ -336,15 +349,25 @@ class _MicroSlotState extends State<MicroSlot> {
         widget.isAlreadyLoaded) {
       _standaloneReady = true;
     }
-    if (oldWidget.mfeId != widget.mfeId ||
+    final loaderInputsChanged =
+        oldWidget.mfeId != widget.mfeId ||
         !identical(oldWidget.registry, widget.registry) ||
-        !identical(oldWidget.loader, widget.loader)) {
+        !identical(oldWidget.loader, widget.loader);
+    final scopeInputsChanged =
+        loaderInputsChanged ||
+        !identical(oldWidget.parentScope, widget.parentScope) ||
+        !identical(oldWidget.bus, widget.bus) ||
+        !identical(oldWidget.faultReporter, widget.faultReporter);
+    if (loaderInputsChanged) {
       _ownedLoader?.dispose();
       _ownedLoader = null;
       _activeLoader = null;
       _lastLoadStack = null;
       _standaloneReady = widget.registry == null && widget.isAlreadyLoaded;
       _initLoader();
+    }
+    if (scopeInputsChanged) {
+      _recreateChildScope();
     }
   }
 
@@ -405,8 +428,11 @@ class _MicroSlotState extends State<MicroSlot> {
     Widget content,
     Widget? liveChild,
   ) {
-    final scope = _childScope!;
+    final scope = (_childScope == null || _childScope!.isDisposed)
+        ? _recreateChildScope()
+        : _childScope!;
     return MicroBoundary<MicroIntent, MicroResult>(
+      key: ObjectKey(scope),
       scope: scope,
       mfeId: widget.mfeId,
       onMount: widget.onMount,
@@ -463,6 +489,9 @@ class _MicroSlotState extends State<MicroSlot> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.parentScope == null && widget.registry?.rootScope == null) {
+      MicroScopeProvider.maybeOf(context);
+    }
     final liveChild = _buildLiveChild();
 
     if (_standaloneReady) {
