@@ -231,12 +231,16 @@ final class InitCommand extends Command<int> {
       }
     }
 
-    if (!skipPubGet && !skipCodegen && includeFlutter) {
-      // Run build_runner on MFE first (descriptor), then host
-      for (final pkgRel in <String>[
-        'features/${featureName}_mfe',
-        'apps/${appName}_host',
-      ]) {
+    if (!skipPubGet && !skipCodegen) {
+      // Run build_runner on MFEs first (descriptor/jaspr), then host
+      final codegenTargets = <String>[
+        if (includeFlutter) ...[
+          'features/${featureName}_mfe',
+          'apps/${appName}_host',
+        ],
+        if (includeJaspr) 'features/${featureName}_jaspr_mfe',
+      ];
+      for (final pkgRel in codegenTargets) {
         final pkgDir = p.join(targetDir.path, pkgRel);
         final br = await Process.run(
           'dart',

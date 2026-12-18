@@ -117,7 +117,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     StackTrace? stackTrace,
   ]) {
     final handler = context
-        .dependOnInheritedWidgetOfExactType<_MicroBoundaryScope>()
+        .getInheritedWidgetOfExactType<_MicroBoundaryScope>()
         ?.onError;
     if (handler == null) return false;
     handler(error, stackTrace ?? StackTrace.current);
@@ -131,7 +131,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     FutureOr<T> Function() action,
   ) async {
     final handler = context
-        .dependOnInheritedWidgetOfExactType<_MicroBoundaryScope>()
+        .getInheritedWidgetOfExactType<_MicroBoundaryScope>()
         ?.onError;
     try {
       return await action();
@@ -240,6 +240,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   }
 
   void _handleError(Object e, StackTrace s) {
+    if (!mounted) return;
     _hasError = true;
     _error = e;
     _stackTrace = s;
@@ -262,6 +263,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
         setState(() {});
       }
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   bool get _canRetry => _retryGeneration < widget.maxRetries;

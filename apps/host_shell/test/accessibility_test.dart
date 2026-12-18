@@ -3,11 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:host_shell/main.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 
-class _StubModule extends MicroAppModule {
-  @override
-  void registerOnBus(MicroContractBus bus) {}
-}
-
 class _ThrowingChild extends StatelessWidget {
   const _ThrowingChild();
 
@@ -231,9 +226,6 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-        // Suppress unused warning for _StubModule reference
-        expect(_StubModule(), isA<MicroAppModule>());
       } finally {
         semantics.dispose();
       }

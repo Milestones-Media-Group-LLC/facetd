@@ -203,6 +203,7 @@ final class AddCommand extends Command<int> {
           ),
         );
         addedMembers.add(rel);
+        codegenTargets.add(rel);
       }
     }
 
