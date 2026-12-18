@@ -121,6 +121,8 @@ final class RuntimeFacetdLoader<M extends Object> {
     List<Duration> backoff = defaultBackoff,
     this._maxAttempts = defaultMaxAttempts,
     bool Function(Object error)? retryable,
+    this._attemptTimeout,
+    this._graceDelay = Duration.zero,
   }) : _createStateCell =
            createStateCell ?? RuntimeValue<FacetdLoadState<M>>.new,
        _backoff = List<Duration>.unmodifiable(backoff),
@@ -145,6 +147,17 @@ final class RuntimeFacetdLoader<M extends Object> {
   final List<Duration> _backoff;
   final int _maxAttempts;
   final bool Function(Object error) _retryable;
+  final Duration? _attemptTimeout;
+  final Duration _graceDelay;
+
+  /// Optional per-attempt timeout enforced on [_ensureLoaded].
+  Duration? get attemptTimeout => _attemptTimeout;
+
+  /// Delay before showing a loading indicator for fast deferred loads.
+  Duration get graceDelay => _graceDelay;
+
+  /// Clock used for backoff and timeout calculations.
+  FacetdClock get clock => _clock;
 
   final StreamController<FacetdLoadReport> _reports =
       StreamController<FacetdLoadReport>.broadcast(sync: true);
@@ -155,6 +168,7 @@ final class RuntimeFacetdLoader<M extends Object> {
   final Map<String, Completer<void>> _backoffWakeups =
       <String, Completer<void>>{};
   final Map<String, Timer> _backoffTimers = <String, Timer>{};
+  final Map<String, Timer> _attemptTimers = <String, Timer>{};
   final ListQueue<String> _prefetch = ListQueue<String>();
   final Set<String> _armed = <String>{};
 
@@ -260,6 +274,10 @@ final class RuntimeFacetdLoader<M extends Object> {
       timer.cancel();
     }
     _backoffTimers.clear();
+    for (final timer in _attemptTimers.values) {
+      timer.cancel();
+    }
+    _attemptTimers.clear();
     for (final wakeup in _backoffWakeups.values) {
       if (!wakeup.isCompleted) wakeup.complete();
     }
@@ -331,7 +349,7 @@ final class RuntimeFacetdLoader<M extends Object> {
         ),
       );
       try {
-        final module = await _ensureLoaded(mfeId);
+        final module = await _loadWithTimeout(mfeId);
         if (_disposed) return;
         _armed.remove(mfeId);
         _publish(mfeId, FacetdLoaded<M>(module));
@@ -395,6 +413,55 @@ final class RuntimeFacetdLoader<M extends Object> {
         _armed.remove(mfeId);
       }
     }
+  }
+
+  Future<M> _loadWithTimeout(String mfeId) {
+    final timeout = _attemptTimeout;
+    if (timeout == null) return _ensureLoaded(mfeId);
+    final Future<M> loadFuture;
+    try {
+      loadFuture = _ensureLoaded(mfeId);
+    } catch (error, stack) {
+      return Future<M>.error(error, stack);
+    }
+    final completer = Completer<M>();
+    final clock = _clock;
+    final due = clock.now().add(timeout);
+    _attemptTimers[mfeId]?.cancel();
+    late final Timer timer;
+    void cancelOwnTimer() {
+      timer.cancel();
+      if (identical(_attemptTimers[mfeId], timer)) {
+        _attemptTimers.remove(mfeId);
+      }
+    }
+
+    timer = Timer(timeout, () {
+      if (identical(_attemptTimers[mfeId], timer)) {
+        _attemptTimers.remove(mfeId);
+      }
+      if (clock is FakeFacetdClock && due.isAfter(clock._now)) {
+        clock._now = due;
+      }
+      if (!completer.isCompleted) {
+        completer.completeError(
+          TimeoutException('Loading "$mfeId" timed out after $timeout', timeout),
+          StackTrace.current,
+        );
+      }
+    });
+    _attemptTimers[mfeId] = timer;
+    loadFuture.then(
+      (module) {
+        cancelOwnTimer();
+        if (!completer.isCompleted) completer.complete(module);
+      },
+      onError: (Object error, StackTrace stack) {
+        cancelOwnTimer();
+        if (!completer.isCompleted) completer.completeError(error, stack);
+      },
+    );
+    return completer.future;
   }
 
   Future<void> _waitBackoff(String mfeId, Duration wait) {

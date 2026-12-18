@@ -1,25 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:facetd_core/facetd_core.dart';
 
+import 'facetd_localizations.dart';
 import 'micro_fault_reporter.dart';
 import 'micro_scope.dart';
 
-/// A fault-isolating boundary that wraps a MicroFrontend route.
-///
-/// Build errors raised anywhere in the child subtree are trapped by a custom
-/// [StatelessElement] (`_FaultIsolatingElement`) for the synchronous duration
-/// of the subtree build; the global [ErrorWidget.builder] / [FlutterError.onError]
-/// hooks are swapped only inside `performRebuild` and restored in `finally`,
-/// so no persistent global state is mutated and the host shell keeps running.
-/// The boundary also installs a [MicroScopeProvider] for its [scope], supports
-/// an optional [localeOverride], and renders a fallback card with a `Retry`
-/// button that remounts the child subtree. The [scope] is disposed when the
-/// boundary is unmounted (INV-05).
-///
-/// Every trapped fault is reported once to the [MicroFaultReporter] resolved
-/// from [scope] (if any) as a [MicroFaultReport] tagged with [mfeId],
-/// [routeName], the current location and the number of retries so far.
+/// Host-level defaults for [MicroBoundary] registered on a [MicroScope]
+/// (typically `rootScope` via `MicroApp`).
+final class MicroBoundaryDefaults {
+  final WidgetBuilder? fallbackBuilder;
+  final MicroBoundaryErrorBuilder? errorBuilder;
+  final Locale? localeOverride;
+
+  const MicroBoundaryDefaults({
+    this.fallbackBuilder,
+    this.errorBuilder,
+    this.localeOverride,
+  });
+}
+
 /// Signature for building a custom fault fallback inside [MicroBoundary].
 ///
 /// Receives the trapped [error], optional [stackTrace], and a [retry] callback
@@ -32,6 +34,22 @@ typedef MicroBoundaryErrorBuilder = Widget Function(
   VoidCallback retry,
 );
 
+/// A fault-isolating boundary that wraps a MicroFrontend route.
+///
+/// Build errors raised anywhere in the child subtree are trapped by a custom
+/// [StatelessElement] (`_FaultIsolatingElement`) for the synchronous duration
+/// of the subtree build; the global [ErrorWidget.builder] / [FlutterError.onError]
+/// hooks are swapped only inside `performRebuild` and restored in `finally`,
+/// so no persistent global state is mutated and the host shell keeps running.
+///
+/// Asynchronous faults (event handlers, futures, streams) can be routed into
+/// the enclosing boundary via [MicroBoundary.captureError] or
+/// [MicroBoundary.runGuarded].
+///
+/// The boundary installs a [MicroScopeProvider] for its [scope], respects
+/// ambient [Directionality] and [ThemeData.colorScheme], localizes copy via
+/// [FacetdLocalizations], enforces a [maxRetries] circuit breaker, supports
+/// optional [resetScopeOnRetry], and disposes its [scope] on unmount (INV-05).
 class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     extends StatefulWidget {
   final MicroScope scope;
@@ -54,6 +72,24 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   /// Route pattern this boundary mounts, e.g. `/catalog/product/:productId`.
   final String? routeName;
 
+  /// Maximum number of user-triggered retries before the circuit breaker trips
+  /// and disables further retry attempts. Defaults to `3`.
+  final int maxRetries;
+
+  /// When `true`, retrying disposes the active retry child scope and creates a
+  /// clean child scope (or invokes [scopeFactory]) so corrupted route state is
+  /// discarded.
+  final bool resetScopeOnRetry;
+
+  /// Optional factory used to create a clean [MicroScope] on retry when
+  /// [resetScopeOnRetry] is `true`.
+  final MicroScope Function()? scopeFactory;
+
+  /// Optional escape-hatch callback rendered as a Dismiss button in the default
+  /// fallback card (in addition to automatic Back navigation when the enclosing
+  /// [Navigator] can pop).
+  final VoidCallback? onDismiss;
+
   const MicroBoundary({
     super.key,
     required this.scope,
@@ -65,10 +101,64 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     this.localeOverride,
     this.mfeId,
     this.routeName,
+    this.maxRetries = 3,
+    this.resetScopeOnRetry = false,
+    this.scopeFactory,
+    this.onDismiss,
   });
+
+  /// Routes an asynchronous or callback [error] into the nearest enclosing
+  /// [MicroBoundary], triggering fault reporting and rendering the fallback UI.
+  ///
+  /// Returns `true` if an enclosing [MicroBoundary] handled the error.
+  static bool captureError(
+    BuildContext context,
+    Object error, [
+    StackTrace? stackTrace,
+  ]) {
+    final handler = context
+        .getInheritedWidgetOfExactType<_MicroBoundaryScope>()
+        ?.onError;
+    if (handler == null) return false;
+    handler(error, stackTrace ?? StackTrace.current);
+    return true;
+  }
+
+  /// Executes [action] and forwards any synchronous or asynchronous error into
+  /// the nearest enclosing [MicroBoundary].
+  static Future<T?> runGuarded<T>(
+    BuildContext context,
+    FutureOr<T> Function() action,
+  ) async {
+    final handler = context
+        .getInheritedWidgetOfExactType<_MicroBoundaryScope>()
+        ?.onError;
+    try {
+      return await action();
+    } catch (error, stackTrace) {
+      if (handler != null) {
+        handler(error, stackTrace);
+        return null;
+      }
+      rethrow;
+    }
+  }
 
   @override
   State<MicroBoundary<I, R>> createState() => _MicroBoundaryState<I, R>();
+}
+
+class _MicroBoundaryScope extends InheritedWidget {
+  final void Function(Object error, StackTrace stackTrace) onError;
+
+  const _MicroBoundaryScope({
+    required this.onError,
+    required super.child,
+  });
+
+  @override
+  bool updateShouldNotify(_MicroBoundaryScope oldWidget) =>
+      oldWidget.onError != onError;
 }
 
 class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
@@ -79,17 +169,29 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   int _retryGeneration = 0;
   String? _location;
   List<MicroScope> _lastDagScopes = const [];
+  MicroScope? _activeLocalScope;
   MicroScope? _effectiveScope;
+
+  MicroScope get _localScope {
+    if (_activeLocalScope != null) return _activeLocalScope!;
+    if (widget.resetScopeOnRetry) {
+      _activeLocalScope =
+          widget.scopeFactory?.call() ?? widget.scope.createChildScope();
+      return _activeLocalScope!;
+    }
+    return widget.scope;
+  }
 
   MicroScope _syncEffectiveScope(BuildContext context) {
     final dagScopes =
         MicroDagScopeProvider.maybeOf(context) ?? const <MicroScope>[];
+    final local = _localScope;
     if (_effectiveScope == null ||
         !sameMicroScopeList(_lastDagScopes, dagScopes)) {
       _lastDagScopes = dagScopes;
       _effectiveScope = dagScopes.isEmpty
-          ? widget.scope
-          : CompositeMicroScope(local: widget.scope, overrides: dagScopes);
+          ? local
+          : CompositeMicroScope(local: local, overrides: dagScopes);
     }
     return _effectiveScope!;
   }
@@ -111,6 +213,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   void didUpdateWidget(MicroBoundary<I, R> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.scope, widget.scope)) {
+      _disposeResetScope();
       _effectiveScope = null;
       if (!oldWidget.scope.isDisposed) {
         oldWidget.scope.dispose();
@@ -118,9 +221,20 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     }
   }
 
+  void _disposeResetScope() {
+    final active = _activeLocalScope;
+    _activeLocalScope = null;
+    if (active != null &&
+        !identical(active, widget.scope) &&
+        !active.isDisposed) {
+      active.dispose();
+    }
+  }
+
   @override
   void dispose() {
     widget.onUnmount?.call();
+    _disposeResetScope();
     if (!widget.scope.isDisposed) {
       widget.scope.dispose();
     }
@@ -128,12 +242,13 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   }
 
   void _handleError(Object e, StackTrace s) {
+    if (!mounted) return;
     _hasError = true;
     _error = e;
     _stackTrace = s;
     // Resolve now (the scope is alive) but report after the frame, so a
     // reporter that updates UI never calls setState during this build.
-    final reporter = (_effectiveScope ?? widget.scope)
+    final reporter = (_effectiveScope ?? _localScope)
         .maybeGet<MicroFaultReporter>();
     final report = MicroFaultReport(
       mfeId: widget.mfeId,
@@ -150,10 +265,17 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
         setState(() {});
       }
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  bool get _canRetry => _retryGeneration < widget.maxRetries;
+
   void _retry() {
-    if (!mounted) return;
+    if (!mounted || !_canRetry) return;
+    if (widget.resetScopeOnRetry) {
+      _disposeResetScope();
+      _effectiveScope = null;
+    }
     setState(() {
       _hasError = false;
       _error = null;
@@ -167,83 +289,103 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
     Object? error,
     StackTrace? stackTrace,
   ) {
-    if (widget.errorBuilder != null) {
-      return widget.errorBuilder!(
+    final defaults = (_effectiveScope ?? _localScope)
+        .maybeGet<MicroBoundaryDefaults>();
+    final effectiveErrorBuilder = widget.errorBuilder ?? defaults?.errorBuilder;
+    if (effectiveErrorBuilder != null) {
+      return effectiveErrorBuilder(
         context,
         error ?? StateError('Unknown build fault'),
         stackTrace,
         _retry,
       );
     }
-    if (widget.fallbackBuilder != null) {
-      return widget.fallbackBuilder!(context);
+    final effectiveFallbackBuilder =
+        widget.fallbackBuilder ?? defaults?.fallbackBuilder;
+    if (effectiveFallbackBuilder != null) {
+      return effectiveFallbackBuilder(context);
     }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = FacetdLocalizations.of(context);
     final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
-    return Directionality(
-      textDirection: TextDirection.ltr,
+    final exhausted = !_canRetry;
+    final bodyText = exhausted ? l10n.faultRetriesExhausted : l10n.faultBody;
+
+    return Semantics(
+      liveRegion: true,
       child: Material(
         color: colors.surface,
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
-            child: Card(
-              color: colors.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      color: colors.onErrorContainer,
-                      size: 40,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'This section stopped working',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Card(
+                color: colors.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
                         color: colors.onErrorContainer,
+                        size: 40,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Retry it, or keep using the rest of the app.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onErrorContainer,
-                      ),
-                    ),
-                    // Exception text helps developers, not end users.
-                    if (kDebugMode && error != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Text(
-                        error.toString(),
+                        l10n.faultTitle,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.onErrorContainer,
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        if (canPop)
-                          TextButton(
-                            onPressed: () => Navigator.of(context).maybePop(),
-                            child: const Text('Go back'),
+                      const SizedBox(height: 8),
+                      Text(
+                        bodyText,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
+                      // Exception text helps developers, not end users.
+                      if (kDebugMode && error != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          error.toString(),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onErrorContainer,
                           ),
-                        FilledButton.tonal(
-                          onPressed: _retry,
-                          child: const Text('Retry'),
                         ),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          if (canPop)
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(context).maybePop(),
+                              child: Text(l10n.goBackLabel),
+                            ),
+                          if (widget.onDismiss != null)
+                            TextButton(
+                              onPressed: widget.onDismiss,
+                              child: Text(l10n.dismissLabel),
+                            ),
+                          if (!exhausted)
+                            FilledButton.tonal(
+                              onPressed: _retry,
+                              child: Text(l10n.retryLabel),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -256,31 +398,38 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   @override
   Widget build(BuildContext context) {
     final activeScope = _syncEffectiveScope(context);
+    final defaults = activeScope.maybeGet<MicroBoundaryDefaults>();
+    final effectiveLocale = widget.localeOverride ?? defaults?.localeOverride;
+
     Widget content;
     if (_hasError) {
       content = _buildFallback(context, _error, _stackTrace);
     } else {
-      content = _FaultIsolatingBoundary(
-        key: ValueKey<int>(_retryGeneration),
+      content = _MicroBoundaryScope(
         onError: _handleError,
-        fallbackBuilder: _buildFallback,
-        child: MicroScopeProvider(scope: activeScope, child: widget.child),
+        child: _FaultIsolatingBoundary(
+          key: ValueKey<int>(_retryGeneration),
+          onError: _handleError,
+          fallbackBuilder: _buildFallback,
+          child: MicroScopeProvider(scope: activeScope, child: widget.child),
+        ),
       );
     }
 
-    if (widget.localeOverride != null) {
+    if (effectiveLocale != null) {
       if (Localizations.maybeLocaleOf(context) != null) {
         content = Localizations.override(
           context: context,
-          locale: widget.localeOverride,
+          locale: effectiveLocale,
           child: content,
         );
       } else {
         content = Localizations(
-          locale: widget.localeOverride!,
+          locale: effectiveLocale,
           delegates: const <LocalizationsDelegate<dynamic>>[
             DefaultWidgetsLocalizations.delegate,
             DefaultMaterialLocalizations.delegate,
+            FacetdLocalizations.delegate,
           ],
           child: content,
         );

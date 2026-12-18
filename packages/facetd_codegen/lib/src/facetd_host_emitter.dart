@@ -199,6 +199,7 @@ String _emit(
   final buffer = StringBuffer()
     ..writeln('// Generated host composition for ${program.className}.')
     ..writeln('// validate() ran at build time; errors fail this build.')
+    ..writeln("import 'package:flutter/widgets.dart';")
     ..writeln("import 'package:facetd_flutter/facetd_flutter.dart';");
   for (final uri in moduleUris) {
     final mount = program.mounts.firstWhere(
@@ -246,6 +247,9 @@ String _emit(
     ..writeln(
       '    CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
     )
+    ..writeln('    WidgetBuilder? fallbackBuilder,')
+    ..writeln('    MicroCapabilityDeniedBuilder? deniedBuilder,')
+    ..writeln('    Locale? localeOverride,')
     ..writeln('  }) : app = MicroApp(')
     ..writeln('         bus: bus,')
     ..writeln('         host: _hostDescriptor,')
@@ -366,6 +370,9 @@ String _emit(
     ..writeln('         initialLocation: initialLocation,')
     ..writeln('         grantController: grantController,')
     ..writeln('         revocationStrategy: revocationStrategy,')
+    ..writeln('         fallbackBuilder: fallbackBuilder,')
+    ..writeln('         deniedBuilder: deniedBuilder,')
+    ..writeln('         localeOverride: localeOverride,')
     ..writeln('       );')
     ..writeln()
     ..writeln('  final MicroApp app;')
