@@ -7,6 +7,7 @@
 
 // Generated host composition for LaunchpadHost.
 // validate() ran at build time; errors fail this build.
+import 'package:flutter/widgets.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:launchpad_tasks_flutter_mfe/tasks_module.dart'
     deferred as launchpad_tasks_flutter_mfe;
@@ -25,6 +26,9 @@ class $LaunchpadHostMicroApp {
     String initialLocation = '/',
     CapabilityGrantController? grantController,
     CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),
+    WidgetBuilder? fallbackBuilder,
+    MicroCapabilityDeniedBuilder? deniedBuilder,
+    Locale? localeOverride,
   }) : app = MicroApp(
          bus: bus,
          host: _hostDescriptor,
@@ -53,6 +57,9 @@ class $LaunchpadHostMicroApp {
          initialLocation: initialLocation,
          grantController: grantController,
          revocationStrategy: revocationStrategy,
+         fallbackBuilder: fallbackBuilder,
+         deniedBuilder: deniedBuilder,
+         localeOverride: localeOverride,
        );
 
   final MicroApp app;
