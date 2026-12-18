@@ -1,3 +1,7 @@
+## 0.2.0
+
+- Forward `fallbackBuilder`, `deniedBuilder`, and `localeOverride` through `MicroApp` and generated host/federation emitters.
+
 ## 0.1.0
 
 - Initial release under the Facetd namespace: federation, graph descriptor, host composition, and sandbox generators (`*.mfe.g.dart`, `*.descriptor.g.dart`, `*.host.g.dart`, `*.sandbox.g.dart`).

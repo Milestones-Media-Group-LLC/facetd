@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:catalog_contract/catalog_contract.dart';
 import 'package:catalog_mfe/catalog_module.descriptor.g.dart';
 import 'package:checkout_contract/checkout_contract.dart';
@@ -11,42 +9,17 @@ import 'package:host_shell/app.host.g.dart' hide warmUpFederatedLibraries;
 import 'package:host_shell/main.dart';
 import 'package:facetd_concurrency/facetd_concurrency.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
-
-/// The dashboard hosts a perpetually repeating "60fps active" spinner, so
-/// `pumpAndSettle` never settles while it is the top route. Pumping a fixed
-/// budget (longer than any route transition, max 300ms) is the reliable way to
-/// let navigation, deferred loading and post-frame callbacks complete.
-Future<void> settle(WidgetTester tester, {int frames = 8}) async {
-  for (var i = 0; i < frames; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// Hashes on the calling isolate so the receipt pipeline is deterministic
-/// under the widget tester's fake clock. The real worker pool is exercised by
-/// `host_shell_test.dart` and `facetd_concurrency`'s own suite.
-class _InlineIsolateManager extends IsolateManager {
-  int calls = 0;
-
-  @override
-  Future<String> computeSha256Checksum(Uint8List data) {
-    calls++;
-    return Future<String>.value(IsolateManager.sha256HexSync(data));
-  }
-}
+import 'package:facetd_test/facetd_test.dart';
 
 void main() {
-  group('Federation Integration Test', () {
-    late MicroContractBus bus;
-    late MicroFederationRegistry registry;
+  warmUpAndTest(
+    'Federation Integration Test',
+    warmUpFederatedLibraries,
+    () {
+      late MicroContractBus bus;
+      late MicroFederationRegistry registry;
 
-    // Deferred bundles must be fetched once with real async: under the widget
-    // tester's fake clock only the first `loadLibrary()` in an isolate
-    // completes on its own. The registry's lazy bookkeeping (`ensureLoaded`,
-    // `isLoaded`, `registerOnBusCount`) is still exercised per test.
-    setUpAll(warmUpFederatedLibraries);
-
-    setUp(() {
+      setUp(() {
       CheckoutModule.resetTransientFaults();
       bus = MicroContractBus();
     });
@@ -73,7 +46,7 @@ void main() {
         final dispatchBtn = find.text('Dispatch Checkout Intent');
         await tester.ensureVisible(dispatchBtn);
         await tester.tap(dispatchBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(registry.isLoaded('checkout'), isTrue);
         expect(registry.registerOnBusCount('checkout'), 1);
@@ -92,14 +65,14 @@ void main() {
         final mountBtn = find.text('Mount MFE Route');
         await tester.ensureVisible(mountBtn);
         await tester.tap(mountBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(find.text('Checkout MFE'), findsOneWidget);
         expect(find.text('Cart Identifier: cart_premium_99'), findsOneWidget);
         expect(find.text('Authorize Payment (\$173.42)'), findsOneWidget);
 
         await tester.tap(find.text('Authorize Payment (\$173.42)'));
-        await settle(tester);
+        await settleFacetd(tester);
 
         // Popped back to Host Shell with the payment broadcast on the bus.
         expect(find.text('Microfrontend Showcase'), findsOneWidget);
@@ -123,7 +96,7 @@ void main() {
         final faultBtn = find.text('Simulate Transient Fault');
         await tester.ensureVisible(faultBtn);
         await tester.tap(faultBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         // MicroBoundary caught the exception and rendered the fallback card.
         expect(find.text('This section stopped working'), findsOneWidget);
@@ -136,7 +109,7 @@ void main() {
 
         // Retry remounts the subtree; the transient fault has cleared.
         await tester.tap(find.text('Retry'));
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(find.text('This section stopped working'), findsNothing);
         expect(find.text('Checkout MFE'), findsOneWidget);
@@ -156,7 +129,7 @@ void main() {
         final faultBtn = find.text('Simulate Transient Fault');
         await tester.ensureVisible(faultBtn);
         await tester.tap(faultBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(reporter.reports, hasLength(1));
         final report = reporter.reports.single;
@@ -170,7 +143,7 @@ void main() {
         );
 
         await tester.tap(find.text('Retry'));
-        await settle(tester);
+        await settleFacetd(tester);
         expect(find.text('Checkout MFE'), findsOneWidget);
         expect(
           reporter.reports,
@@ -197,7 +170,7 @@ void main() {
         final dispatchBtn = find.text('Dispatch Checkout Intent');
         await tester.ensureVisible(dispatchBtn);
         await tester.tap(dispatchBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(traces.spans.single.ownerMfe, 'checkout');
         expect(traces.spans.single.outcome, MicroSpanOutcome.completed);
@@ -217,11 +190,11 @@ void main() {
         final faultBtn = find.text('Simulate Transient Fault');
         await tester.ensureVisible(faultBtn);
         await tester.tap(faultBtn);
-        await settle(tester);
+        await settleFacetd(tester);
         expect(find.text('This section stopped working'), findsOneWidget);
         Navigator.of(tester.element(find.text('This section stopped working')))
             .pop();
-        await settle(tester);
+        await settleFacetd(tester);
 
         final feed = find.text('Fault Reports (1)');
         await tester.ensureVisible(feed);
@@ -285,7 +258,7 @@ void main() {
         final mountBtn = find.text('Mount MFE Route');
         await tester.ensureVisible(mountBtn);
         await tester.tap(mountBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(find.text('Guarded: /checkout/cart_premium_99'), findsOneWidget);
         expect(find.text('Checkout MFE'), findsNothing);
@@ -340,7 +313,7 @@ void main() {
             initialRoute: '/fake_incompatible',
           ),
         );
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(registry.isLoaded('fake_incompatible'), isFalse);
         expect(find.text('This page needs an update'), findsWidgets);
@@ -357,7 +330,7 @@ void main() {
       'Catalog → Checkout → headless Receipt pipeline with SHA-256 verification',
       (tester) async {
         registry = buildHostRegistry(bus);
-        final hasher = _InlineIsolateManager();
+        final hasher = InlineIsolateManager();
         final receiptService = startReceiptService(
           registry,
           isolateManager: hasher,
@@ -377,7 +350,7 @@ void main() {
         final browseBtn = find.text('Browse Product Catalog');
         await tester.ensureVisible(browseBtn);
         await tester.tap(browseBtn);
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(registry.isLoaded('catalog'), isTrue);
         expect(find.text('Catalog MFE'), findsOneWidget);
@@ -385,12 +358,12 @@ void main() {
 
         // 2. Open a product (modal transition) and hand over to checkout via the bus.
         await tester.tap(find.text('Photon Smartwatch'));
-        await settle(tester);
+        await settleFacetd(tester);
         expect(find.text('Product Details'), findsOneWidget);
 
         expect(registry.isLoaded('checkout'), isFalse);
         await tester.tap(find.text('Checkout'));
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(
           registry.isLoaded('checkout'),
@@ -404,7 +377,7 @@ void main() {
         // 3. Authorize payment → PaymentAuthorized → receipt hashed by the receipt MFE,
         //    then independently re-hashed by the dashboard.
         await tester.tap(find.text('Authorize Payment (\$173.42)'));
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(receiptService.isBusy, isFalse);
         expect(receipts, hasLength(1));
@@ -430,10 +403,10 @@ void main() {
 
         // 4. Back on the dashboard, the feed shows the independently verified receipt.
         Navigator.of(tester.element(find.text('Product Details'))).pop();
-        await settle(tester);
+        await settleFacetd(tester);
         expect(find.text('Catalog MFE'), findsOneWidget);
         Navigator.of(tester.element(find.text('Catalog MFE'))).pop();
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(find.text('Microfrontend Showcase'), findsOneWidget);
         final feedTile = find.textContaining(
@@ -541,11 +514,9 @@ void main() {
     }
   });
 
-  group('Router deep links', () {
+  warmUpAndTest('Router deep links', warmUpFederatedLibraries, () {
     late MicroContractBus bus;
     late MicroFederationRegistry registry;
-
-    setUpAll(warmUpFederatedLibraries);
 
     setUp(() {
       CheckoutModule.resetTransientFaults();
@@ -577,7 +548,7 @@ void main() {
             initialRoute: CatalogRoutes.product('p-watch'),
           ),
         );
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(registry.isLoaded('catalog'), isTrue);
         expect(registry.isLoaded('checkout'), isFalse);
@@ -589,13 +560,13 @@ void main() {
         // platform's default MaterialPageRoute transition (800ms fade-forwards
         // on Android) rather than the MFE's declared one.
         expect(await tester.binding.handlePopRoute(), isTrue);
-        await settle(tester, frames: 12);
+        await settleFacetd(tester, frames: 12);
         expect(find.text('Product Details'), findsNothing);
         expect(find.text('Catalog MFE'), findsOneWidget);
         expect(delegateOf(tester).currentConfiguration.location, '/catalog');
 
         expect(await tester.binding.handlePopRoute(), isTrue);
-        await settle(tester, frames: 12);
+        await settleFacetd(tester, frames: 12);
         expect(find.text('Microfrontend Showcase'), findsOneWidget);
         expect(delegateOf(tester).currentConfiguration.location, '/');
 
@@ -623,7 +594,7 @@ void main() {
         await tester.pumpWidget(
           ShowcaseHostApp(registry: registry, initialRoute: '/checkout/c-1'),
         );
-        await settle(tester);
+        await settleFacetd(tester);
 
         expect(find.text('Guarded: /checkout/c-1'), findsOneWidget);
         expect(registry.isLoaded('checkout'), isFalse);
@@ -642,15 +613,15 @@ void main() {
       final browseBtn = find.text('Browse Product Catalog');
       await tester.ensureVisible(browseBtn);
       await tester.tap(browseBtn);
-      await settle(tester);
+      await settleFacetd(tester);
       expect(stackOf(tester), ['/', '/catalog']);
 
       await tester.tap(find.text('Photon Smartwatch'));
-      await settle(tester);
+      await settleFacetd(tester);
       expect(stackOf(tester), ['/', '/catalog', '/catalog/product/p-watch']);
 
       await tester.tap(find.text('Checkout'));
-      await settle(tester);
+      await settleFacetd(tester);
       expect(find.text('Cart Identifier: cart_p-watch'), findsOneWidget);
       expect(
         delegateOf(tester).currentConfiguration.location,
@@ -658,7 +629,7 @@ void main() {
       );
 
       await tester.tap(find.text('Authorize Payment (\$173.42)'));
-      await settle(tester);
+      await settleFacetd(tester);
       expect(
         delegateOf(tester).currentConfiguration.location,
         '/catalog/product/p-watch',
@@ -675,23 +646,23 @@ void main() {
       final browseBtn = find.text('Browse Product Catalog');
       await tester.ensureVisible(browseBtn);
       await tester.tap(browseBtn);
-      await settle(tester);
+      await settleFacetd(tester);
       await tester.tap(find.text('Photon Smartwatch'));
-      await settle(tester);
+      await settleFacetd(tester);
       await tester.tap(find.byTooltip('Increase quantity'));
       await tester.tap(find.byTooltip('Increase quantity'));
       await tester.pump();
       expect(find.text('Quantity: 3'), findsOneWidget);
 
       await tester.restartAndRestore();
-      await settle(tester);
+      await settleFacetd(tester);
 
       expect(stackOf(tester), ['/', '/catalog', '/catalog/product/p-watch']);
       expect(find.text('Product Details'), findsOneWidget);
       expect(find.text('Quantity: 3'), findsOneWidget);
 
       expect(await tester.binding.handlePopRoute(), isTrue);
-      await settle(tester);
+      await settleFacetd(tester);
       expect(find.text('Catalog MFE'), findsOneWidget);
     });
   });

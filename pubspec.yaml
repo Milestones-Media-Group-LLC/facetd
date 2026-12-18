@@ -24,6 +24,8 @@ workspace:
   - packages/facetd_ui_jaspr
   - packages/facetd_concurrency
   - packages/facetd_lints
+  - packages/facetd_test
+  - packages/facetd_cli
   - packages/mmg_lints
   - contracts/checkout_contract
   - contracts/catalog_contract

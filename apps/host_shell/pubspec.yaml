@@ -28,6 +28,7 @@ dev_dependencies:
     sdk: flutter
   build_runner: any
   facetd_codegen: any
+  facetd_test: any
 
 flutter:
   uses-material-design: true

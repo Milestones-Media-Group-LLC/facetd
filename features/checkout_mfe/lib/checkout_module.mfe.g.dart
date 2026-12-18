@@ -31,6 +31,9 @@ class $CheckoutModuleFederation implements MicroAppModule {
     '/checkout/:cartId': MicroTransition.native,
   };
   static const Set<String> nodeIds = {'checkoutPage'};
+  static final RegExp _routeRegex0 = RegExp(
+    r'^/checkout/(?<cartId>[^/?#]+)/?$',
+  );
 
   @override
   late final Map<String, MicroRouteBuilder> builders = {
@@ -51,6 +54,10 @@ class $CheckoutModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/checkout/:cartId',
+        fallbackBuilder: scope
+            .maybeGet<MicroBoundaryDefaults>()
+            ?.fallbackBuilder,
+        localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,
         child: Builder(
           builder: (context) =>
               CheckoutModule.checkoutPage(context, cartId, fault: fault),
@@ -75,8 +82,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
     final uri = Uri.parse(name);
     final normalizedPath = uri.path;
 
-    final match0 = RegExp(r'^/checkout/(?<cartId>[^/?#]+)/?$')
-        .firstMatch(normalizedPath);
+    final match0 = _routeRegex0.firstMatch(normalizedPath);
     if (match0 != null) {
       final cartId = match0.namedGroup('cartId') ?? '';
       final fault =
@@ -91,6 +97,12 @@ class $CheckoutModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/checkout/:cartId',
+          fallbackBuilder: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.fallbackBuilder,
+          localeOverride: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.localeOverride,
           child: Builder(
             builder: (context) =>
                 CheckoutModule.checkoutPage(context, cartId, fault: fault),

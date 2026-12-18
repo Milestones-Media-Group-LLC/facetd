@@ -225,6 +225,41 @@ class FacetdLintReport {
   };
 }
 
+/// Structured workspace configuration loaded from `<root>/facetd.yaml`.
+class FacetdWorkspaceConfig {
+  /// Top-level scan roots declared in `facetd.yaml` (empty when omitted).
+  final List<String> roots;
+
+  /// Glob patterns matching feature MFE packages (subject to INV-01, INV-04,
+  /// INV-05, INV-07, and INV-09).
+  final List<String> mfePackages;
+
+  /// Legacy/explicit glob patterns matching deferred MFE packages. Kept
+  /// backward-compatible: also populates the feature MFE package set.
+  final List<String> deferredPackages;
+
+  /// Glob patterns matching contract packages (subject to INV-02, INV-03,
+  /// INV-06, and descriptor import checks).
+  final List<String> contractPackages;
+
+  /// INV-04 enforcement mode and custom theme-token allowlist.
+  final Inv04Config inv04;
+
+  const FacetdWorkspaceConfig({
+    this.roots = const [],
+    this.mfePackages = const [],
+    this.deferredPackages = const [],
+    this.contractPackages = const [],
+    this.inv04 = const Inv04Config(),
+  });
+
+  /// Unified MFE package patterns (`mfe_packages` + `deferred_packages`).
+  List<String> get allMfePatterns => <String>[
+    ...mfePackages,
+    ...deferredPackages,
+  ];
+}
+
 /// Walks the workspace and runs [FacetdLinter] over every Dart file.
 class FacetdWorkspaceScanner {
   FacetdWorkspaceScanner._();
@@ -263,14 +298,15 @@ class FacetdWorkspaceScanner {
   }
 
   static bool _isWorkspaceRoot(Directory dir) {
-    final pubspec = File('${dir.path}${Platform.pathSeparator}pubspec.yaml');
+    final sep = Platform.pathSeparator;
+    if (File('${dir.path}${sep}facetd.yaml').existsSync()) return true;
+    final pubspec = File('${dir.path}${sep}pubspec.yaml');
     if (pubspec.existsSync()) {
       final hasWorkspaceKey = pubspec.readAsLinesSync().any(
         (line) => RegExp(r'^workspace\s*:').hasMatch(line),
       );
       if (hasWorkspaceKey) return true;
     }
-    final sep = Platform.pathSeparator;
     return Directory('${dir.path}${sep}apps').existsSync() &&
         Directory('${dir.path}${sep}features').existsSync();
   }
@@ -279,34 +315,42 @@ class FacetdWorkspaceScanner {
   /// [skippedDirectoryNames]) and runs [FacetdLinter.analyzeSource] with the
   /// root-relative forward-slash path as `filePath`.
   ///
+  /// When [roots] is omitted, `roots` from `<root>/facetd.yaml` are used if
+  /// declared, falling back to [defaultRoots].
+  ///
   /// `*.descriptor.g.dart` is opted in (other generated Dart is still scanned
   /// by the per-file rules). After the file walk, INV-07 checks mount
   /// addresses against contract `nodeId`s and reports duplicate address ids.
   /// Rules named in [disabledRules] (case-insensitive) are skipped.
   ///
-  /// Packages matching [deferredPackagePatterns] (or `deferred_packages` in
-  /// `<root>/facetd.yaml`) are added to the INV-07 deferred-import set in
-  /// addition to packages shipping `*.descriptor.g.dart` descriptors.
+  /// Packages matching `mfe_packages`, `deferred_packages` in
+  /// `<root>/facetd.yaml`, or [deferredPackagePatterns] populate both the
+  /// feature MFE set (INV-01, INV-04, INV-05, INV-09) and the INV-07
+  /// deferred-import set in addition to packages shipping
+  /// `*.descriptor.g.dart` descriptors.
   static FacetdLintReport scan(
     Directory root, {
-    List<String> roots = defaultRoots,
+    List<String>? roots,
     Set<String> disabledRules = const {},
     List<String> deferredPackagePatterns = const [],
   }) {
     final stopwatch = Stopwatch()..start();
     final absoluteRoot = root.absolute;
     final rootPrefix = _withTrailingSeparator(absoluteRoot.path);
-    final rootSet = roots.toSet();
+    final config = loadWorkspaceConfig(absoluteRoot);
+    final effectiveRoots = _resolveRoots(roots, config);
+    final rootSet = effectiveRoots.toSet();
     final normalizedDisabled = Set<String>.unmodifiable(<String>{
       for (final rule in disabledRules) rule.trim().toUpperCase(),
+      if (!config.inv04.isEnabled) 'INV-04',
     });
-    final effectivePatterns = <String>[
-      ...loadConfiguredDeferredPatterns(absoluteRoot),
+    final effectiveMfePatterns = <String>[
+      ...config.allMfePatterns,
       ...deferredPackagePatterns,
     ];
 
     final sources = <_SourceFile>[];
-    for (final rootName in roots) {
+    for (final rootName in effectiveRoots) {
       final dir = Directory(
         '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
       );
@@ -321,16 +365,35 @@ class FacetdWorkspaceScanner {
       }
     }
 
-    final deferredMfePackages = <String>{
+    final configuredMfePackages = _discoverMatchingPackages(
+      absoluteRoot,
+      roots: effectiveRoots,
+      sources: sources,
+      patterns: effectiveMfePatterns,
+    );
+    final configuredContractPackages = _discoverMatchingPackages(
+      absoluteRoot,
+      roots: effectiveRoots,
+      sources: sources,
+      patterns: config.contractPackages,
+    );
+
+    final descriptorMfePackages = <String>{
       for (final file in sources)
         if (GraphDescriptorSurface.isDescriptorPath(file.relativePath))
-          ?_featurePackage(file.relativePath, roots: rootSet),
-      ..._discoverConfiguredDeferredPackages(
-        absoluteRoot,
-        roots: roots,
-        sources: sources,
-        patterns: effectivePatterns,
-      ),
+          ?_featurePackage(
+            file.relativePath,
+            roots: rootSet,
+            configuredMfePackages: configuredMfePackages,
+          ),
+    };
+    final featureMfePackages = <String>{
+      ...descriptorMfePackages,
+      ...configuredMfePackages,
+    };
+    final deferredMfePackages = <String>{
+      ...descriptorMfePackages,
+      ...configuredMfePackages,
     };
 
     final results = <FacetdLintFileResult>[];
@@ -339,6 +402,9 @@ class FacetdWorkspaceScanner {
         filePath: file.relativePath,
         sourceCode: file.source,
         deferredMfePackages: deferredMfePackages,
+        featureMfePackages: featureMfePackages,
+        contractPackages: configuredContractPackages,
+        inv04Config: config.inv04,
         disabledRules: normalizedDisabled,
         scanRoots: rootSet,
       );
@@ -350,13 +416,21 @@ class FacetdWorkspaceScanner {
     }
 
     if (!normalizedDisabled.contains('INV-07')) {
-      _merge(results, _graphWorkspaceViolations(sources, roots: rootSet));
+      _merge(
+        results,
+        _graphWorkspaceViolations(
+          sources,
+          roots: rootSet,
+          contractPackages: configuredContractPackages,
+        ),
+      );
     }
 
     if (!normalizedDisabled.contains('INV-06')) {
       for (final package in discoverContractPackages(
         absoluteRoot,
-        roots: roots,
+        roots: effectiveRoots,
+        contractPackagePatterns: config.contractPackages,
       )) {
         _merge(results, _checkContractPackageLocated(package, rootPrefix));
       }
@@ -374,55 +448,226 @@ class FacetdWorkspaceScanner {
     );
   }
 
-  /// Reads `deferred_packages` glob patterns from `<root>/facetd.yaml` when
-  /// present. Supports both block lists (`- mfe_*`) and inline lists
-  /// (`deferred_packages: [mfe_*, feature_*]`).
-  static List<String> loadConfiguredDeferredPatterns(Directory root) {
+  /// Loads structured workspace configuration from `<root>/facetd.yaml` when
+  /// present. Supports `roots`, `mfe_packages`, `deferred_packages`,
+  /// `contract_packages`, and `rules.INV-04` (`enabled`/`mode` and
+  /// `allowlist`).
+  static FacetdWorkspaceConfig loadWorkspaceConfig(Directory root) {
     final config = File('${root.path}${Platform.pathSeparator}facetd.yaml');
-    if (!config.existsSync()) return const [];
-    final patterns = <String>[];
-    var inDeferredList = false;
+    if (!config.existsSync()) return const FacetdWorkspaceConfig();
+
+    final roots = <String>[];
+    final mfePackages = <String>[];
+    final deferredPackages = <String>[];
+    final contractPackages = <String>[];
+    final inv04Allowlist = <String>[];
+    var inv04Mode = Inv04Mode.strict;
+
+    String? topKey;
+    int? ruleIndent;
+    String? activeRule;
+    String? activeRuleProp;
+
+    void appendToTopList(String key, Iterable<String> values) {
+      switch (key) {
+        case 'roots':
+          for (final value in values) {
+            final normalized = _normalizeRootName(value);
+            if (normalized.isNotEmpty) roots.add(normalized);
+          }
+        case 'mfe_packages':
+          mfePackages.addAll(values);
+        case 'deferred_packages':
+          deferredPackages.addAll(values);
+        case 'contract_packages':
+          contractPackages.addAll(values);
+      }
+    }
+
     for (final rawLine in config.readAsLinesSync()) {
       final withoutComment = _stripYamlComment(rawLine);
       final trimmed = withoutComment.trim();
       if (trimmed.isEmpty) continue;
+      final indent = _leadingIndent(withoutComment);
 
-      final keyMatch = RegExp(
-        r'^(?:deferred_packages|deferredPackagePatterns)\s*:(.*)$',
-      ).firstMatch(trimmed);
-      if (keyMatch != null) {
-        final rest = keyMatch.group(1)!.trim();
-        if (rest.startsWith('[') && rest.endsWith(']')) {
-          final inner = rest.substring(1, rest.length - 1);
-          for (final item in inner.split(',')) {
-            final cleaned = _unquoteYamlScalar(item);
-            if (cleaned.isNotEmpty) patterns.add(cleaned);
+      if (indent == 0) {
+        topKey = null;
+        ruleIndent = null;
+        activeRule = null;
+        activeRuleProp = null;
+
+        final match = RegExp(r'^([A-Za-z0-9_-]+)\s*:(.*)$').firstMatch(trimmed);
+        if (match == null) continue;
+        final rawKey = match.group(1)!;
+        final rest = match.group(2)!.trim();
+        final canonicalTop = switch (rawKey) {
+          'roots' => 'roots',
+          'mfe_packages' || 'mfePackages' => 'mfe_packages',
+          'deferred_packages' ||
+          'deferredPackagePatterns' => 'deferred_packages',
+          'contract_packages' || 'contractPackages' => 'contract_packages',
+          'rules' => 'rules',
+          _ => null,
+        };
+
+        if (canonicalTop == 'rules') {
+          topKey = 'rules';
+          continue;
+        }
+        if (canonicalTop != null) {
+          final parsed = _parseYamlValueOrList(rest);
+          appendToTopList(canonicalTop, parsed.items);
+          if (parsed.expectsBlock) topKey = canonicalTop;
+          continue;
+        }
+
+        if (_normalizeRuleId(rawKey) == 'INV-04') {
+          topKey = 'rules';
+          ruleIndent = 0;
+          activeRule = 'INV-04';
+          if (rest.isNotEmpty) {
+            final parsedMode = _parseInv04Mode(_unquoteYamlScalar(rest));
+            if (parsedMode != null) inv04Mode = parsedMode;
           }
-          inDeferredList = false;
-        } else if (rest.isEmpty) {
-          inDeferredList = true;
-        } else {
-          final cleaned = _unquoteYamlScalar(rest);
-          if (cleaned.isNotEmpty) patterns.add(cleaned);
-          inDeferredList = false;
         }
         continue;
       }
 
-      if (inDeferredList) {
+      if (topKey == null) continue;
+
+      if (topKey != 'rules') {
         if (trimmed.startsWith('-')) {
           final item = _unquoteYamlScalar(trimmed.substring(1));
-          if (item.isNotEmpty) patterns.add(item);
-        } else if (!withoutComment.startsWith(' ') &&
-            !withoutComment.startsWith('\t')) {
-          inDeferredList = false;
+          if (item.isNotEmpty) appendToTopList(topKey, [item]);
+        }
+        continue;
+      }
+
+      if (activeRule == 'INV-04' &&
+          activeRuleProp == 'allowlist' &&
+          trimmed.startsWith('-')) {
+        final item = _unquoteYamlScalar(trimmed.substring(1));
+        if (item.isNotEmpty) inv04Allowlist.add(item);
+        continue;
+      }
+
+      final match = RegExp(r'^([A-Za-z0-9_-]+)\s*:(.*)$').firstMatch(trimmed);
+      if (match == null) continue;
+      final key = match.group(1)!;
+      final rest = match.group(2)!.trim();
+
+      if (ruleIndent == null || indent <= ruleIndent) {
+        ruleIndent = indent;
+        activeRule = _normalizeRuleId(key);
+        activeRuleProp = null;
+        if (activeRule == 'INV-04' && rest.isNotEmpty) {
+          final parsedMode = _parseInv04Mode(_unquoteYamlScalar(rest));
+          if (parsedMode != null) inv04Mode = parsedMode;
+        }
+      } else if (activeRule == 'INV-04') {
+        final prop = key.toLowerCase();
+        if (prop == 'enabled' || prop == 'mode') {
+          activeRuleProp = null;
+          final parsedMode = _parseInv04Mode(_unquoteYamlScalar(rest));
+          if (parsedMode != null) inv04Mode = parsedMode;
+        } else if (prop == 'allowlist' ||
+            prop == 'allow_wrappers' ||
+            prop == 'token_allowlist') {
+          final parsed = _parseYamlValueOrList(rest);
+          inv04Allowlist.addAll(parsed.items);
+          activeRuleProp = parsed.expectsBlock ? 'allowlist' : null;
+        } else {
+          activeRuleProp = null;
         }
       }
     }
-    return patterns;
+
+    return FacetdWorkspaceConfig(
+      roots: roots,
+      mfePackages: mfePackages,
+      deferredPackages: deferredPackages,
+      contractPackages: contractPackages,
+      inv04: Inv04Config(mode: inv04Mode, allowlist: inv04Allowlist),
+    );
   }
 
-  static Set<String> _discoverConfiguredDeferredPackages(
+  /// Reads MFE / deferred package glob patterns (`mfe_packages` and
+  /// `deferred_packages`) from `<root>/facetd.yaml` when present.
+  static List<String> loadConfiguredDeferredPatterns(Directory root) =>
+      loadWorkspaceConfig(root).allMfePatterns;
+
+  static List<String> _resolveRoots(
+    List<String>? explicitRoots,
+    FacetdWorkspaceConfig config,
+  ) {
+    final chosen = (explicitRoots != null && explicitRoots.isNotEmpty)
+        ? explicitRoots
+        : (config.roots.isNotEmpty ? config.roots : defaultRoots);
+    return [
+      for (final r in chosen)
+        if (_normalizeRootName(r).isNotEmpty) _normalizeRootName(r),
+    ];
+  }
+
+  static String _normalizeRootName(String raw) {
+    var value = raw.replaceAll('\\', '/').trim();
+    while (value.startsWith('/')) {
+      value = value.substring(1);
+    }
+    while (value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+    return value;
+  }
+
+  static int _leadingIndent(String line) {
+    var count = 0;
+    for (var i = 0; i < line.length; i++) {
+      final ch = line[i];
+      if (ch == ' ') {
+        count++;
+      } else if (ch == '\t') {
+        count += 2;
+      } else {
+        break;
+      }
+    }
+    return count;
+  }
+
+  static ({List<String> items, bool expectsBlock}) _parseYamlValueOrList(
+    String rest,
+  ) {
+    if (rest.isEmpty) return (items: const [], expectsBlock: true);
+    if (rest.startsWith('[') && rest.endsWith(']')) {
+      final inner = rest.substring(1, rest.length - 1);
+      final items = <String>[];
+      for (final item in inner.split(',')) {
+        final cleaned = _unquoteYamlScalar(item);
+        if (cleaned.isNotEmpty) items.add(cleaned);
+      }
+      return (items: items, expectsBlock: false);
+    }
+    final cleaned = _unquoteYamlScalar(rest);
+    return (items: cleaned.isEmpty ? const [] : [cleaned], expectsBlock: false);
+  }
+
+  static String _normalizeRuleId(String raw) =>
+      raw.trim().toUpperCase().replaceAll('_', '-');
+
+  static Inv04Mode? _parseInv04Mode(String raw) =>
+      switch (raw.trim().toLowerCase()) {
+        'false' ||
+        'off' ||
+        'disabled' ||
+        'opt-out' ||
+        'opt_out' ||
+        'none' => Inv04Mode.off,
+        'true' || 'on' || 'strict' || 'enabled' || 'error' => Inv04Mode.strict,
+        _ => null,
+      };
+
+  static Set<String> _discoverMatchingPackages(
     Directory root, {
     required List<String> roots,
     required List<_SourceFile> sources,
@@ -522,23 +767,52 @@ class FacetdWorkspaceScanner {
   /// Discovers contract package directories under [roots].
   ///
   /// Every subdirectory under a `'contracts'` root is treated as a contract
-  /// package; under any other root, subdirectories ending in `_contract` are
-  /// included. Results are deduplicated and sorted by path.
+  /// package; under any other root, subdirectories ending in `_contract` or
+  /// matching [contractPackagePatterns] (or `contract_packages` in
+  /// `<root>/facetd.yaml`) are included. Results are deduplicated and sorted
+  /// by path.
   static List<Directory> discoverContractPackages(
     Directory root, {
-    List<String> roots = defaultRoots,
+    List<String>? roots,
+    List<String>? contractPackagePatterns,
   }) {
     final absoluteRoot = root.absolute;
+    final config = loadWorkspaceConfig(absoluteRoot);
+    final effectiveRoots = _resolveRoots(roots, config);
+    final effectivePatterns =
+        contractPackagePatterns ?? config.contractPackages;
+    final compiledPatterns = [
+      for (final raw in effectivePatterns)
+        if (raw.trim().isNotEmpty)
+          (
+            hasSlash: raw.trim().contains('/'),
+            regex: _globToRegExp(raw.trim().replaceAll('\\', '/')),
+          ),
+    ];
+    bool matchesPattern(String rootName, String pkgName) {
+      if (compiledPatterns.isEmpty) return false;
+      final relPath = '$rootName/$pkgName';
+      for (final pattern in compiledPatterns) {
+        final target = pattern.hasSlash ? relPath : pkgName;
+        if (pattern.regex.hasMatch(target)) return true;
+      }
+      return false;
+    }
+
     final seen = <String>{};
     final packages = <Directory>[];
-    for (final rootName in roots) {
+    for (final rootName in effectiveRoots) {
       final dir = Directory(
         '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
       );
       if (!dir.existsSync()) continue;
       for (final candidate in dir.listSync().whereType<Directory>()) {
         final name = _baseName(candidate.path);
-        if (rootName != 'contracts' && !name.endsWith('_contract')) continue;
+        if (rootName != 'contracts' &&
+            !name.endsWith('_contract') &&
+            !matchesPattern(rootName, name)) {
+          continue;
+        }
         final key = candidate.absolute.path.replaceAll('\\', '/');
         if (seen.add(key)) packages.add(candidate);
       }
@@ -552,10 +826,15 @@ class FacetdWorkspaceScanner {
   static List<FacetdLintFileResult> _graphWorkspaceViolations(
     List<_SourceFile> sources, {
     required Set<String> roots,
+    Set<String> contractPackages = const {},
   }) {
     final byPackage = <String, List<_SourceFile>>{};
     for (final file in sources) {
-      final package = _contractPackage(file.relativePath, roots: roots);
+      final package = _contractPackage(
+        file.relativePath,
+        roots: roots,
+        contractPackages: contractPackages,
+      );
       if (package == null) continue;
       byPackage.putIfAbsent(package, () => []).add(file);
     }
@@ -693,20 +972,27 @@ class FacetdWorkspaceScanner {
   static String? _featurePackage(
     String relativePath, {
     required Set<String> roots,
+    Set<String> configuredMfePackages = const {},
   }) {
     final segments = relativePath.split('/');
     final index = segments.indexOf('features');
     if (index != -1 && index + 1 < segments.length) {
       final name = segments[index + 1];
-      return name.endsWith('_mfe') ? name : null;
+      return (name.endsWith('_mfe') || configuredMfePackages.contains(name))
+          ? name
+          : null;
     }
     final pkg = _packageAfterRoot(relativePath, roots);
-    return (pkg != null && pkg.endsWith('_mfe')) ? pkg : null;
+    return (pkg != null &&
+            (pkg.endsWith('_mfe') || configuredMfePackages.contains(pkg)))
+        ? pkg
+        : null;
   }
 
   static String? _contractPackage(
     String relativePath, {
     required Set<String> roots,
+    Set<String> contractPackages = const {},
   }) {
     final segments = relativePath.split('/');
     final index = segments.indexOf('contracts');
@@ -714,7 +1000,10 @@ class FacetdWorkspaceScanner {
       return segments[index + 1];
     }
     final pkg = _packageAfterRoot(relativePath, roots);
-    return (pkg != null && pkg.endsWith('_contract')) ? pkg : null;
+    return (pkg != null &&
+            (pkg.endsWith('_contract') || contractPackages.contains(pkg)))
+        ? pkg
+        : null;
   }
 
   static ({int offset, int line, int column, int length}) _spanOf(
@@ -889,7 +1178,7 @@ class FacetdWorkspaceScanner {
   /// [roots] in [root] and returns the paths of the packages that were written.
   static List<String> updateContractLocks(
     Directory root, {
-    List<String> roots = defaultRoots,
+    List<String>? roots,
   }) {
     final written = <String>[];
     for (final package in discoverContractPackages(root, roots: roots)) {
