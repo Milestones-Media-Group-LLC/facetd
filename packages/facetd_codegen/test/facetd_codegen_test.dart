@@ -123,6 +123,30 @@ void main() {
         expect(source, contains('CatalogModule.onRegister(bus);'));
         expect(source, isNot(contains('handleRoute(')));
         expect(source, isNot(contains('onGenerateRoute(')));
+        expect(
+          source,
+          contains(
+            r"static final RegExp _routeRegex0 = RegExp(r'^/catalog/?$');",
+          ),
+        );
+        expect(
+          source,
+          contains(
+            r"static final RegExp _routeRegex1 = RegExp(r'^/catalog/product/(?<productId>[^/?#]+)/?$');",
+          ),
+        );
+        expect(
+          source,
+          contains(
+            r"static final RegExp _routeRegex2 = RegExp(r'^/checkout/(?<cartId>[^/?#]+)/?$');",
+          ),
+        );
+        expect(
+          source,
+          contains(
+            r"static final RegExp _routeRegex3 = RegExp(r'^/splash/?$');",
+          ),
+        );
         expect(source, contains('@override\n  Page<Object?>? buildPage('));
       },
     );
@@ -512,6 +536,13 @@ void main() {
 
       expect(buildPage, contains('LocalKey? key,'));
       expect(buildPage, contains('String? restorationId,'));
+      expect(buildPage, isNot(contains('RegExp(')));
+      for (var i = 0; i < 4; i++) {
+        expect(
+          buildPage,
+          contains('final match$i = _routeRegex$i.firstMatch(normalizedPath);'),
+        );
+      }
       expect('return MicroPage<Object?>('.allMatches(buildPage).length, 4);
       for (final transition in MicroTransition.values) {
         expect(
@@ -539,6 +570,20 @@ void main() {
         'scope: scope.createChildScope(),'.allMatches(buildPage).length,
         4,
       );
+    });
+
+    test('empty routes list emits no _routeRegex fields', () {
+      final source = emitter.emit(
+        className: 'EmptyModule',
+        mfeId: 'empty',
+        routes: const [],
+        hasOnRegisterHook: false,
+      );
+      expect(source, isNot(contains('_routeRegex')));
+      final buildPage = source.substring(
+        source.indexOf('Page<Object?>? buildPage('),
+      );
+      expect(buildPage, isNot(contains('RegExp(')));
     });
 
     test(

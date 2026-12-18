@@ -31,6 +31,9 @@ class $CheckoutModuleFederation implements MicroAppModule {
     '/checkout/:cartId': MicroTransition.native,
   };
   static const Set<String> nodeIds = {'checkoutPage'};
+  static final RegExp _routeRegex0 = RegExp(
+    r'^/checkout/(?<cartId>[^/?#]+)/?$',
+  );
 
   @override
   late final Map<String, MicroRouteBuilder> builders = {
@@ -75,8 +78,7 @@ class $CheckoutModuleFederation implements MicroAppModule {
     final uri = Uri.parse(name);
     final normalizedPath = uri.path;
 
-    final match0 = RegExp(r'^/checkout/(?<cartId>[^/?#]+)/?$')
-        .firstMatch(normalizedPath);
+    final match0 = _routeRegex0.firstMatch(normalizedPath);
     if (match0 != null) {
       final cartId = match0.namedGroup('cartId') ?? '';
       final fault =

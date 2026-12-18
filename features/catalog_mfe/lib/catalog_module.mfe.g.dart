@@ -37,6 +37,10 @@ class $CatalogModuleFederation implements MicroAppModule {
     '/catalog/product/:productId': MicroTransition.modal,
   };
   static const Set<String> nodeIds = {'catalogPage', 'productPage'};
+  static final RegExp _routeRegex0 = RegExp(r'^/catalog/?$');
+  static final RegExp _routeRegex1 = RegExp(
+    r'^/catalog/product/(?<productId>[^/?#]+)/?$',
+  );
 
   @override
   late final Map<String, MicroRouteBuilder> builders = {
@@ -80,7 +84,7 @@ class $CatalogModuleFederation implements MicroAppModule {
     final uri = Uri.parse(name);
     final normalizedPath = uri.path;
 
-    final match0 = RegExp(r'^/catalog/?$').firstMatch(normalizedPath);
+    final match0 = _routeRegex0.firstMatch(normalizedPath);
     if (match0 != null) {
       return MicroPage<Object?>(
         key: key,
@@ -98,8 +102,7 @@ class $CatalogModuleFederation implements MicroAppModule {
         ),
       );
     }
-    final match1 = RegExp(r'^/catalog/product/(?<productId>[^/?#]+)/?$')
-        .firstMatch(normalizedPath);
+    final match1 = _routeRegex1.firstMatch(normalizedPath);
     if (match1 != null) {
       final productId = match1.namedGroup('productId') ?? '';
       return MicroPage<Object?>(
