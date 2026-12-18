@@ -121,7 +121,9 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   @override
   void dispose() {
     widget.onUnmount?.call();
-    widget.scope.dispose();
+    if (!widget.scope.isDisposed) {
+      widget.scope.dispose();
+    }
     super.dispose();
   }
 
