@@ -177,6 +177,11 @@ class FacetdFederationEmitter {
     );
     final nodeIdList = routes.map((r) => "'${r.resolvedId}'").join(', ');
     buffer.writeln('  static const Set<String> nodeIds = {$nodeIdList};');
+    for (var i = 0; i < routes.length; i++) {
+      buffer.writeln(
+        "  static final RegExp _routeRegex$i = RegExp(r'${pathToRegex(routes[i])}');",
+      );
+    }
     buffer.writeln();
     _writeBuilders(buffer, targetClassName, routes);
     buffer.writeln();
@@ -208,7 +213,7 @@ class FacetdFederationEmitter {
     for (var i = 0; i < routes.length; i++) {
       final route = routes[i];
       buffer.writeln(
-        "    final match$i = RegExp(r'${pathToRegex(route)}').firstMatch(normalizedPath);",
+        '    final match$i = _routeRegex$i.firstMatch(normalizedPath);',
       );
       buffer.writeln('    if (match$i != null) {');
       _writeParamExtraction(buffer, route, i);

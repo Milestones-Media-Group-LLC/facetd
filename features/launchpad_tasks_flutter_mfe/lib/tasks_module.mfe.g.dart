@@ -33,6 +33,7 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
     '/tasks': MicroTransition.native,
   };
   static const Set<String> nodeIds = {'tasks'};
+  static final RegExp _routeRegex0 = RegExp(r'^/tasks/?$');
 
   @override
   late final Map<String, MicroRouteBuilder> builders = {
@@ -66,7 +67,7 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
     final uri = Uri.parse(name);
     final normalizedPath = uri.path;
 
-    final match0 = RegExp(r'^/tasks/?$').firstMatch(normalizedPath);
+    final match0 = _routeRegex0.firstMatch(normalizedPath);
     if (match0 != null) {
       return MicroPage<Object?>(
         key: key,
