@@ -63,6 +63,32 @@ class FacetdLintViolation {
       '[$ruleId${isWarning ? ' warning' : ''}] Line $line: $message';
 }
 
+/// Enforcement mode for INV-04 (raw `Color(...)` / `Colors.*` checks in
+/// feature MFEs).
+enum Inv04Mode {
+  /// Enforce INV-04 strictly (default), suppressing only usages matched by
+  /// [Inv04Config.allowlist].
+  strict,
+
+  /// Opt out of INV-04 (for incremental brownfield theme migrations).
+  off,
+}
+
+/// Configuration for INV-04 (zero raw color literals in feature MFEs).
+class Inv04Config {
+  /// Whether INV-04 is enforced (`strict`) or opted out (`off`).
+  final Inv04Mode mode;
+
+  /// Custom theme-token wrapper names (classes, functions, methods) or file
+  /// path globs allowed to reference raw `Color(...)` / `Colors.*`.
+  final List<String> allowlist;
+
+  const Inv04Config({this.mode = Inv04Mode.strict, this.allowlist = const []});
+
+  /// `true` when INV-04 diagnostics should be emitted.
+  bool get isEnabled => mode != Inv04Mode.off;
+}
+
 /// Linter engine enforcing the architectural invariants of the MFE workspace.
 ///
 /// All rules operate on the *unresolved* AST produced by [parseString], so
@@ -128,6 +154,17 @@ class FacetdLinter {
   /// one of those packages must be `deferred` unless it is the descriptor
   /// library, a same-package import, or a test/sandbox file.
   ///
+  /// [featureMfePackages] names additional packages configured as feature MFEs
+  /// (e.g. via `facetd.yaml` `mfe_packages` or `deferred_packages`) so INV-01,
+  /// INV-04, INV-05, and INV-09 apply even outside `features/*_mfe`.
+  ///
+  /// [contractPackages] names additional packages configured as contracts
+  /// (e.g. via `facetd.yaml` `contract_packages`) so INV-02, INV-03, and
+  /// descriptor import checks apply outside `contracts/*_contract`.
+  ///
+  /// [inv04Config] controls INV-04 opt-out mode and custom token wrapper
+  /// allowlists.
+  ///
   /// Rules whose IDs appear in [disabledRules] (case-insensitive) are omitted
   /// from the returned violations. [scanRoots] overrides the top-level
   /// directories used to resolve package boundaries.
@@ -135,6 +172,9 @@ class FacetdLinter {
     required String filePath,
     required String sourceCode,
     Set<String> deferredMfePackages = const {},
+    Set<String> featureMfePackages = const {},
+    Set<String> contractPackages = const {},
+    Inv04Config inv04Config = const Inv04Config(),
     Set<String> disabledRules = const {},
     Set<String> scanRoots = _defaultScanRoots,
   }) {
@@ -155,6 +195,9 @@ class FacetdLinter {
       lineInfo: lineInfo,
       violations: violations,
       deferredMfePackages: deferredMfePackages,
+      featureMfePackages: featureMfePackages,
+      contractPackages: contractPackages,
+      inv04Config: inv04Config,
       scanRoots: scanRoots,
     );
     unit.accept(visitor);
@@ -176,11 +219,16 @@ class FacetdLinter {
 
 /// `true` when [uri] may appear in a `*.descriptor.g.dart` library.
 ///
-/// Allowed: `package:facetd_core/...` and `package:<name>_contract/...`.
-bool descriptorImportAllowed(String uri) {
+/// Allowed: `package:facetd_core/...`, `package:<name>_contract/...`, and any
+/// package listed in [contractPackages].
+bool descriptorImportAllowed(
+  String uri, {
+  Set<String> contractPackages = const {},
+}) {
   if (uri.startsWith('package:facetd_core/')) return true;
   if (!uri.startsWith('package:')) return false;
-  return _packageNameOf(uri).endsWith('_contract');
+  final pkg = _packageNameOf(uri);
+  return pkg.endsWith('_contract') || contractPackages.contains(pkg);
 }
 
 /// Problems the import visitor already reports, so the shape pass skips them.
@@ -264,10 +312,14 @@ List<FacetdLintViolation> _descriptorShapeViolations(String sourceCode) {
 class _FileContext {
   final String filePath;
   final Set<String> scanRoots;
+  final Set<String> featureMfePackages;
+  final Set<String> contractPackages;
 
   _FileContext(
     this.filePath, {
     this.scanRoots = FacetdLinter._defaultScanRoots,
+    this.featureMfePackages = const {},
+    this.contractPackages = const {},
   });
 
   static const Set<String> _pureDartPackages = <String>{
@@ -283,13 +335,16 @@ class _FileContext {
 
   late final bool isFeatureFile =
       _segmentIndex('features') != -1 ||
-      (workspacePackage?.endsWith('_mfe') ?? false);
+      (workspacePackage?.endsWith('_mfe') ?? false) ||
+      (workspacePackage != null &&
+          featureMfePackages.contains(workspacePackage));
 
-  /// Under `contracts/` (or a `*_contract` package under custom roots) —
-  /// subject to INV-02 and INV-03.
+  /// Under `contracts/` (or a `*_contract` / configured contract package
+  /// under custom roots) — subject to INV-02 and INV-03.
   late final bool isContractFile =
       _segmentIndex('contracts') != -1 ||
-      (workspacePackage?.endsWith('_contract') ?? false);
+      (workspacePackage?.endsWith('_contract') ?? false) ||
+      (workspacePackage != null && contractPackages.contains(workspacePackage));
 
   /// Package directory name immediately under any configured scan root.
   late final String? workspacePackage = _resolveWorkspacePackage();
@@ -363,15 +418,31 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
   final LineInfo lineInfo;
   final List<FacetdLintViolation> violations;
   final Set<String> deferredMfePackages;
+  final Set<String> featureMfePackages;
+  final Set<String> contractPackages;
+  final Inv04Config inv04Config;
   final _FileContext _context;
+  late final List<RegExp> _inv04AllowlistPatterns = [
+    for (final raw in inv04Config.allowlist)
+      if (raw.trim().isNotEmpty)
+        _globToRegExp(raw.trim().replaceAll('\\', '/')),
+  ];
 
   _FacetdAstVisitor({
     required this.filePath,
     required this.lineInfo,
     required this.violations,
     required this.deferredMfePackages,
+    required this.featureMfePackages,
+    required this.contractPackages,
+    required this.inv04Config,
     required Set<String> scanRoots,
-  }) : _context = _FileContext(filePath, scanRoots: scanRoots);
+  }) : _context = _FileContext(
+         filePath,
+         scanRoots: scanRoots,
+         featureMfePackages: featureMfePackages,
+         contractPackages: contractPackages,
+       );
 
   /// Sealed class names declared in the current compilation unit (INV-03 b).
   final Set<String> _sealedClassNames = <String>{};
@@ -448,8 +519,10 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
     final featurePackage = _context.featurePackage;
     if (featurePackage != null && uri.startsWith('package:')) {
       final importedPackage = _packageNameOf(uri);
-      if (importedPackage.endsWith('_mfe') &&
-          importedPackage != featurePackage) {
+      final isTargetMfe =
+          importedPackage.endsWith('_mfe') ||
+          featureMfePackages.contains(importedPackage);
+      if (isTargetMfe && importedPackage != featurePackage) {
         _report(
           'INV-01',
           'Cross-MFE import detected: "$uri". Communication must occur '
@@ -503,7 +576,8 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
               'Remove `deferred`/combinators from this descriptor import and '
               'regenerate via `dart run melos run codegen`.',
         );
-      } else if (uri.isEmpty || !descriptorImportAllowed(uri)) {
+      } else if (uri.isEmpty ||
+          !descriptorImportAllowed(uri, contractPackages: contractPackages)) {
         _report(
           'INV-07',
           'Descriptor import whitelist: "$uri" is not package:facetd_core '
@@ -769,7 +843,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     // INV-04: Zero raw color literals in MFEs.
-    if (_context.isFeatureFile && !_context.isTokensFile) {
+    if (_shouldCheckInv04(node)) {
       final typeName = node.constructorName.type.name.lexeme;
       if (typeName == 'Color') {
         _report(
@@ -788,7 +862,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     // INV-04: Zero raw color literals in MFEs (unresolved AST, no `new`/`const`).
-    if (_context.isFeatureFile && !_context.isTokensFile) {
+    if (_shouldCheckInv04(node)) {
       if (node.methodName.name == 'Color') {
         _report(
           'INV-04',
@@ -839,7 +913,7 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
     // INV-04: Zero raw Colors.* in MFEs.
-    if (_context.isFeatureFile && !_context.isTokensFile) {
+    if (_shouldCheckInv04(node)) {
       if (node.prefix.name == 'Colors') {
         _report(
           'INV-04',
@@ -852,6 +926,77 @@ class _FacetdAstVisitor extends RecursiveAstVisitor<void> {
       }
     }
     super.visitPrefixedIdentifier(node);
+  }
+
+  bool _shouldCheckInv04(AstNode node) =>
+      _context.isFeatureFile &&
+      !_context.isTokensFile &&
+      inv04Config.isEnabled &&
+      !_isAllowedByInv04(node);
+
+  bool _isAllowedByInv04(AstNode node) {
+    if (_inv04AllowlistPatterns.isEmpty) return false;
+    final slash = filePath.lastIndexOf('/');
+    final baseName = slash == -1 ? filePath : filePath.substring(slash + 1);
+    if (_matchesInv04Allowlist(filePath) || _matchesInv04Allowlist(baseName)) {
+      return true;
+    }
+
+    AstNode? current = node.parent;
+    while (current != null) {
+      if (current is InstanceCreationExpression) {
+        final typeName = current.constructorName.type.name.lexeme;
+        final ctorName = current.constructorName.name?.name;
+        if (_matchesInv04Allowlist(typeName) ||
+            (ctorName != null &&
+                _matchesInv04Allowlist('$typeName.$ctorName'))) {
+          return true;
+        }
+      } else if (current is MethodInvocation) {
+        final methodName = current.methodName.name;
+        final target = current.target?.toSource();
+        if (_matchesInv04Allowlist(methodName) ||
+            (target != null &&
+                (_matchesInv04Allowlist(target) ||
+                    _matchesInv04Allowlist('$target.$methodName')))) {
+          return true;
+        }
+      } else if (current is ClassDeclaration) {
+        if (_matchesInv04Allowlist(current.namePart.typeName.lexeme)) {
+          return true;
+        }
+      } else if (current is MixinDeclaration) {
+        if (_matchesInv04Allowlist(current.name.lexeme)) return true;
+      } else if (current is ExtensionDeclaration) {
+        final extName = current.name?.lexeme;
+        if (extName != null && _matchesInv04Allowlist(extName)) return true;
+      } else if (current is FunctionDeclaration) {
+        if (_matchesInv04Allowlist(current.name.lexeme)) return true;
+      } else if (current is MethodDeclaration) {
+        if (_matchesInv04Allowlist(current.name.lexeme)) return true;
+      }
+      current = current.parent;
+    }
+    return false;
+  }
+
+  bool _matchesInv04Allowlist(String candidate) =>
+      _inv04AllowlistPatterns.any((pattern) => pattern.hasMatch(candidate));
+
+  static RegExp _globToRegExp(String pattern) {
+    final buffer = StringBuffer('^');
+    for (var i = 0; i < pattern.length; i++) {
+      final ch = pattern[i];
+      if (ch == '*') {
+        buffer.write('.*');
+      } else if (ch == '?') {
+        buffer.write('.');
+      } else {
+        buffer.write(RegExp.escape(ch));
+      }
+    }
+    buffer.write(r'$');
+    return RegExp(buffer.toString());
   }
 
   static bool _isContractMarker(String name) =>
