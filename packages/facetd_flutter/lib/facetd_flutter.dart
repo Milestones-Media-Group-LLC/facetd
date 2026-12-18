@@ -12,6 +12,7 @@ export 'src/micro_fault_reporter.dart';
 export 'src/micro_federation_registry.dart';
 export 'src/facetd_chunk_installer.dart';
 export 'src/facetd_loader.dart';
+export 'src/facetd_localizations.dart';
 export 'src/micro_page.dart';
 export 'src/micro_restoration.dart';
 export 'src/micro_router.dart';

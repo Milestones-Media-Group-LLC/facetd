@@ -392,6 +392,8 @@ class FacetdFederationEmitter {
           '$pad  scope: scope.createChildScope(),\n'
           '$pad  mfeId: mfeId,\n'
           "$pad  routeName: '${route.path}',\n"
+          '$pad  fallbackBuilder: scope.maybeGet<MicroBoundaryDefaults>()?.fallbackBuilder,\n'
+          '$pad  localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,\n'
           '$pad  child: FacetdFlutterViewHost(\n'
           '$pad    params: $paramsExpression,\n'
           '$pad    controllerFactory: (viewContext) => $factoryCall,\n'
@@ -402,6 +404,8 @@ class FacetdFederationEmitter {
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
         "$pad  routeName: '${route.path}',\n"
+        '$pad  fallbackBuilder: scope.maybeGet<MicroBoundaryDefaults>()?.fallbackBuilder,\n'
+        '$pad  localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,\n'
         '$pad  child: Builder(builder: (context) => ${_callExpression(className, route)}),\n'
         '$pad)';
   }
