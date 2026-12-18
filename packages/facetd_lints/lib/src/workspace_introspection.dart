@@ -43,9 +43,15 @@ class FacetdWorkspaceIntrospection {
   /// Scans [root] and builds a unified [FacetdWorkspaceIntrospection] snapshot.
   static FacetdWorkspaceIntrospection scan(
     Directory root, {
-    List<String> roots = FacetdWorkspaceScanner.defaultRoots,
+    List<String>? roots,
   }) {
     final absoluteRoot = root.absolute;
+    final config = FacetdWorkspaceScanner.loadWorkspaceConfig(absoluteRoot);
+    final effectiveRoots = (roots != null && roots.isNotEmpty)
+        ? roots
+        : (config.roots.isNotEmpty
+              ? config.roots
+              : FacetdWorkspaceScanner.defaultRoots);
     final rootPrefix = absoluteRoot.path.endsWith(Platform.pathSeparator)
         ? absoluteRoot.path
         : '${absoluteRoot.path}${Platform.pathSeparator}';
@@ -53,13 +59,13 @@ class FacetdWorkspaceIntrospection {
     final contracts = <String, ContractSurface>{
       for (final pkg in FacetdWorkspaceScanner.discoverContractPackages(
         absoluteRoot,
-        roots: roots,
+        roots: effectiveRoots,
       ))
         _baseName(pkg.path): ContractSurface.extract(pkg),
     };
 
     final descriptors = <WorkspaceDescriptorEntry>[];
-    for (final rootName in roots) {
+    for (final rootName in effectiveRoots) {
       final dir = Directory(
         '${absoluteRoot.path}${Platform.pathSeparator}$rootName',
       );
