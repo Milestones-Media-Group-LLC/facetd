@@ -49,6 +49,10 @@ class $CatalogModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/catalog',
+        fallbackBuilder: scope
+            .maybeGet<MicroBoundaryDefaults>()
+            ?.fallbackBuilder,
+        localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,
         child: Builder(
           builder: (context) => CatalogModule.catalogPage(context),
         ),
@@ -61,6 +65,10 @@ class $CatalogModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/catalog/product/:productId',
+        fallbackBuilder: scope
+            .maybeGet<MicroBoundaryDefaults>()
+            ?.fallbackBuilder,
+        localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,
         child: Builder(
           builder: (context) => CatalogModule.productPage(context, productId),
         ),
@@ -96,6 +104,12 @@ class $CatalogModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/catalog',
+          fallbackBuilder: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.fallbackBuilder,
+          localeOverride: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.localeOverride,
           child: Builder(
             builder: (context) => CatalogModule.catalogPage(context),
           ),
@@ -115,6 +129,12 @@ class $CatalogModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/catalog/product/:productId',
+          fallbackBuilder: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.fallbackBuilder,
+          localeOverride: scope
+              .maybeGet<MicroBoundaryDefaults>()
+              ?.localeOverride,
           child: Builder(
             builder: (context) => CatalogModule.productPage(context, productId),
           ),

@@ -7,6 +7,7 @@
 
 // Generated host composition for ShowcaseApp.
 // validate() ran at build time; errors fail this build.
+import 'package:material_ui/material_ui.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:catalog_mfe/catalog_module.dart' deferred as catalog_mfe;
 import 'package:checkout_mfe/checkout_module.dart' deferred as checkout_mfe;
@@ -27,6 +28,9 @@ class $ShowcaseAppMicroApp {
     String initialLocation = '/',
     CapabilityGrantController? grantController,
     CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),
+    WidgetBuilder? fallbackBuilder,
+    MicroCapabilityDeniedBuilder? deniedBuilder,
+    Locale? localeOverride,
   }) : app = MicroApp(
          bus: bus,
          host: _hostDescriptor,
@@ -62,6 +66,9 @@ class $ShowcaseAppMicroApp {
          initialLocation: initialLocation,
          grantController: grantController,
          revocationStrategy: revocationStrategy,
+         fallbackBuilder: fallbackBuilder,
+         deniedBuilder: deniedBuilder,
+         localeOverride: localeOverride,
        );
 
   final MicroApp app;

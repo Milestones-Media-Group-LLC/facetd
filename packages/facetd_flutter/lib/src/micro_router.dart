@@ -6,6 +6,7 @@ import 'package:facetd_core/facetd_core.dart';
 
 import 'capability_grant_controller.dart';
 import 'dag_scope_pool.dart';
+import 'facetd_localizations.dart';
 import 'micro_federation_registry.dart';
 import 'micro_page.dart';
 import 'micro_scope.dart';
@@ -699,7 +700,8 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
           '${isDenied ? 'denied' : 'live'}:micro-page-${entry.id}',
         );
         if (decision is Denied) {
-          final deniedBuilder = capabilityDeniedBuilder;
+          final deniedBuilder =
+              capabilityDeniedBuilder ?? registry.deniedBuilder;
           return MicroPage<Object?>(
             key: key,
             name: location,
