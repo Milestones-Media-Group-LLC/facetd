@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "file": "apps/host_shell/lib/main.dart",
+      "rule": "logic.print",
+      "count": 2
+    },
+    {
+      "file": "apps/host_shell/lib/main.dart",
+      "rule": "ux.heavy_type",
+      "count": 3
+    },
+    {
+      "file": "apps/host_shell/test/federation_integration_test.dart",
+      "rule": "ux.exception_string",
+      "count": 1
+    },
+    {
+      "file": "features/catalog_mfe/lib/catalog_module.dart",
+      "rule": "ux.heavy_type",
+      "count": 1
+    },
+    {
+      "file": "features/checkout_mfe/lib/checkout_module.dart",
+      "rule": "ux.heavy_type",
+      "count": 1
+    },
+    {
+      "file": "packages/facetd_core/tool/benchmark_graph_matcher.dart",
+      "rule": "logic.print",
+      "count": 25
+    },
+    {
+      "file": "packages/facetd_flutter/lib/src/micro_boundary.dart",
+      "rule": "state.flag_soup",
+      "count": 1
+    },
+    {
+      "file": "packages/facetd_flutter/lib/src/micro_federation_registry.dart",
+      "rule": "state.future_builder",
+      "count": 1
+    },
+    {
+      "file": "packages/facetd_flutter/test/facetd_flutter_test.dart",
+      "rule": "ux.exception_string",
+      "count": 2
+    },
+    {
+      "file": "packages/facetd_flutter/test/facetd_flutter_test.dart",
+      "rule": "ux.greeting",
+      "count": 2
+    },
+    {
+      "file": "packages/facetd_flutter/test/micro_slot_test.dart",
+      "rule": "ux.exception_string",
+      "count": 1
+    },
+    {
+      "file": "packages/facetd_jaspr/lib/src/jaspr_micro_boundary.dart",
+      "rule": "state.flag_soup",
+      "count": 1
+    },
+    {
+      "file": "packages/facetd_runtime/example/main.dart",
+      "rule": "ux.greeting",
+      "count": 1
+    }
+  ]
+}
