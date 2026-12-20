@@ -2,6 +2,7 @@ import 'package:facetd_tokens_flutter/facetd_tokens_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:facetd_ui/facetd_ui.dart';
 
+import 'flutter_viewport.dart';
 import 'token_mapping.dart';
 
 /// Builder hook for rendering a [FacetdCustomSlot] in Flutter.
@@ -442,6 +443,15 @@ Widget renderFacetdNodeToFlutter(
     FacetdCustomSlot(:final slotId, :final props, :final fallback) =>
       customSlots[slotId]?.call(context, props) ??
           (fallback != null ? render(fallback) : const SizedBox.shrink()),
+
+    FacetdViewportNode(:final breakpoints) => FacetdViewportWidget(
+      breakpoints: breakpoints,
+      builder: (context, viewport) {
+        final resolved = node.resolve(viewport);
+        if (resolved == null) return const SizedBox.shrink();
+        return render(resolved);
+      },
+    ),
   };
 }
 
