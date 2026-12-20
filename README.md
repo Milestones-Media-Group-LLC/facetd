@@ -8,7 +8,7 @@ Facetd is a contract-driven microfrontend framework for **Dart, Flutter and Jasp
 
 ![MIT license](https://img.shields.io/badge/license-MIT-67E8F9?style=flat-square) ![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?style=flat-square) ![Architecture](https://img.shields.io/badge/federation-compile--time-6366F1?style=flat-square)
 
-[Quick start](#quick-start) · [Packages](#packages) · [Examples](#examples) · [Architecture rules](#architecture-rules) · [Brand assets](docs/branding/README.md)
+[Quick start](#quick-start) · [Comparisons](#how-facetd-compares) · [Packages](#packages) · [Examples](#examples) · [Architecture rules](#architecture-rules) · [Brand assets](docs/branding/README.md)
 
 ## Why Facetd?
 
@@ -29,6 +29,23 @@ As applications grow, folder conventions alone cannot prevent unwanted coupling.
 Each feature owns its implementation and routes. Hosts compose features from generated descriptors; sibling features communicate through contracts rather than implementation imports. A mounted route has its own dependency scope and rendering error boundary.
 
 **Scope:** Facetd uses compile-time federation, not independently deployed remote modules. Deferred loading behavior depends on the target and build configuration. Rendering error boundaries are not process or security sandboxes. Shared UI is limited to the supported renderer-independent abstractions.
+
+## How Facetd compares
+
+BLoC and Riverpod 3 focus on intra-feature state and DI; `go_router` focuses on URL routing; GetX bundles mutable reactive helpers with a global service locator. Facetd combines concise controllers, DAG-scoped DI, and fluent sealed-union viewport builders with compile-time microfrontend boundaries and dual Flutter + Jaspr SSR portability.
+
+| Dimension | Facetd | BLoC (`flutter_bloc`) | Riverpod 3 | GetX | `go_router` |
+| --- | --- | --- | --- | --- | --- |
+| **State & controllers** | Pure-Dart `FacetdViewController<T>` or Flutter widgets | `Bloc<E, S>` / `Cubit<S>` | `@riverpod` `Notifier` / `AsyncNotifier` | `GetxController` + `.obs` | External |
+| **Scoped DI & teardown** | `MicroScope` + `DagScopePool` (`route > mount > shell > module > root`) | Widget-tree `BlocProvider` / `RepositoryProvider` | `ProviderScope` overrides + `autoDispose` | Global `Get.put` / `Get.find` | External |
+| **Cross-feature CI isolation & contract locks** | Built-in (`facetd_lint` `INV-01`, `contract.lock.json` `INV-06`) | Convention only | Convention only | Convention only | Convention only |
+| **Routing, `deferred as` chunks & `MicroBoundary`** | Generated DAG router, pre-load `CapabilityGrants`, per-route fault boundary | External | External | `GetPage` (eager, no fault boundary) | `GoRouter` (manual deferred, no fault boundary) |
+| **Responsive viewports** | Sealed `.wide()`..`.watch()` + `portrait`/`landscape` (box-aware Flutter + `@media` SSR CSS) | None | None | `GetResponsiveView` (window-global Flutter only) | None |
+| **Flutter + Jaspr SSR** | Single-source pure-Dart runtime, tokens & `facetd_ui` | Pure-Dart core; Flutter-only UI | Pure-Dart core; Flutter-only UI | Flutter-only | Flutter-only |
+
+**Replaces or wraps:** Build features end-to-end with `FacetdViewController` and `MicroScope`, or keep **Riverpod 3** / **BLoC** private inside an existing MFE while Facetd enforces cross-feature contracts, deferred chunking, and `MicroBoundary` containment.
+
+See **[Side-by-side code comparisons (`docs/comparisons.md`)](docs/comparisons.md)** for full code examples across state, contracts, scoped DI, responsive viewports, routing, and brownfield adoption.
 
 ## Packages
 
