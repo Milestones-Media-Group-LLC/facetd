@@ -1,8 +1,10 @@
 import 'nodes.dart';
+import 'viewport.dart';
 
 /// Walks [root] in pre-order and collects every node of type [T].
 List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
   final results = <T>[];
+
   void visit(FacetdNode node) {
     if (node is T) {
       results.add(node);
@@ -29,6 +31,20 @@ List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
         if (trailing != null) visit(trailing);
       case FacetdCustomSlot(:final fallback):
         if (fallback != null) visit(fallback);
+      case FacetdViewportNode(
+        :final wideSlot,
+        :final desktopSlot,
+        :final tabletSlot,
+        :final phoneSlot,
+        :final watchSlot,
+        :final fallback,
+      ):
+        _visitViewportSlot(wideSlot, visit);
+        _visitViewportSlot(desktopSlot, visit);
+        _visitViewportSlot(tabletSlot, visit);
+        _visitViewportSlot(phoneSlot, visit);
+        _visitViewportSlot(watchSlot, visit);
+        if (fallback != null) visit(fallback());
       case FacetdText():
       case FacetdTextField():
       case FacetdButton():
@@ -41,4 +57,18 @@ List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
 
   visit(root);
   return results;
+}
+
+void _visitViewportSlot(
+  FacetdViewportSlot<FacetdNode>? slot,
+  void Function(FacetdNode) visit,
+) {
+  if (slot == null) return;
+  switch (slot) {
+    case UnifiedViewportSlot<FacetdNode>(:final builder):
+      visit(builder());
+    case OrientedViewportSlot<FacetdNode>(:final portrait, :final landscape):
+      if (portrait != null) visit(portrait());
+      if (landscape != null) visit(landscape());
+  }
 }

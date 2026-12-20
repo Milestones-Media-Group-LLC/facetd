@@ -409,4 +409,54 @@ html, body {
   background-color: var(--facetd-surface-surface);
   color: var(--facetd-surface-error);
 }
+
+.facetd-vp-watch,
+.facetd-vp-phone,
+.facetd-vp-tablet,
+.facetd-vp-desktop,
+.facetd-vp-wide {
+  display: none;
+}
+
+@media (max-width: 299.98px) {
+  .facetd-vp-watch {
+    display: contents;
+  }
+}
+
+@media (min-width: 300px) and (max-width: 599.98px) {
+  .facetd-vp-phone {
+    display: contents;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1199.98px) {
+  .facetd-vp-tablet {
+    display: contents;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+  .facetd-vp-desktop {
+    display: contents;
+  }
+}
+
+@media (min-width: 1600px) {
+  .facetd-vp-wide {
+    display: contents;
+  }
+}
+
+@media (orientation: landscape) {
+  .facetd-vp--portrait {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  .facetd-vp--landscape {
+    display: none;
+  }
+}
 ''';
