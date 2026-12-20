@@ -1,5 +1,7 @@
 import 'package:facetd_tokens_core/ir.dart';
 
+import 'viewport.dart';
+
 /// Semantic icons shared across Flutter (`Icons.*`) and Jaspr (inline SVG).
 enum FacetdIcon {
   checkCircleOutline,
@@ -241,4 +243,124 @@ final class FacetdCustomSlot extends FacetdNode {
     this.props = const <String, Object?>{},
     this.fallback,
   });
+}
+
+/// Responsive layout node selecting a child subtree from sealed viewport tiers
+/// (`wide`, `desktop`, `tablet`, `phone`, `watch`) with optional `portrait` /
+/// `landscape` specialization.
+final class FacetdViewportNode extends FacetdNode {
+  final FacetdViewportSlot<FacetdNode>? wideSlot;
+  final FacetdViewportSlot<FacetdNode>? desktopSlot;
+  final FacetdViewportSlot<FacetdNode>? tabletSlot;
+  final FacetdViewportSlot<FacetdNode>? phoneSlot;
+  final FacetdViewportSlot<FacetdNode>? watchSlot;
+  final FacetdNode Function()? fallback;
+  final FacetdViewportBreakpoints breakpoints;
+
+  const FacetdViewportNode({
+    this.wideSlot,
+    this.desktopSlot,
+    this.tabletSlot,
+    this.phoneSlot,
+    this.watchSlot,
+    this.fallback,
+    this.breakpoints = const FacetdViewportBreakpoints(),
+  });
+
+  /// Resolves the best matching non-empty slot for [viewport], or `null` when
+  /// no tier defines a builder.
+  FacetdViewportSlot<FacetdNode>? resolveSlot(FacetdViewportClass viewport) =>
+      FacetdViewportBuilder<FacetdNode>(
+        wideSlot: wideSlot,
+        desktopSlot: desktopSlot,
+        tabletSlot: tabletSlot,
+        phoneSlot: phoneSlot,
+        watchSlot: watchSlot,
+      ).resolveSlot(viewport);
+
+  /// Resolves the matching node for [viewport] using [FacetdViewportBuilder]'s
+  /// fallback order, returning `null` if no slot or [fallback] is defined.
+  FacetdNode? resolve(FacetdViewportClass viewport) =>
+      resolveSlot(viewport)?.resolve(viewport.orientation) ?? fallback?.call();
+
+  /// Returns a copy with the [WideViewport] tier configured.
+  FacetdViewportNode wide({
+    FacetdNode Function()? all,
+    FacetdNode Function()? portrait,
+    FacetdNode Function()? landscape,
+  }) => _copyWith(
+    wideSlot: makeViewportSlot(
+      all: all,
+      portrait: portrait,
+      landscape: landscape,
+    ),
+  );
+
+  /// Returns a copy with the [DesktopViewport] tier configured.
+  FacetdViewportNode desktop({
+    FacetdNode Function()? all,
+    FacetdNode Function()? portrait,
+    FacetdNode Function()? landscape,
+  }) => _copyWith(
+    desktopSlot: makeViewportSlot(
+      all: all,
+      portrait: portrait,
+      landscape: landscape,
+    ),
+  );
+
+  /// Returns a copy with the [TabletViewport] tier configured.
+  FacetdViewportNode tablet({
+    FacetdNode Function()? all,
+    FacetdNode Function()? portrait,
+    FacetdNode Function()? landscape,
+  }) => _copyWith(
+    tabletSlot: makeViewportSlot(
+      all: all,
+      portrait: portrait,
+      landscape: landscape,
+    ),
+  );
+
+  /// Returns a copy with the [PhoneViewport] tier configured.
+  FacetdViewportNode phone({
+    FacetdNode Function()? all,
+    FacetdNode Function()? portrait,
+    FacetdNode Function()? landscape,
+  }) => _copyWith(
+    phoneSlot: makeViewportSlot(
+      all: all,
+      portrait: portrait,
+      landscape: landscape,
+    ),
+  );
+
+  /// Returns a copy with the [WatchViewport] tier configured.
+  FacetdViewportNode watch({
+    FacetdNode Function()? all,
+    FacetdNode Function()? portrait,
+    FacetdNode Function()? landscape,
+  }) => _copyWith(
+    watchSlot: makeViewportSlot(
+      all: all,
+      portrait: portrait,
+      landscape: landscape,
+    ),
+  );
+
+  FacetdViewportNode _copyWith({
+    FacetdViewportSlot<FacetdNode>? wideSlot,
+    FacetdViewportSlot<FacetdNode>? desktopSlot,
+    FacetdViewportSlot<FacetdNode>? tabletSlot,
+    FacetdViewportSlot<FacetdNode>? phoneSlot,
+    FacetdViewportSlot<FacetdNode>? watchSlot,
+  }) => FacetdViewportNode(
+    wideSlot: wideSlot ?? this.wideSlot,
+    desktopSlot: desktopSlot ?? this.desktopSlot,
+    tabletSlot: tabletSlot ?? this.tabletSlot,
+    phoneSlot: phoneSlot ?? this.phoneSlot,
+    watchSlot: watchSlot ?? this.watchSlot,
+    fallback: fallback,
+    breakpoints: breakpoints,
+  );
 }

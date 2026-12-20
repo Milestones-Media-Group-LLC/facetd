@@ -385,7 +385,92 @@ Component renderFacetdNodeToJaspr(
     FacetdCustomSlot(:final slotId, :final props, :final fallback) =>
       customSlots[slotId]?.call(context, props) ??
           (fallback != null ? render(fallback) : const Component.empty()),
+
+    FacetdViewportNode() => _renderViewportNode(node, render),
   };
+}
+
+const _viewportTiers = <(String, FacetdViewportClass)>[
+  ('watch', WatchViewport(PortraitViewport())),
+  ('phone', PhoneViewport(PortraitViewport())),
+  ('tablet', TabletViewport(PortraitViewport())),
+  ('desktop', DesktopViewport(PortraitViewport())),
+  ('wide', WideViewport(PortraitViewport())),
+];
+
+Component _renderViewportNode(
+  FacetdViewportNode node,
+  Component Function(FacetdNode child) render,
+) {
+  final bp = node.breakpoints;
+  final isDefault = bp == const FacetdViewportBreakpoints();
+  final prefix = isDefault ? 'facetd-vp' : 'facetd-vp-${_bpSlug(bp)}';
+  final branches = <Component>[];
+  for (final (name, viewport) in _viewportTiers) {
+    final slot = node.resolveSlot(viewport);
+    final cls = '$prefix-$name';
+    if (slot is OrientedViewportSlot<FacetdNode> &&
+        slot.portrait != null &&
+        slot.landscape != null) {
+      branches.add(
+        div(<Component>[
+          render(slot.portrait!()),
+        ], classes: '$cls facetd-vp--portrait'),
+      );
+      branches.add(
+        div(<Component>[
+          render(slot.landscape!()),
+        ], classes: '$cls facetd-vp--landscape'),
+      );
+      continue;
+    }
+    final resolved =
+        slot?.resolve(const PortraitViewport()) ?? node.fallback?.call();
+    if (resolved != null) {
+      branches.add(div(<Component>[render(resolved)], classes: cls));
+    }
+  }
+  if (branches.isEmpty) return const Component.empty();
+  if (!isDefault) {
+    branches.insert(
+      0,
+      Component.element(
+        tag: 'style',
+        children: <Component>[RawText(_customViewportCss(prefix, bp))],
+      ),
+    );
+  }
+  return div(branches, classes: 'facetd-viewport');
+}
+
+String _bpSlug(FacetdViewportBreakpoints bp) =>
+    '${_fmtPx(bp.phoneMinWidth)}-${_fmtPx(bp.tabletMinWidth)}'
+            '-${_fmtPx(bp.desktopMinWidth)}-${_fmtPx(bp.wideMinWidth)}'
+        .replaceAll('.', '_');
+
+String _customViewportCss(String prefix, FacetdViewportBreakpoints bp) {
+  final p = _fmtPx(bp.phoneMinWidth);
+  final t = _fmtPx(bp.tabletMinWidth);
+  final d = _fmtPx(bp.desktopMinWidth);
+  final w = _fmtPx(bp.wideMinWidth);
+  final wMax = _fmtMaxPx(bp.phoneMinWidth);
+  final pMax = _fmtMaxPx(bp.tabletMinWidth);
+  final tMax = _fmtMaxPx(bp.desktopMinWidth);
+  final dMax = _fmtMaxPx(bp.wideMinWidth);
+  return '''
+.$prefix-watch, .$prefix-phone, .$prefix-tablet, .$prefix-desktop, .$prefix-wide { display: none; }
+@media (max-width: ${wMax}px) { .$prefix-watch { display: contents; } }
+@media (min-width: ${p}px) and (max-width: ${pMax}px) { .$prefix-phone { display: contents; } }
+@media (min-width: ${t}px) and (max-width: ${tMax}px) { .$prefix-tablet { display: contents; } }
+@media (min-width: ${d}px) and (max-width: ${dMax}px) { .$prefix-desktop { display: contents; } }
+@media (min-width: ${w}px) { .$prefix-wide { display: contents; } }''';
+}
+
+String _fmtMaxPx(double minWidth) {
+  final raw = (minWidth - 0.02).toStringAsFixed(2);
+  if (raw.endsWith('.00')) return raw.substring(0, raw.length - 3);
+  if (raw.endsWith('0')) return raw.substring(0, raw.length - 1);
+  return raw;
 }
 
 String _buttonVariantClass(FacetdButtonVariant variant) => switch (variant) {
