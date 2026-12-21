@@ -3,8 +3,8 @@ board_id: facetd
 project_name: facetd_workspace
 upstream_source_of_truth: "https://github.com/orgs/Milestones-Media-Group-LLC/projects/4"
 current_release: "0.1.0"
-active_milestone_id: "M22"
-last_updated: "2026-12-13"
+active_milestone_id: "M24"
+last_updated: "2026-12-21"
 overall_health: GREEN # GREEN | YELLOW | RED
 
 states:
@@ -332,16 +332,17 @@ milestones:
 
   - id: "M23"
     title: "First-Run UX & AX — Resilient Boundaries, mfe_test & Onboarding CLI"
-    status: BACKLOG
+    status: DONE
     depends_on: ["M22"]
     github_epic: "https://github.com/Milestones-Media-Group-LLC/facetd/issues/101"
     github_milestone: 9
     spec_ref: "docs/designs/product-roadmap-m22-m27.md"
+    completed_at: "2026-12-18T12:46:42Z"
     checklist:
-      - "[ ] M23.1: Overhaul MicroBoundary, MfeRetryPage & CapabilityDeniedPage UX, MfeLocalizations & async error capture (#102)"
-      - "[ ] M23.2: Upgrade MfeLoader progress/timeouts, grace delay & a11y focus/tap-target compliance (#103)"
-      - "[ ] M23.3: Ship packages/mfe_test harness & Isolate.resolvePackageUri golden font loading (#104)"
-      - "[ ] M23.4: Ship mfe_cli v1 (mfe init, doctor, inspect --json, verify --json) & minimal starter template (#105)"
+      - "[x] M23.1: Overhaul MicroBoundary, MfeRetryPage & CapabilityDeniedPage UX, MfeLocalizations & async error capture (#102)"
+      - "[x] M23.2: Upgrade MfeLoader progress/timeouts, grace delay & a11y focus/tap-target compliance (#103)"
+      - "[x] M23.3: Ship packages/mfe_test harness & Isolate.resolvePackageUri golden font loading (#104)"
+      - "[x] M23.4: Ship facetd_cli v1 (wizard-first facetd init, add, check --json) & minimal starter (#105)"
 
   - id: "M24"
     title: "Brownfield & Agent Portability — Config-Driven Layout, State Interop & Adopter AX Packs"
