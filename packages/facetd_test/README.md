@@ -19,3 +19,24 @@ dev_dependencies:
 - `MockMicroContractBus` — records dispatched intents and emitted events with assertion helpers.
 - `FakeFacetdClock` — deterministic clock for testing loader retry/backoff and timeouts.
 - `expectFaultIsolated` — verifies `MicroBoundary` fault containment.
+
+## Usage
+
+```dart
+import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_test/facetd_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('records emitted events and isolates faults', () {
+    final bus = MockMicroContractBus();
+    final scope = TestMicroScope(bus: bus);
+
+    // Assert intents, events, and fault reports without manual boilerplate.
+    expect(scope.faultReporter.reports, isEmpty);
+
+    scope.dispose();
+    bus.dispose();
+  });
+}
+```

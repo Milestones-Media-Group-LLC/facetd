@@ -61,6 +61,8 @@ See **[Side-by-side code comparisons (`docs/comparisons.md`)](docs/comparisons.m
 
 | Package | What it does |
 | --- | --- |
+| [`facetd_cli`](packages/facetd_cli) | `facetd` CLI to scaffold workspaces (`facetd init`), add contract + MFE pairs (`facetd add`), verify invariants (`facetd check`), and inspect graphs (`facetd inspect`). |
+| [`facetd_test`](packages/facetd_test) | Widget & unit test harness: `warmUpAndTest`, `pumpMicroApp`, `settleFacetd`, `MockMicroContractBus`, `TestMicroScope`, and `InlineIsolateManager`. |
 | [`facetd_lints`](packages/facetd_lints) | `facetd_lint` CLI enforcing architecture boundaries (`--disable` and `--roots` supported for gradual adoption). |
 | [`facetd_tokens_flutter`](packages/facetd_tokens_flutter) | W3C DTCG design tokens compiled to `FacetdDesignTokens` (`ThemeExtension`, re-exports `facetd_tokens_core`). |
 | [`facetd_concurrency`](packages/facetd_concurrency) | Isolate offloading, transferable payloads, headless background modules, and `IsolateManager.inline()` for tests. |
@@ -78,7 +80,15 @@ Flutter and Jaspr apps do not need to depend on these directly — `facetd_flutt
 
 ## Quick start
 
-A minimal app has three packages: a contract, a feature MFE, and a host.
+Scaffold a working workspace in seconds with [`facetd_cli`](packages/facetd_cli):
+
+```bash
+dart pub global activate facetd_cli
+facetd init my_app
+cd my_app && facetd check .
+```
+
+Under the hood, a minimal app has three packages: a contract, a feature MFE, and a host.
 
 **1. The contract** is pure Dart and depends only on `facetd_core`. It holds everything two MFEs may share.
 
