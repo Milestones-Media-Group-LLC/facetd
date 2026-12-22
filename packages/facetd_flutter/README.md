@@ -2,6 +2,8 @@
 
 The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*).
 
+![Federated MFE navigation flow across Catalog, Product Modal, and Checkout routes](https://raw.githubusercontent.com/Milestones-Media-Group-LLC/facetd/main/docs/media/mfe_navigation_flow.webp)
+
 ## What it provides
 
 - `MicroContractBus`: typed intent dispatch that resolves to `MicroCompleted`, `MicroCancelled`, or `MicroFaulted`, plus broadcast events and interceptors.
@@ -16,11 +18,11 @@ The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Grou
 
 ```yaml
 dependencies:
-  facetd_flutter: ^0.1.0
+  facetd_flutter: ^0.2.0
 
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_codegen: ^0.1.0
+  facetd_codegen: ^0.2.0
 ```
 
 ## Usage

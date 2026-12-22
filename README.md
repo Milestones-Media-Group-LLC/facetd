@@ -30,6 +30,12 @@ Each feature owns its implementation and routes. Hosts compose features from gen
 
 **Scope:** Facetd uses compile-time federation, not independently deployed remote modules. Deferred loading behavior depends on the target and build configuration. Rendering error boundaries are not process or security sandboxes. Shared UI is limited to the supported renderer-independent abstractions.
 
+## In action
+
+| Federated MFE navigation (`facetd_flutter`) | Light ↔ dark DTCG tokens (`facetd_tokens_flutter`) |
+| --- | --- |
+| ![Federated MFE navigation flow](docs/media/mfe_navigation_flow.webp) | ![DTCG design tokens light/dark transition](docs/media/tokens_theme_toggle.webp) |
+
 ## How Facetd compares
 
 BLoC and Riverpod 3 focus on intra-feature state and DI; `go_router` focuses on URL routing; GetX bundles mutable reactive helpers with a global service locator. Facetd combines concise controllers, DAG-scoped DI, and fluent sealed-union viewport builders with compile-time microfrontend boundaries and dual Flutter + Jaspr SSR portability.
@@ -61,6 +67,8 @@ See **[Side-by-side code comparisons (`docs/comparisons.md`)](docs/comparisons.m
 
 | Package | What it does |
 | --- | --- |
+| [`facetd_cli`](packages/facetd_cli) | `facetd` CLI to scaffold workspaces (`facetd init`), add contract + MFE pairs (`facetd add`), verify invariants (`facetd check`), and inspect graphs (`facetd inspect`). |
+| [`facetd_test`](packages/facetd_test) | Widget & unit test harness: `warmUpAndTest`, `pumpMicroApp`, `settleFacetd`, `MockMicroContractBus`, `TestMicroScope`, and `InlineIsolateManager`. |
 | [`facetd_lints`](packages/facetd_lints) | `facetd_lint` CLI enforcing architecture boundaries (`--disable` and `--roots` supported for gradual adoption). |
 | [`facetd_tokens_flutter`](packages/facetd_tokens_flutter) | W3C DTCG design tokens compiled to `FacetdDesignTokens` (`ThemeExtension`, re-exports `facetd_tokens_core`). |
 | [`facetd_concurrency`](packages/facetd_concurrency) | Isolate offloading, transferable payloads, headless background modules, and `IsolateManager.inline()` for tests. |
@@ -78,7 +86,15 @@ Flutter and Jaspr apps do not need to depend on these directly — `facetd_flutt
 
 ## Quick start
 
-A minimal app has three packages: a contract, a feature MFE, and a host.
+Scaffold a working workspace in seconds with [`facetd_cli`](packages/facetd_cli):
+
+```bash
+dart pub global activate facetd_cli
+facetd init my_app
+cd my_app && facetd check .
+```
+
+Under the hood, a minimal app has three packages: a contract, a feature MFE, and a host.
 
 **1. The contract** is pure Dart and depends only on `facetd_core`. It holds everything two MFEs may share.
 

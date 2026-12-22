@@ -6,7 +6,7 @@ Flutter Material 3 renderer for **[Facetd](https://github.com/Milestones-Media-G
 
 ```yaml
 dependencies:
-  facetd_ui_flutter: ^0.1.0
+  facetd_ui_flutter: ^0.2.0
 ```
 
 ## License
