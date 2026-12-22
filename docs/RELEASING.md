@@ -48,7 +48,7 @@ Because pub.dev only exposes automated GitHub Actions publishing settings in a p
    - **Tag pattern:** `v{{version}}`
    - **Require GitHub Actions environment:** `pub.dev`
 
-*(Optionally add a repository secret `RELEASE_TOKEN` — a fine-grained PAT or GitHub App token with `contents: write` — if you want tag pushes from [`release.yml`](../.github/workflows/release.yml) to automatically trigger [`publish.yml`](../.github/workflows/publish.yml).)*
+*(When `MONOREPO_SYNC_APP_ID` and `MONOREPO_SYNC_APP_PRIVATE_KEY` are configured — or fallback secret `RELEASE_TOKEN` — [`release.yml`](../.github/workflows/release.yml) mints a short-lived GitHub App token so tag pushes automatically fire a genuine `push` event for [`publish.yml`](../.github/workflows/publish.yml) without any expiring PAT.)*
 
 ---
 
