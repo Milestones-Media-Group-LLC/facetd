@@ -10,12 +10,13 @@ import 'micro_scope.dart';
 /// Host-level defaults for [MicroBoundary] registered on a [MicroScope]
 /// (typically `rootScope` via `MicroApp`).
 final class MicroBoundaryDefaults {
+  @Deprecated('Use errorBuilder instead.')
   final WidgetBuilder? fallbackBuilder;
   final MicroBoundaryErrorBuilder? errorBuilder;
   final Locale? localeOverride;
 
   const MicroBoundaryDefaults({
-    this.fallbackBuilder,
+    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
     this.errorBuilder,
     this.localeOverride,
   });
@@ -52,6 +53,7 @@ typedef MicroBoundaryErrorBuilder = Widget Function(
 class MicroBoundary extends StatefulWidget {
   final MicroScope scope;
   final Widget child;
+  @Deprecated('Use errorBuilder instead.')
   final WidgetBuilder? fallbackBuilder;
 
   /// Optional custom error builder receiving `(context, error, stackTrace, retry)`.
@@ -87,7 +89,7 @@ class MicroBoundary extends StatefulWidget {
     super.key,
     required this.scope,
     required this.child,
-    this.fallbackBuilder,
+    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
     this.errorBuilder,
     this.onMount,
     this.onUnmount,
