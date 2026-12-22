@@ -25,6 +25,12 @@ enum FacetdMainAxisAlignment { start, center, end, spaceBetween }
 /// Cross-axis flex alignment shared across Flutter and Jaspr layouts.
 enum FacetdCrossAxisAlignment { start, center, end, stretch }
 
+/// Image sizing behavior shared across Flutter (`BoxFit`) and Jaspr (`object-fit`).
+enum FacetdImageFit { cover, contain, fill }
+
+/// HTTP method for [FacetdForm] submissions in SSR renderers.
+enum FacetdFormMethod { get, post }
+
 /// Pure-Dart declarative UI tree lowered identically into Flutter widgets
 /// (`facetd_ui_flutter`) and Jaspr DOM components (`facetd_ui_jaspr`).
 sealed class FacetdNode {
@@ -241,6 +247,152 @@ final class FacetdCustomSlot extends FacetdNode {
   const FacetdCustomSlot({
     required this.slotId,
     this.props = const <String, Object?>{},
+    this.fallback,
+  });
+}
+
+/// Semantic anchor link (`<a>` in Jaspr, tappable wrapper in Flutter).
+///
+/// Use [FacetdButton.href] or [FacetdListTile.href] for button- or tile-styled
+/// links; use [FacetdLink] for inline text links or wrapping arbitrary subtrees.
+final class FacetdLink extends FacetdNode {
+  final String href;
+  final FacetdNode child;
+  final String? testId;
+  final String? semanticsLabel;
+  final void Function()? onPressed;
+
+  const FacetdLink({
+    required this.href,
+    required this.child,
+    this.testId,
+    this.semanticsLabel,
+    this.onPressed,
+  });
+}
+
+/// Compact interactive filter or tag chip.
+final class FacetdChip extends FacetdNode {
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final String? testId;
+  final String? href;
+  final void Function()? onPressed;
+
+  const FacetdChip({
+    required this.label,
+    this.selected = false,
+    this.enabled = true,
+    this.testId,
+    this.href,
+    this.onPressed,
+  });
+}
+
+/// Network or asset image with required accessibility text and optional ratio.
+final class FacetdImage extends FacetdNode {
+  final String src;
+  final String alt;
+  final double? aspectRatio;
+  final FacetdImageFit fit;
+  final String? testId;
+
+  const FacetdImage({
+    required this.src,
+    required this.alt,
+    this.aspectRatio,
+    this.fit = FacetdImageFit.cover,
+    this.testId,
+  });
+}
+
+/// Declarative form container supporting zero-JS SSR submission and Flutter submit.
+///
+/// In Flutter, this renders a `Form` container and relies on descendant
+/// [FacetdTextField.onSubmitted] / [FacetdButton.onPressed] rather than
+/// auto-invoking [onSubmit].
+final class FacetdForm extends FacetdNode {
+  final String? action;
+  final FacetdFormMethod method;
+  final void Function()? onSubmit;
+  final String? testId;
+  final List<FacetdNode> children;
+
+  const FacetdForm({
+    this.action,
+    this.method = FacetdFormMethod.get,
+    this.onSubmit,
+    this.testId,
+    required this.children,
+  });
+}
+
+/// Responsive wrapping flex container with tokenized main/cross-axis gaps.
+final class FacetdWrap extends FacetdNode {
+  final FacetdSpacingRole gap;
+  final FacetdSpacingRole runGap;
+  final FacetdMainAxisAlignment alignment;
+  final List<FacetdNode> children;
+
+  const FacetdWrap({
+    this.gap = FacetdSpacingRole.none,
+    this.runGap = FacetdSpacingRole.none,
+    this.alignment = FacetdMainAxisAlignment.start,
+    required this.children,
+  });
+}
+
+/// Pure-Dart typed video node lowered to `<video>` in Jaspr and resolved via
+/// a `MicroScope`-registered delegate in Flutter (with [fallback] or tokenized
+/// poster placeholder when unregistered).
+final class FacetdVideo extends FacetdNode {
+  final String src;
+  final String? posterSrc;
+  final String? title;
+  final double? aspectRatio;
+  final bool controls;
+  final bool autoplay;
+  final bool loop;
+  final bool muted;
+  final String? testId;
+  final FacetdNode? fallback;
+
+  const FacetdVideo({
+    required this.src,
+    this.posterSrc,
+    this.title,
+    this.aspectRatio,
+    this.controls = true,
+    this.autoplay = false,
+    this.loop = false,
+    this.muted = false,
+    this.testId,
+    this.fallback,
+  });
+}
+
+/// Pure-Dart typed audio node lowered to `<audio>` in Jaspr and resolved via
+/// a `MicroScope`-registered delegate in Flutter (with [fallback] or tokenized
+/// placeholder when unregistered).
+final class FacetdAudio extends FacetdNode {
+  final String src;
+  final String? title;
+  final bool controls;
+  final bool autoplay;
+  final bool loop;
+  final bool muted;
+  final String? testId;
+  final FacetdNode? fallback;
+
+  const FacetdAudio({
+    required this.src,
+    this.title,
+    this.controls = true,
+    this.autoplay = false,
+    this.loop = false,
+    this.muted = false,
+    this.testId,
     this.fallback,
   });
 }
