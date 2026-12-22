@@ -16,11 +16,11 @@ The Flutter host runtime for **[Facetd](https://github.com/Milestones-Media-Grou
 
 ```yaml
 dependencies:
-  facetd_flutter: ^0.1.0
+  facetd_flutter: ^0.2.0
 
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_codegen: ^0.1.0
+  facetd_codegen: ^0.2.0
 ```
 
 ## Usage

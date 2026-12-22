@@ -12,7 +12,7 @@ Background isolate work and headless modules for **[Facetd](https://github.com/M
 
 ```yaml
 dependencies:
-  facetd_concurrency: ^0.1.0
+  facetd_concurrency: ^0.2.0
 ```
 
 ## Example
