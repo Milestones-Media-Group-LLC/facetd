@@ -9,7 +9,7 @@ Descriptors stay in [`facetd_codegen`](https://pub.dev/packages/facetd_codegen) 
 ```yaml
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_jaspr_codegen: ^0.2.0
+  facetd_jaspr_codegen: ^0.3.0
 ```
 
 ## License
