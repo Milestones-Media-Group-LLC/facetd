@@ -137,7 +137,7 @@ void main() {
       expect(find.text('Checkout MFE'), findsOneWidget);
       expect(find.text('Cart Identifier: cart_abc'), findsOneWidget);
       expect(
-        find.byType(MicroBoundary<MicroIntent, MicroResult>),
+        find.byType(MicroBoundary),
         findsOneWidget,
       );
       expect(

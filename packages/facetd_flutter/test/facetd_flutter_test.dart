@@ -75,7 +75,7 @@ class _FakeFederation extends MicroAppModule {
       name: name,
       arguments: settings.arguments,
       restorationId: restorationId,
-      child: MicroBoundary<TestIntent, TestResult>(
+      child: MicroBoundary(
         scope: scope.createChildScope(),
         child: Text('Mounted $name'),
       ),
@@ -433,7 +433,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: MicroBoundary<TestIntent, TestResult>(
+          home: MicroBoundary(
             scope: scope,
             child: const Text('Hello, MFE!'),
           ),
@@ -451,7 +451,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: MicroBoundary<TestIntent, TestResult>(
+            home: MicroBoundary(
               scope: scope,
               child: Builder(
                 builder: (context) {
@@ -480,7 +480,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: MicroBoundary<TestIntent, TestResult>(
+            home: MicroBoundary(
               scope: scope,
               child: Builder(builder: (_) => throw StateError('subtree fault')),
             ),
@@ -503,7 +503,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: MicroBoundary<TestIntent, TestResult>(
+            home: MicroBoundary(
               scope: scope,
               child: Builder(
                 builder: (context) {
@@ -537,7 +537,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: MicroBoundary<TestIntent, TestResult>(
+          home: MicroBoundary(
             scope: scope,
             child: Builder(
               builder: (context) {
@@ -575,7 +575,7 @@ void main() {
               settings: settings,
               builder: (_) => settings.name != '/shop/7?x=1'
                   ? const SizedBox()
-                  : MicroBoundary<TestIntent, TestResult>(
+                  : MicroBoundary(
                       // Resolved through the child scope's parent fallback.
                       scope: root.createChildScope(),
                       mfeId: 'shop',
@@ -627,7 +627,7 @@ void main() {
       final bus = MicroContractBus();
       await tester.pumpWidget(
         MaterialApp(
-          home: MicroBoundary<TestIntent, TestResult>(
+          home: MicroBoundary(
             scope: DefaultMicroScope(bus: bus),
             child: Builder(builder: (_) => throw StateError('quiet')),
           ),
@@ -665,7 +665,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: MicroBoundary<TestIntent, TestResult>(
+          home: MicroBoundary(
             scope: scope,
             fallbackBuilder: (_) => const Text('Custom fallback'),
             child: Builder(builder: (_) => throw Exception('x')),
@@ -691,7 +691,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: MicroBoundary<TestIntent, TestResult>(
+            home: MicroBoundary(
               scope: scope,
               onMount: () => mounted++,
               onUnmount: () => unmounted++,
@@ -748,7 +748,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: MicroBoundary<TestIntent, TestResult>(
+            home: MicroBoundary(
               scope: scope,
               localeOverride: const Locale('de', 'DE'),
               child: Builder(

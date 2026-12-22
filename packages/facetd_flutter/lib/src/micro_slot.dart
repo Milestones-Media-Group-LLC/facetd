@@ -431,7 +431,7 @@ class _MicroSlotState extends State<MicroSlot> {
     final scope = (_childScope == null || _childScope!.isDisposed)
         ? _recreateChildScope()
         : _childScope!;
-    return MicroBoundary<MicroIntent, MicroResult>(
+    return MicroBoundary(
       key: ObjectKey(scope),
       scope: scope,
       mfeId: widget.mfeId,

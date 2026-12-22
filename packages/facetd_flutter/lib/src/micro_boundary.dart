@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_core/facetd_core.dart';
 
 import 'facetd_localizations.dart';
 import 'micro_fault_reporter.dart';
@@ -50,8 +49,7 @@ typedef MicroBoundaryErrorBuilder = Widget Function(
 /// ambient [Directionality] and [ThemeData.colorScheme], localizes copy via
 /// [FacetdLocalizations], enforces a [maxRetries] circuit breaker, supports
 /// optional [resetScopeOnRetry], and disposes its [scope] on unmount (INV-05).
-class MicroBoundary<I extends MicroIntent, R extends MicroResult>
-    extends StatefulWidget {
+class MicroBoundary extends StatefulWidget {
   final MicroScope scope;
   final Widget child;
   final WidgetBuilder? fallbackBuilder;
@@ -145,7 +143,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   }
 
   @override
-  State<MicroBoundary<I, R>> createState() => _MicroBoundaryState<I, R>();
+  State<MicroBoundary> createState() => _MicroBoundaryState();
 }
 
 class _MicroBoundaryScope extends InheritedWidget {
@@ -161,8 +159,7 @@ class _MicroBoundaryScope extends InheritedWidget {
       oldWidget.onError != onError;
 }
 
-class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
-    extends State<MicroBoundary<I, R>> {
+class _MicroBoundaryState extends State<MicroBoundary> {
   bool _hasError = false;
   Object? _error;
   StackTrace? _stackTrace;
@@ -210,7 +207,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   }
 
   @override
-  void didUpdateWidget(MicroBoundary<I, R> oldWidget) {
+  void didUpdateWidget(MicroBoundary oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.scope, widget.scope)) {
       _disposeResetScope();
