@@ -42,10 +42,6 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
         scope: scope.createChildScope(),
         mfeId: mfeId,
         routeName: '/tasks',
-        fallbackBuilder: scope
-            .maybeGet<MicroBoundaryDefaults>()
-            ?.fallbackBuilder,
-        localeOverride: scope.maybeGet<MicroBoundaryDefaults>()?.localeOverride,
         child: FacetdFlutterViewHost(
           params: params,
           controllerFactory: (viewContext) =>
@@ -83,12 +79,6 @@ class $LaunchpadTasksModuleFederation implements MicroAppModule {
           scope: scope.createChildScope(),
           mfeId: mfeId,
           routeName: '/tasks',
-          fallbackBuilder: scope
-              .maybeGet<MicroBoundaryDefaults>()
-              ?.fallbackBuilder,
-          localeOverride: scope
-              .maybeGet<MicroBoundaryDefaults>()
-              ?.localeOverride,
           child: FacetdFlutterViewHost(
             params: uri.queryParameters,
             controllerFactory: (viewContext) =>

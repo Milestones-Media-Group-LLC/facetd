@@ -26,6 +26,9 @@ class BusSubscription {
 }
 
 /// Interceptor interface for observing [MicroContractBus] intent lifecycles and events.
+///
+/// Implementations must not throw: interceptor callbacks are invoked without
+/// try/catch guards on the dispatch and event-broadcast paths.
 abstract class MicroBusInterceptor {
   const MicroBusInterceptor();
 
