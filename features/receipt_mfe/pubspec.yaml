@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  facetd_flutter: any
-  facetd_concurrency: any
+  facetd_flutter: ^0.2.1
+  facetd_concurrency: ^0.2.1
   catalog_contract: any
   checkout_contract: any
 

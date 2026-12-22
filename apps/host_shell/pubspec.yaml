@@ -13,10 +13,10 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_flutter: any
-  facetd_core: any
-  facetd_concurrency: any
-  facetd_tokens_flutter: any
+  facetd_flutter: ^0.2.1
+  facetd_core: ^0.2.1
+  facetd_concurrency: ^0.2.1
+  facetd_tokens_flutter: ^0.2.1
   checkout_contract: any
   catalog_contract: any
   checkout_mfe: any
@@ -27,8 +27,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   build_runner: any
-  facetd_codegen: any
-  facetd_test: any
+  facetd_codegen: ^0.2.1
+  facetd_test: ^0.2.1
 
 flutter:
   uses-material-design: true

@@ -1,3 +1,7 @@
+## 0.2.1 - 2026-12-22
+
+ - Bump version to keep all packages in the workspace in lockstep.
+
 ## 0.2.0
 
 - Add `FacetdLocalizations`, ambient `Directionality` and `ThemeData.colorScheme` support, `MicroBoundary` max-retry circuit breaker, scope reset, Back/Dismiss escape hatch, async `runGuarded`/`captureError` fault capture, `FacetdLoader` timeouts/grace delay/progress, `FacetdRetryPage` live countdown & immediate retry, `FacetdBundlesPanel` >=48x48dp tap targets, focus transfer and live-region semantics, `MicroSlot`, and deprecate `FakeFacetdClock` in favor of `facetd_test`.

@@ -3,6 +3,49 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`facetd_test` - `v0.2.1`](#facetd_test---v021)
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `facetd_cli` - `v0.2.1`
+ - `facetd_codegen` - `v0.2.1`
+ - `facetd_concurrency` - `v0.2.1`
+ - `facetd_core` - `v0.2.1`
+ - `facetd_flutter` - `v0.2.1`
+ - `facetd_jaspr` - `v0.2.1`
+ - `facetd_jaspr_codegen` - `v0.2.1`
+ - `facetd_lints` - `v0.2.1`
+ - `facetd_runtime` - `v0.2.1`
+ - `facetd_tokens_core` - `v0.2.1`
+ - `facetd_tokens_flutter` - `v0.2.1`
+ - `facetd_tokens_jaspr` - `v0.2.1`
+ - `facetd_ui` - `v0.2.1`
+ - `facetd_ui_flutter` - `v0.2.1`
+ - `facetd_ui_jaspr` - `v0.2.1`
+
+---
+
+#### `facetd_test` - `v0.2.1`
+
+##### Bug Fixes
+
+ - **docs**: implement MicroEvent interface in facetd_test example. ([145abe4b](https://github.com/Milestones-Media-Group-LLC/facetd/commit/145abe4bdc2869761dcdff1fc03a1bab141e3143))
+
+
 ## Unreleased
 
 ### Added
