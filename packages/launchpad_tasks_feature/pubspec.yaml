@@ -9,11 +9,11 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  facetd_tokens_core: ^0.3.0-dev.0
+  facetd_tokens_core: ^0.3.0
   launchpad_tasks_contract: any
-  facetd_core: ^0.3.0-dev.0
-  facetd_runtime: ^0.3.0-dev.0
-  facetd_ui: ^0.3.0-dev.0
+  facetd_core: ^0.3.0
+  facetd_runtime: ^0.3.0
+  facetd_ui: ^0.3.0
 
 dev_dependencies:
   test: ^1.25.0

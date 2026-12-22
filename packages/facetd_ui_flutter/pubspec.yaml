@@ -1,6 +1,6 @@
 name: facetd_ui_flutter
 description: Flutter Material 3 renderer lowering pure-Dart Facetd UI primitives and view controllers with FacetdDesignTokens.
-version: 0.3.0-dev.0
+version: 0.3.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -14,14 +14,14 @@ environment:
 
   flutter: ">=3.50.0"
 dependencies:
-  facetd_tokens_flutter: ^0.3.0-dev.0
-  facetd_tokens_core: ^0.3.0-dev.0
+  facetd_tokens_flutter: ^0.3.0
+  facetd_tokens_core: ^0.3.0
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_flutter: ^0.3.0-dev.0
-  facetd_runtime: ^0.3.0-dev.0
-  facetd_ui: ^0.3.0-dev.0
+  facetd_flutter: ^0.3.0
+  facetd_runtime: ^0.3.0
+  facetd_ui: ^0.3.0
 
 dev_dependencies:
   flutter_test:

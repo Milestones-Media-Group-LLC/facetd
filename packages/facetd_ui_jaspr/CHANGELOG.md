@@ -1,3 +1,9 @@
+## 0.3.0 - 2026-12-22
+
+### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
 ## 0.3.0-dev.0 - 2026-12-22
 
  - Bump version to keep all packages in the workspace in lockstep.

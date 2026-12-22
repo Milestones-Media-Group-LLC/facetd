@@ -11,6 +11,65 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 Packages with breaking changes:
 
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`facetd_tokens_jaspr` - `v0.3.0`](#facetd_tokens_jaspr---v030)
+ - [`facetd_ui` - `v0.3.0`](#facetd_ui---v030)
+ - [`facetd_ui_flutter` - `v0.3.0`](#facetd_ui_flutter---v030)
+ - [`facetd_ui_jaspr` - `v0.3.0`](#facetd_ui_jaspr---v030)
+
+Packages graduated to a stable release (see pre-releases prior to the stable version for changelog entries):
+
+ - `facetd_cli` - `v0.3.0`
+ - `facetd_codegen` - `v0.3.0`
+ - `facetd_concurrency` - `v0.3.0`
+ - `facetd_core` - `v0.3.0`
+ - `facetd_flutter` - `v0.3.0`
+ - `facetd_jaspr` - `v0.3.0`
+ - `facetd_jaspr_codegen` - `v0.3.0`
+ - `facetd_lints` - `v0.3.0`
+ - `facetd_runtime` - `v0.3.0`
+ - `facetd_test` - `v0.3.0`
+ - `facetd_tokens_core` - `v0.3.0`
+ - `facetd_tokens_flutter` - `v0.3.0`
+
+---
+
+#### `facetd_tokens_jaspr` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui_flutter` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui_jaspr` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
  - [`facetd_codegen` - `v0.3.0-dev.0`](#facetd_codegen---v030-dev0)
  - [`facetd_flutter` - `v0.3.0-dev.0`](#facetd_flutter---v030-dev0)
  - [`facetd_lints` - `v0.3.0-dev.0`](#facetd_lints---v030-dev0)
