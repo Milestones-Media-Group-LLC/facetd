@@ -49,7 +49,8 @@ class MicroApp implements MicroComposition {
     this.initialLocation = '/',
     MicroScope? rootScope,
     FacetdChunkInstaller? chunkInstaller,
-    this.fallbackBuilder,
+    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
+    this.errorBuilder,
     this.deniedBuilder,
     this.localeOverride,
     Duration? attemptTimeout,
@@ -72,10 +73,14 @@ class MicroApp implements MicroComposition {
       providedContracts: providedContracts,
       deniedBuilder: deniedBuilder,
     );
-    if (fallbackBuilder != null || localeOverride != null) {
+    if (fallbackBuilder != null ||
+        errorBuilder != null ||
+        localeOverride != null) {
       registry.rootScope.registerSingleton<MicroBoundaryDefaults>(
         MicroBoundaryDefaults(
+          // ignore: deprecated_member_use_from_same_package
           fallbackBuilder: fallbackBuilder,
+          errorBuilder: errorBuilder,
           localeOverride: localeOverride,
         ),
       );
@@ -145,7 +150,9 @@ class MicroApp implements MicroComposition {
   final CapabilityRevocationStrategy revocationStrategy;
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
+  @Deprecated('Use errorBuilder instead.')
   final WidgetBuilder? fallbackBuilder;
+  final MicroBoundaryErrorBuilder? errorBuilder;
   final MicroCapabilityDeniedBuilder? deniedBuilder;
   final Locale? localeOverride;
   late final MicroFederationRegistry registry;
