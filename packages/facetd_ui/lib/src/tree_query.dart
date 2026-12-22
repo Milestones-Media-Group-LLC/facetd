@@ -31,6 +31,20 @@ List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
         if (trailing != null) visit(trailing);
       case FacetdCustomSlot(:final fallback):
         if (fallback != null) visit(fallback);
+      case FacetdLink(:final child):
+        visit(child);
+      case FacetdForm(:final children):
+        for (final child in children) {
+          visit(child);
+        }
+      case FacetdWrap(:final children):
+        for (final child in children) {
+          visit(child);
+        }
+      case FacetdVideo(:final fallback):
+        if (fallback != null) visit(fallback);
+      case FacetdAudio(:final fallback):
+        if (fallback != null) visit(fallback);
       case FacetdViewportNode(
         :final wideSlot,
         :final desktopSlot,
@@ -51,6 +65,8 @@ List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
       case FacetdBadge():
       case FacetdDivider():
       case FacetdSpacer():
+      case FacetdChip():
+      case FacetdImage():
         break;
     }
   }
