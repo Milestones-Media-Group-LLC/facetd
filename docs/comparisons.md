@@ -570,6 +570,20 @@ dart run facetd_lints:facetd_lint --disable=INV-04,INV-08 --roots=packages,featu
 
 ---
 
+## Objective Criticisms and Limitations
+
+Facetd is not universally superior. Adopting it comes with real trade-offs:
+
+- **Development overhead:** Contracts, `@MicroContract` / `@MicroFrontend` annotations, generated descriptors, `contract.lock.json`, and `INV-01..INV-08` lints add upfront ceremony. Start with the minimal 4-package Flutter path (`facetd_core`, `facetd_runtime`, `facetd_flutter`, `facetd_lints`) and add tokens, Jaspr, or `facetd_ui` only when needed.
+- **Framework dependence:** Routing, `MicroScope` DI, `MicroContractBus`, design tokens, and shared UI are tightly integrated; replacing those layers later carries a real migration cost.
+- **Compile-time federation:** Features remain part of the application's build and release process via deferred chunks. This is not arbitrary runtime plugin installation or independent remote bundle deployment.
+- **Fault containment:** `MicroBoundary` isolates synchronous rendering failures and explicitly guarded async actions (`captureError` / `runGuarded`), not OS- or process-level isolation.
+- **Security:** Capability checks gate client-side routes and UI surfaces only; they are never a substitute for server-side authorization.
+- **Contract bus limitations:** `MicroContractBus` is an in-process handler registry and broadcast stream—not a durable event store, transactional message bus, or distributed messaging system.
+- **Shared UI limitations:** The sealed `FacetdNode` hierarchy supports a finite set of abstractions. Complex editors, video players, and highly customized native interfaces should use `FacetdCustomSlot` or renderer-specific implementations.
+
+---
+
 ## When to Choose What
 
 - **Choose BLoC or Riverpod 3 + `go_router` alone** when you have a small, single-team Flutter-only application where every screen lives in one shared package, deferred module isolation is unnecessary, and you have no Jaspr SSR surface.

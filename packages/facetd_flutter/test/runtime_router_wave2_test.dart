@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_runtime/facetd_runtime.dart' show FakeFacetdClock;
 
 final class _AdminIntent implements MicroIntent {
   const _AdminIntent();
