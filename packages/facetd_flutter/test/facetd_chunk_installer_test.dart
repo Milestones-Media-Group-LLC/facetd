@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_runtime/facetd_runtime.dart' show FakeFacetdClock;
 
 class _StubModule extends MicroAppModule {
   @override

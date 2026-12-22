@@ -239,7 +239,7 @@ void main() {
       expect(find.text('Aurora Desk Lamp'), findsOneWidget);
       expect(find.text('Buy now'), findsNWidgets(4));
       expect(
-        find.byType(MicroBoundary<MicroIntent, MicroResult>),
+        find.byType(MicroBoundary),
         findsOneWidget,
       );
     });
