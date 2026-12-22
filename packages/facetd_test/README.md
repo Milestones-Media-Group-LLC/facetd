@@ -2,6 +2,13 @@
 
 Testing harness for Facetd microfrontends.
 
+## Installation
+
+```yaml
+dev_dependencies:
+  facetd_test: ^0.2.0
+```
+
 ## Features
 
 - `warmUpAndTest` — warms deferred `loadLibrary()` imports once outside fake-async.
