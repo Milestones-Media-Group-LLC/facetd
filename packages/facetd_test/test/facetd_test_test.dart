@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:facetd_concurrency/facetd_concurrency.dart';
-import 'package:facetd_flutter/facetd_flutter.dart' hide FakeFacetdClock;
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:facetd_test/facetd_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
