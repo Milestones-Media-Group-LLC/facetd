@@ -18,7 +18,7 @@ The builders apply automatically to packages that depend on `facetd_codegen`.
 ```yaml
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_codegen: ^0.1.0
+  facetd_codegen: ^0.2.0
 ```
 
 Then run:

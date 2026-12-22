@@ -49,7 +49,7 @@ dev_dependencies:
 melos:
   command:
     version:
-      # Lockstep Conventional Commits versioning for all 14 publishable
+      # Lockstep Conventional Commits versioning for all 16 publishable
       # facetd* packages with a single workspace tag (vX.Y.Z).
       mode: fixed
       workspaceTag: true

@@ -1,6 +1,6 @@
 # Releasing & Publishing Facetd
 
-Facetd uses **Melos lockstep versioning** (`mode: fixed`, `workspaceTag: true`) across all **14 publishable `facetd*` packages** under `packages/`, paired with **GitHub Actions OIDC automated publishing** to pub.dev.
+Facetd uses **Melos lockstep versioning** (`mode: fixed`, `workspaceTag: true`) across all **16 publishable `facetd*` packages** under `packages/`, paired with **GitHub Actions OIDC automated publishing** to pub.dev.
 
 Private packages (`mmg_lints`, `launchpad_tasks_feature`), contracts (`contracts/*`), example features (`features/*`), and example apps (`apps/*`) set `publish_to: "none"` and are never published to pub.dev.
 
@@ -10,7 +10,7 @@ Private packages (`mmg_lints`, `launchpad_tasks_feature`), contracts (`contracts
 
 Root [`pubspec.yaml`](../pubspec.yaml) configures `melos.command.version`:
 
-- **Lockstep (`mode: fixed`, `workspaceTag: true`):** All 14 publishable `facetd*` packages share one SemVer version (`VERSION`) and release together under a single annotated workspace tag `vX.Y.Z`.
+- **Lockstep (`mode: fixed`, `workspaceTag: true`):** All 16 publishable `facetd*` packages share one SemVer version (`VERSION`) and release together under a single annotated workspace tag `vX.Y.Z`.
 - **Conventional Commits (`branch: main`):** Running `dart run melos version` on `main` inspects commits touching workspace packages since the previous `v*` tag, computes the highest bump across the workspace, updates all 14 package `pubspec.yaml` versions and inter-package caret bounds, updates every package `CHANGELOG.md`, and prepends a summary section to root [`CHANGELOG.md`](../CHANGELOG.md).
 - **`VERSION` sync (`preCommit` hook):** Melos invokes [`tool/sync_version.dart`](../tool/sync_version.dart) before committing so root `VERSION` is updated and staged alongside `pubspec.yaml` and `CHANGELOG.md` changes.
 
@@ -28,7 +28,7 @@ dart run melos run publish:check
 Because pub.dev only exposes automated GitHub Actions publishing settings in a package's Admin tab **after the package exists**, and `dart pub publish` cannot publish a brand-new package directly under a verified publisher, complete these steps once for `0.1.0`:
 
 1. **Verify repository visibility and metadata before first publish:** Ensure the repository is public at `Milestones-Media-Group-LLC/facetd` and package `repository:` / `issue_tracker:` URLs match so initial pub.dev listings point to the canonical repository.
-2. **Dry-run verify all 14 packages:**
+2. **Dry-run verify all 16 packages:**
    ```bash
    dart run melos run publish:check
    ```
@@ -37,11 +37,11 @@ Because pub.dev only exposes automated GitHub Actions publishing settings in a p
    dart pub login
    dart run melos publish --no-dry-run --no-git-tag-version
    ```
-4. **Transfer all 14 packages to the verified publisher:**
+4. **Transfer all 16 packages to the verified publisher:**
    In each package's `Admin` tab on pub.dev (`https://pub.dev/packages/<package>/admin`), transfer ownership to your verified publisher.
 5. **Create the GitHub `pub.dev` deployment environment:**
    In GitHub repository **Settings -> Environments**, create an environment named `pub.dev` (optionally add required reviewers).
-6. **Enable GitHub Actions OIDC on each of the 14 packages on pub.dev:**
+6. **Enable GitHub Actions OIDC on each of the 16 packages on pub.dev:**
    In each package's `Admin` tab under **Automated publishing**:
    - **Enable publishing from GitHub Actions**
    - **Repository:** `Milestones-Media-Group-LLC/facetd`

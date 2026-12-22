@@ -8,6 +8,15 @@ Onboarding and architectural verification CLI for Facetd microfrontend workspace
 dart pub global activate facetd_cli
 ```
 
+## Quick start
+
+```bash
+facetd init my_app
+cd my_app
+facetd add billing --target both
+facetd check .
+```
+
 ## Commands
 
 - `facetd init [dir]` — Scaffold a minimal working Facetd workspace (host + contract + MFE + `analysis_options.yaml` + `AGENTS.md`). Runs interactively in a TTY when flags are omitted, or non-interactively with flags / in CI.
