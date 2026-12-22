@@ -6,7 +6,7 @@ Testing harness for Facetd microfrontends.
 
 ```yaml
 dev_dependencies:
-  facetd_test: ^0.2.0
+  facetd_test: ^0.3.0
 ```
 
 ## Features

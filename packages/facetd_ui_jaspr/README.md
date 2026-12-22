@@ -6,7 +6,7 @@ Pure-Dart Jaspr SSR/HTML/CSS renderer for **[Facetd](https://github.com/Mileston
 
 ```yaml
 dependencies:
-  facetd_ui_jaspr: ^0.2.0
+  facetd_ui_jaspr: ^0.3.0
 ```
 
 ## License
