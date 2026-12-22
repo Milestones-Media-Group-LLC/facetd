@@ -6,7 +6,7 @@ Pure-Dart declarative UI primitives (`FacetdNode`), navigation abstraction (`Fac
 
 ```yaml
 dependencies:
-  facetd_ui: ^0.1.0
+  facetd_ui: ^0.2.0
 ```
 
 ## License

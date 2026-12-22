@@ -13,7 +13,7 @@ Flutter design tokens for **[Facetd](https://github.com/Milestones-Media-Group-L
 
 ```yaml
 dependencies:
-  facetd_tokens_flutter: ^0.1.0
+  facetd_tokens_flutter: ^0.2.0
 ```
 
 ## Usage
