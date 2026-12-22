@@ -22,6 +22,22 @@ dev_dependencies:
   facetd_jaspr_codegen: ^0.2.0
 ```
 
+## Usage
+
+Annotate a feature with `@MicroFrontend` and `@MicroRoute`, declare mounts on a host with `@MicroHost`, and mount the generated `$<Host>JasprMicroApp` inside `JasprMicroRouter`:
+
+```dart
+final bus = MicroContractBus();
+final host = $NotesWebHostJasprMicroApp(
+  bus: bus,
+  rootScope: DefaultMicroScope(bus: bus),
+  providedContracts: const {'notes': notesContractVersion},
+);
+final location = JasprLocationController('/');
+
+JasprMicroRouter(app: host.app, location: location);
+```
+
 Create one bus, root scope, and `JasprMicroApp` per session, and never share a user's scope across server requests. See [`apps/launchpad_jaspr`](https://github.com/Milestones-Media-Group-LLC/facetd/tree/main/apps/launchpad_jaspr) for a complete host.
 
 ## License
