@@ -2,6 +2,8 @@
 
 Flutter design tokens for **[Facetd](https://github.com/Milestones-Media-Group-LLC/facetd)** (*Many facets. One experience.*), generated from W3C Design Tokens Community Group (DTCG) JSON.
 
+![Animated light and dark W3C DTCG design token transition](https://raw.githubusercontent.com/Milestones-Media-Group-LLC/facetd/main/docs/media/tokens_theme_toggle.webp)
+
 ## What it provides
 
 - `FacetdDesignTokens`, a `ThemeExtension` with `baseline()` and `dark()` presets, `fromRemoteJson()` for runtime themes, and `lerp` support for animated theme changes.

@@ -30,6 +30,12 @@ Each feature owns its implementation and routes. Hosts compose features from gen
 
 **Scope:** Facetd uses compile-time federation, not independently deployed remote modules. Deferred loading behavior depends on the target and build configuration. Rendering error boundaries are not process or security sandboxes. Shared UI is limited to the supported renderer-independent abstractions.
 
+## In action
+
+| Federated MFE navigation (`facetd_flutter`) | Light ↔ dark DTCG tokens (`facetd_tokens_flutter`) |
+| --- | --- |
+| ![Federated MFE navigation flow](docs/media/mfe_navigation_flow.webp) | ![DTCG design tokens light/dark transition](docs/media/tokens_theme_toggle.webp) |
+
 ## How Facetd compares
 
 BLoC and Riverpod 3 focus on intra-feature state and DI; `go_router` focuses on URL routing; GetX bundles mutable reactive helpers with a global service locator. Facetd combines concise controllers, DAG-scoped DI, and fluent sealed-union viewport builders with compile-time microfrontend boundaries and dual Flutter + Jaspr SSR portability.
