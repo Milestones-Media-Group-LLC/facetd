@@ -8,7 +8,7 @@ Target emitters live in [`facetd_tokens_flutter`](https://pub.dev/packages/facet
 
 ```yaml
 dependencies:
-  facetd_tokens_core: ^0.2.0
+  facetd_tokens_core: ^0.3.0
 ```
 
 ## License

@@ -6,7 +6,7 @@ Pure-Dart CSS custom properties and Jaspr theme helpers for **[Facetd](https://g
 
 ```yaml
 dependencies:
-  facetd_tokens_jaspr: ^0.2.0
+  facetd_tokens_jaspr: ^0.3.0
 ```
 
 ## License

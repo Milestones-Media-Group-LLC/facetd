@@ -16,7 +16,7 @@ This package has no Flutter dependency, so contract packages and server-side (Ja
 
 ```yaml
 dependencies:
-  facetd_core: ^0.2.0
+  facetd_core: ^0.3.0
 ```
 
 ## Example

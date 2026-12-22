@@ -33,7 +33,7 @@ When `--roots` points at custom directories (for example `--roots=modules,shell`
 
 ```yaml
 dev_dependencies:
-  facetd_lints: ^0.2.0
+  facetd_lints: ^0.3.0
 ```
 
 ```bash
