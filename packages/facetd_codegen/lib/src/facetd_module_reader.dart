@@ -529,39 +529,10 @@ Future<List<FacetdIntentSpec>> _ownedIntents(
       element: onRegister,
     );
   }
-  final localBodies = <Element, FunctionBody>{};
-  final entryBodies = <FunctionBody>[];
-  for (final unit in resolved.units) {
-    for (final declaration in unit.unit.declarations) {
-      if (declaration is FunctionDeclaration) {
-        final el = declaration.declaredFragment?.element;
-        if (el != null) {
-          localBodies[el] = declaration.functionExpression.body;
-        }
-        continue;
-      }
-      if (declaration is ClassDeclaration) {
-        final isOwner =
-            declaration.namePart.typeName.lexeme == (owner.name ?? '');
-        for (final member in declaration.body.members) {
-          if (member is! MethodDeclaration) continue;
-          final el = member.declaredFragment?.element;
-          if (el != null) localBodies[el] = member.body;
-          if (isOwner &&
-              member.name.lexeme == FacetdFederationEmitter.onRegisterHook) {
-            entryBodies.add(member.body);
-          }
-        }
-      }
-    }
-  }
-  final collector = _IntentCollector(localBodies);
-  for (final body in entryBodies) {
-    body.accept(collector);
-  }
+  final types = collectOwnedIntentTypes(resolved, owner.name ?? '');
   final specs = <FacetdIntentSpec>[];
   final seen = <String>{};
-  for (final type in collector.types) {
+  for (final type in types) {
     final name = type.element.name;
     if (name == null || !seen.add(name)) continue;
     final uri = type.element.library.uri;
@@ -578,6 +549,45 @@ Future<List<FacetdIntentSpec>> _ownedIntents(
     specs.add(FacetdIntentSpec(name: name, importUri: uri.toString()));
   }
   return specs;
+}
+
+/// Collects intent types passed to `registerIntentHandler<I, R>(...)` from
+/// [ownerClassName]'s `onRegister` method, following same-library helper calls
+/// with cycle protection.
+List<InterfaceType> collectOwnedIntentTypes(
+  ResolvedLibraryResult resolved,
+  String ownerClassName,
+) {
+  final localBodies = <Element, FunctionBody>{};
+  final entryBodies = <FunctionBody>[];
+  for (final unit in resolved.units) {
+    for (final declaration in unit.unit.declarations) {
+      if (declaration is FunctionDeclaration) {
+        final el = declaration.declaredFragment?.element;
+        if (el != null) {
+          localBodies[el] = declaration.functionExpression.body;
+        }
+        continue;
+      }
+      if (declaration is ClassDeclaration) {
+        final isOwner = declaration.namePart.typeName.lexeme == ownerClassName;
+        for (final member in declaration.body.members) {
+          if (member is! MethodDeclaration) continue;
+          final el = member.declaredFragment?.element;
+          if (el != null) localBodies[el] = member.body;
+          if (isOwner &&
+              member.name.lexeme == FacetdFederationEmitter.onRegisterHook) {
+            entryBodies.add(member.body);
+          }
+        }
+      }
+    }
+  }
+  final collector = _IntentCollector(localBodies);
+  for (final body in entryBodies) {
+    body.accept(collector);
+  }
+  return collector.types;
 }
 
 class _IntentCollector extends RecursiveAstVisitor<void> {
