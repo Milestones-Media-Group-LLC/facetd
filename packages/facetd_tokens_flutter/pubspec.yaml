@@ -8,6 +8,13 @@ topics:
   - flutter
   - theme
   - codegen
+screenshots:
+  - description: "Animated light and dark W3C DTCG design token transition in Flutter."
+    path: screenshots/tokens_theme_toggle.webp
+  - description: "FacetdDesignTokens dark theme showcase."
+    path: screenshots/tokens_dark.webp
+  - description: "FacetdDesignTokens baseline light theme showcase."
+    path: screenshots/tokens_light.webp
 resolution: "workspace"
 
 environment:
