@@ -580,7 +580,7 @@ Facetd is not universally superior. Adopting it comes with real trade-offs:
 - **Fault containment:** `MicroBoundary` isolates synchronous rendering failures and explicitly guarded async actions (`captureError` / `runGuarded`), not OS- or process-level isolation.
 - **Security:** Capability checks gate client-side routes and UI surfaces only; they are never a substitute for server-side authorization.
 - **Contract bus limitations:** `MicroContractBus` is an in-process handler registry and broadcast stream—not a durable event store, transactional message bus, or distributed messaging system.
-- **Shared UI limitations:** The sealed `FacetdNode` hierarchy supports a finite set of abstractions. Complex editors, video players, and highly customized native interfaces should use `FacetdCustomSlot` or renderer-specific implementations.
+- **Shared UI limitations:** The sealed `FacetdNode` hierarchy supports a finite set of abstractions. Media playback (`FacetdVideo`, `FacetdAudio`) uses native HTML in Jaspr and `MicroScope`-resolved delegates in Flutter, keeping core packages dependency-free. Complex editors and highly customized app-specific interfaces should use `FacetdCustomSlot` or renderer-specific implementations.
 
 ---
 

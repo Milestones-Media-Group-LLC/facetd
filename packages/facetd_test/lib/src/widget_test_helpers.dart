@@ -86,7 +86,7 @@ Future<MicroScope> pumpFacetdRoute(
   MicroScope? scope,
   ThemeData? theme,
   Locale? locale,
-  WidgetBuilder? fallbackBuilder,
+  @Deprecated('Use errorBuilder instead.') WidgetBuilder? fallbackBuilder,
   MicroBoundaryErrorBuilder? errorBuilder,
   int maxRetries = 3,
   bool resetScopeOnRetry = false,
