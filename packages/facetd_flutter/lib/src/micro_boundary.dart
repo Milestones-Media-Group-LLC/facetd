@@ -75,13 +75,8 @@ class MicroBoundary extends StatefulWidget {
   final int maxRetries;
 
   /// When `true`, retrying disposes the active retry child scope and creates a
-  /// clean child scope (or invokes [scopeFactory]) so corrupted route state is
-  /// discarded.
+  /// clean child scope so corrupted route state is discarded.
   final bool resetScopeOnRetry;
-
-  /// Optional factory used to create a clean [MicroScope] on retry when
-  /// [resetScopeOnRetry] is `true`.
-  final MicroScope Function()? scopeFactory;
 
   /// Optional escape-hatch callback rendered as a Dismiss button in the default
   /// fallback card (in addition to automatic Back navigation when the enclosing
@@ -101,7 +96,6 @@ class MicroBoundary extends StatefulWidget {
     this.routeName,
     this.maxRetries = 3,
     this.resetScopeOnRetry = false,
-    this.scopeFactory,
     this.onDismiss,
   });
 
@@ -172,8 +166,7 @@ class _MicroBoundaryState extends State<MicroBoundary> {
   MicroScope get _localScope {
     if (_activeLocalScope != null) return _activeLocalScope!;
     if (widget.resetScopeOnRetry) {
-      _activeLocalScope =
-          widget.scopeFactory?.call() ?? widget.scope.createChildScope();
+      _activeLocalScope = widget.scope.createChildScope();
       return _activeLocalScope!;
     }
     return widget.scope;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_runtime/facetd_runtime.dart' show FakeFacetdClock;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
