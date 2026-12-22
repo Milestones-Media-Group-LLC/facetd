@@ -5,6 +5,26 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:facetd_codegen/src/facetd_module_reader.dart';
 import 'package:test/test.dart';
 
+String? _resolveDartSdkPath() {
+  final exe = File(Platform.resolvedExecutable);
+  final binDir = exe.parent;
+  // When invoked via `dart test`, `<dart-sdk>/bin/dart` already has `../version`.
+  if (File('${binDir.parent.path}/version').existsSync()) {
+    return binDir.parent.path;
+  }
+  // When invoked via `flutter test`, `flutter_tester` lives under
+  // `<flutter>/bin/cache/artifacts/engine/<platform>/flutter_tester`.
+  var dir = binDir;
+  for (var i = 0; i < 6; i++) {
+    final candidate = '${dir.path}/dart-sdk';
+    if (File('$candidate/version').existsSync()) return candidate;
+    final parent = dir.parent;
+    if (parent.path == dir.path) break;
+    dir = parent;
+  }
+  return null;
+}
+
 Future<List<String>> _collectIntentNames(String source) async {
   final dir = Directory.systemTemp.createTempSync('facetd_intent_collector_');
   addTearDown(() {
@@ -14,7 +34,10 @@ Future<List<String>> _collectIntentNames(String source) async {
   final filePath = '${dir.path}/module.dart';
   File(filePath).writeAsStringSync(source);
 
-  final collection = AnalysisContextCollection(includedPaths: [dir.path]);
+  final collection = AnalysisContextCollection(
+    includedPaths: [dir.path],
+    sdkPath: _resolveDartSdkPath(),
+  );
   try {
     final context = collection.contextFor(filePath);
     final result = await context.currentSession.getResolvedLibrary(filePath);
