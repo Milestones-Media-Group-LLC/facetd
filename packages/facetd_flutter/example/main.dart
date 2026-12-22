@@ -38,7 +38,7 @@ class _NotesHostAppState extends State<NotesHostApp> {
       addressBindings: const <String, String>{},
       hostBuilders: <String, MicroRouteBuilder>{
         'home': (BuildContext context, Map<String, Object?> params) {
-          return MicroBoundary<MicroIntent, MicroResult>(
+          return MicroBoundary(
             scope: _rootScope.createChildScope(),
             mfeId: 'host',
             routeName: '/',

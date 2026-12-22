@@ -125,10 +125,30 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check GitHub App credentials
+        id: check_app
+        env:
+          HAS_APP_ID: ${{ secrets.MONOREPO_SYNC_APP_ID != '' }}
+          HAS_APP_KEY: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_APP_ID" = "true" ] && [ "$HAS_APP_KEY" = "true" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint short-lived GitHub App token
+        id: app_token
+        if: steps.check_app.outputs.available == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
+          private-key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app_token.outputs.token || secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - uses: subosito/flutter-action@v2
         with:
@@ -219,7 +239,7 @@ jobs:
       - name: Create GitHub Release
         if: ${{ steps.release.outputs.did_release == 'true' }}
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token || secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           NEW_VERSION: ${{ steps.release.outputs.version }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |

@@ -83,7 +83,7 @@ class MicroSlot extends StatefulWidget {
   final MicroSlotErrorBuilder? errorBuilder;
 
   /// Optional external [FacetdLoader] for sharing single-flight loads and retry
-  /// state across sibling slots or injecting a [FakeFacetdClock] in tests.
+  /// state across sibling slots or injecting a `FakeFacetdClock` in tests.
   final FacetdLoader? loader;
 
   /// Backoff schedule used when [MicroSlot] creates its own [FacetdLoader].
@@ -431,7 +431,7 @@ class _MicroSlotState extends State<MicroSlot> {
     final scope = (_childScope == null || _childScope!.isDisposed)
         ? _recreateChildScope()
         : _childScope!;
-    return MicroBoundary<MicroIntent, MicroResult>(
+    return MicroBoundary(
       key: ObjectKey(scope),
       scope: scope,
       mfeId: widget.mfeId,

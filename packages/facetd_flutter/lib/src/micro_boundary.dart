@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:facetd_core/facetd_core.dart';
 
 import 'facetd_localizations.dart';
 import 'micro_fault_reporter.dart';
@@ -50,8 +49,7 @@ typedef MicroBoundaryErrorBuilder = Widget Function(
 /// ambient [Directionality] and [ThemeData.colorScheme], localizes copy via
 /// [FacetdLocalizations], enforces a [maxRetries] circuit breaker, supports
 /// optional [resetScopeOnRetry], and disposes its [scope] on unmount (INV-05).
-class MicroBoundary<I extends MicroIntent, R extends MicroResult>
-    extends StatefulWidget {
+class MicroBoundary extends StatefulWidget {
   final MicroScope scope;
   final Widget child;
   final WidgetBuilder? fallbackBuilder;
@@ -77,13 +75,8 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   final int maxRetries;
 
   /// When `true`, retrying disposes the active retry child scope and creates a
-  /// clean child scope (or invokes [scopeFactory]) so corrupted route state is
-  /// discarded.
+  /// clean child scope so corrupted route state is discarded.
   final bool resetScopeOnRetry;
-
-  /// Optional factory used to create a clean [MicroScope] on retry when
-  /// [resetScopeOnRetry] is `true`.
-  final MicroScope Function()? scopeFactory;
 
   /// Optional escape-hatch callback rendered as a Dismiss button in the default
   /// fallback card (in addition to automatic Back navigation when the enclosing
@@ -103,7 +96,6 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
     this.routeName,
     this.maxRetries = 3,
     this.resetScopeOnRetry = false,
-    this.scopeFactory,
     this.onDismiss,
   });
 
@@ -145,7 +137,7 @@ class MicroBoundary<I extends MicroIntent, R extends MicroResult>
   }
 
   @override
-  State<MicroBoundary<I, R>> createState() => _MicroBoundaryState<I, R>();
+  State<MicroBoundary> createState() => _MicroBoundaryState();
 }
 
 class _MicroBoundaryScope extends InheritedWidget {
@@ -161,8 +153,7 @@ class _MicroBoundaryScope extends InheritedWidget {
       oldWidget.onError != onError;
 }
 
-class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
-    extends State<MicroBoundary<I, R>> {
+class _MicroBoundaryState extends State<MicroBoundary> {
   bool _hasError = false;
   Object? _error;
   StackTrace? _stackTrace;
@@ -175,8 +166,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   MicroScope get _localScope {
     if (_activeLocalScope != null) return _activeLocalScope!;
     if (widget.resetScopeOnRetry) {
-      _activeLocalScope =
-          widget.scopeFactory?.call() ?? widget.scope.createChildScope();
+      _activeLocalScope = widget.scope.createChildScope();
       return _activeLocalScope!;
     }
     return widget.scope;
@@ -210,7 +200,7 @@ class _MicroBoundaryState<I extends MicroIntent, R extends MicroResult>
   }
 
   @override
-  void didUpdateWidget(MicroBoundary<I, R> oldWidget) {
+  void didUpdateWidget(MicroBoundary oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.scope, widget.scope)) {
       _disposeResetScope();
