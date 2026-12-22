@@ -1,6 +1,6 @@
 name: facetd_core
 description: Pure-Dart annotations, sealed intent/result contracts, and typed navigation graph engine for Facetd microfrontends.
-version: 0.2.0
+version: 0.3.0-dev.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:

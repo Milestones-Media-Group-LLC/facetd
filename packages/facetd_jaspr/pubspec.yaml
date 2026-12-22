@@ -1,6 +1,6 @@
 name: facetd_jaspr
 description: Jaspr SSR and hydration host adapters over the pure-Dart Facetd microfrontend runtime and navigation graph.
-version: 0.2.0
+version: 0.3.0-dev.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -13,8 +13,8 @@ environment:
 dependencies:
   jaspr: ^0.23.0
   meta: ^1.16.0
-  facetd_core: ^0.2.0
-  facetd_runtime: ^0.2.0
+  facetd_core: ^0.3.0-dev.0
+  facetd_runtime: ^0.3.0-dev.0
   pub_semver: ^2.1.4
 dev_dependencies:
   jaspr_test: ^0.23.0

@@ -1,3 +1,25 @@
+## 0.3.0-dev.0 - 2026-12-22
+
+> Note: This release has breaking changes.
+
+### Bug Fixes
+
+ - **facetd_codegen**: resolve Dart SDK path under flutter_tester in test. ([340cac18](https://github.com/Milestones-Media-Group-LLC/facetd/commit/340cac18f02b2e8bbb4d3924dc823e2925503999))
+
+### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
 ## 0.2.0
 
 - Forward `fallbackBuilder`, `deniedBuilder`, and `localeOverride` through `MicroApp` and generated host/federation emitters.

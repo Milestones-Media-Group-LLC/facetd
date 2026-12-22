@@ -1,6 +1,6 @@
 name: facetd_tokens_core
 description: Pure-Dart W3C DTCG design token parser, intermediate representation, and semantic role enums for Facetd.
-version: 0.2.0
+version: 0.3.0-dev.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
