@@ -262,4 +262,443 @@ void main() {
       expect(tileTapped, 1);
     },
   );
+
+  testWidgets(
+    'renders FacetdLink, FacetdChip, FacetdImage, FacetdForm, and FacetdWrap',
+    (tester) async {
+      var linkPressed = 0;
+      var chipPressed = 0;
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          FacetdColumn(
+            children: <FacetdNode>[
+              FacetdLink(
+                href: '/devotionals',
+                testId: 'test-link',
+                semanticsLabel: 'Open devotionals',
+                onPressed: () => linkPressed++,
+                child: const FacetdText('Read more'),
+              ),
+              FacetdWrap(
+                gap: FacetdSpacingRole.sm,
+                runGap: FacetdSpacingRole.md,
+                alignment: FacetdMainAxisAlignment.center,
+                children: <FacetdNode>[
+                  FacetdChip(
+                    label: 'Faith',
+                    selected: true,
+                    testId: 'test-chip',
+                    onPressed: () => chipPressed++,
+                  ),
+                  const FacetdChip(label: 'Disabled', enabled: false),
+                ],
+              ),
+              const FacetdImage(
+                src: 'assets/missing.png',
+                alt: 'Cover image',
+                aspectRatio: 16 / 9,
+                fit: FacetdImageFit.contain,
+                testId: 'test-image',
+              ),
+              const FacetdForm(
+                action: '/search',
+                testId: 'test-form',
+                children: <FacetdNode>[
+                  FacetdTextField(fieldKey: 'query', label: 'Query'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('test-link')));
+      await tester.pump();
+      expect(linkPressed, 1);
+
+      final chip = tester.widget<FilterChip>(find.byKey(const Key('test-chip')));
+      expect(chip.selected, isTrue);
+      await tester.tap(find.byKey(const Key('test-chip')));
+      await tester.pump();
+      expect(chipPressed, 1);
+
+      final wrap = tester.widget<Wrap>(find.byType(Wrap));
+      final tokens = FacetdDesignTokens.baseline();
+      expect(wrap.spacing, resolveFlutterSpacing(tokens, FacetdSpacingRole.sm));
+      expect(
+        wrap.runSpacing,
+        resolveFlutterSpacing(tokens, FacetdSpacingRole.md),
+      );
+      expect(wrap.alignment, WrapAlignment.center);
+
+      final image = tester.widget<Image>(find.byKey(const Key('test-image')));
+      expect(image.fit, BoxFit.contain);
+      expect(image.semanticLabel, 'Cover image');
+      expect(find.byType(AspectRatio), findsOneWidget);
+      expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+      expect(find.text('Cover image'), findsOneWidget);
+
+      expect(find.byKey(const Key('test-form')), findsOneWidget);
+      expect(find.byType(Form), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'FacetdVideo handles unregistered placeholder, node.fallback, registered delegate, and child-scope override',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdVideo(
+            src: 'https://example.com/a.mp4',
+            title: 'Highlight Reel',
+            aspectRatio: 16 / 9,
+            testId: 'video-placeholder',
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
+      expect(find.text('Highlight Reel'), findsOneWidget);
+      expect(find.byType(AspectRatio), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdVideo(
+            src: 'https://example.com/a.mp4',
+            fallback: FacetdText('Custom video fallback'),
+          ),
+        ),
+      );
+      expect(find.text('Custom video fallback'), findsOneWidget);
+
+      final bus = MicroContractBus();
+      final parentScope = DefaultMicroScope(bus: bus);
+      final childScope = parentScope.createChildScope();
+      addTearDown(() async {
+        await childScope.dispose();
+        await parentScope.dispose();
+        bus.dispose();
+      });
+
+      parentScope.registerSingleton<FacetdFlutterVideoDelegate>(
+        const _StubVideoDelegate('Parent video'),
+      );
+      childScope.registerSingleton<FacetdFlutterVideoDelegate>(
+        const _StubVideoDelegate('Child video'),
+      );
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdVideo(src: 'https://example.com/a.mp4'),
+          scope: parentScope,
+        ),
+      );
+      expect(find.text('Parent video'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdVideo(src: 'https://example.com/a.mp4'),
+          scope: childScope,
+        ),
+      );
+      expect(find.text('Child video'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'FacetdAudio handles unregistered placeholder, node.fallback, registered delegate, and child-scope override',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdAudio(
+            src: 'https://example.com/a.mp3',
+            title: 'Episode 1',
+            testId: 'audio-placeholder',
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
+      expect(find.text('Episode 1'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdAudio(
+            src: 'https://example.com/a.mp3',
+            fallback: FacetdText('Custom audio fallback'),
+          ),
+        ),
+      );
+      expect(find.text('Custom audio fallback'), findsOneWidget);
+
+      final bus = MicroContractBus();
+      final parentScope = DefaultMicroScope(bus: bus);
+      final childScope = parentScope.createChildScope();
+      addTearDown(() async {
+        await childScope.dispose();
+        await parentScope.dispose();
+        bus.dispose();
+      });
+
+      parentScope.registerSingleton<FacetdFlutterAudioDelegate>(
+        const _StubAudioDelegate('Parent audio'),
+      );
+      childScope.registerSingleton<FacetdFlutterAudioDelegate>(
+        const _StubAudioDelegate('Child audio'),
+      );
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdAudio(src: 'https://example.com/a.mp3'),
+          scope: parentScope,
+        ),
+      );
+      expect(find.text('Parent audio'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdAudio(src: 'https://example.com/a.mp3'),
+          scope: childScope,
+        ),
+      );
+      expect(find.text('Child audio'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'covers network FacetdImage, asset poster FacetdVideo scrim/semantics, FacetdLink semantics, disabled selected FacetdChip, and delegate src',
+    (tester) async {
+      final tokens = FacetdDesignTokens.baseline();
+      final onPrimary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.onPrimary,
+      );
+      final textSecondary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.textSecondary,
+      );
+      final surface = resolveFlutterSurface(tokens, FacetdSurfaceRole.surface);
+
+      String? receivedVideoSrc;
+      String? receivedAudioSrc;
+
+      final bus = MicroContractBus();
+      final scope = DefaultMicroScope(bus: bus);
+      addTearDown(() async {
+        await scope.dispose();
+        bus.dispose();
+      });
+
+      scope.registerSingleton<FacetdFlutterVideoDelegate>(
+        _CapturingVideoDelegate((node) => receivedVideoSrc = node.src),
+      );
+      scope.registerSingleton<FacetdFlutterAudioDelegate>(
+        _CapturingAudioDelegate((node) => receivedAudioSrc = node.src),
+      );
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdColumn(
+            children: <FacetdNode>[
+              FacetdLink(
+                href: '/devotionals',
+                testId: 'sem-link',
+                semanticsLabel: 'Open devotionals',
+                child: FacetdText('Read more'),
+              ),
+              FacetdChip(
+                label: 'Disabled selected',
+                selected: true,
+                enabled: false,
+                testId: 'disabled-selected-chip',
+              ),
+              FacetdImage(
+                src: 'https://example.com/banner.jpg',
+                alt: 'Banner',
+                testId: 'net-image',
+              ),
+              FacetdVideo(
+                src: 'https://example.com/clip.mp4',
+                posterSrc: 'assets/poster.jpg',
+                title: 'Poster clip',
+                testId: 'poster-video',
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final linkSemantics = tester.widget<Semantics>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('sem-link')),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      expect(linkSemantics.properties.link, isTrue);
+      expect(linkSemantics.properties.label, 'Open devotionals');
+
+      final disabledChip = tester.widget<FilterChip>(
+        find.byKey(const Key('disabled-selected-chip')),
+      );
+      expect(disabledChip.onSelected, isNull);
+      final chipLabel = disabledChip.label as Text;
+      expect(chipLabel.style?.color, textSecondary);
+      expect(chipLabel.style?.color, isNot(onPrimary));
+
+      final netImage = tester.widget<Image>(find.byKey(const Key('net-image')));
+      expect(netImage.image, isA<NetworkImage>());
+
+      final posterVideoFinder = find.byKey(const Key('poster-video'));
+      final posterImage = tester.widget<Image>(
+        find.descendant(
+          of: posterVideoFinder,
+          matching: find.byType(Image),
+        ),
+      );
+      expect(posterImage.image, isA<AssetImage>());
+      expect(posterImage.excludeFromSemantics, isTrue);
+
+      final scrimContainers = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: posterVideoFinder,
+              matching: find.byType(Container),
+            ),
+          )
+          .where((c) => c.decoration is BoxDecoration);
+      expect(scrimContainers, isNotEmpty);
+      final scrimDecoration = scrimContainers.first.decoration! as BoxDecoration;
+      expect(scrimDecoration.color, surface.withValues(alpha: 0.85));
+
+      await tester.pumpWidget(
+        _wrapWithBaselineTokens(
+          const FacetdColumn(
+            children: <FacetdNode>[
+              FacetdVideo(src: 'https://example.com/v1.mp4'),
+              FacetdAudio(src: 'https://example.com/a1.mp3'),
+            ],
+          ),
+          scope: scope,
+        ),
+      );
+      expect(receivedVideoSrc, 'https://example.com/v1.mp4');
+      expect(receivedAudioSrc, 'https://example.com/a1.mp3');
+    },
+  );
+
+  testWidgets(
+    'FacetdVideo and FacetdAudio placeholders expose single non-doubled semantics labels',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          _wrapWithBaselineTokens(
+            const FacetdColumn(
+              children: <FacetdNode>[
+                FacetdVideo(
+                  src: 'https://example.com/asset.mp4',
+                  posterSrc: 'assets/poster.jpg',
+                  title: 'Asset Video',
+                  testId: 'sem-video-asset',
+                ),
+                FacetdVideo(
+                  src: 'https://example.com/net.mp4',
+                  posterSrc: 'https://example.com/p.jpg',
+                  title: 'Net Video',
+                  testId: 'sem-video-net',
+                ),
+                FacetdVideo(
+                  src: 'https://example.com/plain.mp4',
+                  title: 'Plain Video',
+                  testId: 'sem-video-plain',
+                ),
+                FacetdAudio(
+                  src: 'https://example.com/pod.mp3',
+                  title: 'Daily Podcast',
+                  testId: 'sem-audio-plain',
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          tester.getSemantics(find.byKey(const Key('sem-video-asset'))).label,
+          'Asset Video',
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('sem-video-net'))).label,
+          'Net Video',
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('sem-video-plain'))).label,
+          'Plain Video',
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('sem-audio-plain'))).label,
+          'Daily Podcast',
+        );
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
+}
+
+Widget _wrapWithBaselineTokens(FacetdNode node, {MicroScope? scope}) {
+  Widget body = Builder(
+    builder: (context) => Scaffold(body: renderFacetdNodeToFlutter(context, node)),
+  );
+  if (scope != null) {
+    body = MicroScopeProvider(scope: scope, child: body);
+  }
+  return MaterialApp(
+    theme: ThemeData(
+      useMaterial3: true,
+      extensions: <ThemeExtension<dynamic>>[FacetdDesignTokens.baseline()],
+    ),
+    home: body,
+  );
+}
+
+final class _StubVideoDelegate implements FacetdFlutterVideoDelegate {
+  final String label;
+  const _StubVideoDelegate(this.label);
+
+  @override
+  Widget buildVideo(BuildContext context, FacetdVideo node) => Text(label);
+}
+
+final class _StubAudioDelegate implements FacetdFlutterAudioDelegate {
+  final String label;
+  const _StubAudioDelegate(this.label);
+
+  @override
+  Widget buildAudio(BuildContext context, FacetdAudio node) => Text(label);
+}
+
+final class _CapturingVideoDelegate implements FacetdFlutterVideoDelegate {
+  final void Function(FacetdVideo node) onBuild;
+  const _CapturingVideoDelegate(this.onBuild);
+
+  @override
+  Widget buildVideo(BuildContext context, FacetdVideo node) {
+    onBuild(node);
+    return Text(node.src);
+  }
+}
+
+final class _CapturingAudioDelegate implements FacetdFlutterAudioDelegate {
+  final void Function(FacetdAudio node) onBuild;
+  const _CapturingAudioDelegate(this.onBuild);
+
+  @override
+  Widget buildAudio(BuildContext context, FacetdAudio node) {
+    onBuild(node);
+    return Text(node.src);
+  }
 }

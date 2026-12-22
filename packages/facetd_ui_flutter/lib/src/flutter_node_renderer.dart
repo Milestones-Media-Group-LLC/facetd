@@ -1,8 +1,10 @@
+import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:facetd_tokens_flutter/facetd_tokens_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:facetd_ui/facetd_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'flutter_viewport.dart';
+import 'media_delegates.dart';
 import 'token_mapping.dart';
 
 /// Builder hook for rendering a [FacetdCustomSlot] in Flutter.
@@ -444,6 +446,134 @@ Widget renderFacetdNodeToFlutter(
       customSlots[slotId]?.call(context, props) ??
           (fallback != null ? render(fallback) : const SizedBox.shrink()),
 
+    FacetdLink(
+      :final child,
+      :final testId,
+      :final semanticsLabel,
+      :final onPressed,
+    ) =>
+      Semantics(
+        link: true,
+        label: semanticsLabel,
+        child: MouseRegion(
+          cursor: onPressed != null
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          child: InkWell(
+            key: testId != null ? Key(testId) : null,
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(
+              resolveFlutterRadius(tokens, FacetdRadiusRole.small),
+            ),
+            child: render(child),
+          ),
+        ),
+      ),
+
+    FacetdChip(
+      :final label,
+      :final selected,
+      :final enabled,
+      :final testId,
+      :final onPressed,
+    ) =>
+      () {
+        final primary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.primary,
+        );
+        final onPrimary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.onPrimary,
+        );
+        final surface = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.surface,
+        );
+        final textPrimary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.textPrimary,
+        );
+        final border = resolveFlutterSurface(tokens, FacetdSurfaceRole.border);
+        return FilterChip(
+          key: testId != null ? Key(testId) : null,
+          label: Text(
+            label,
+            style: resolveFlutterTypography(tokens, FacetdTypographyRole.bodyMd)
+                .copyWith(
+                  color: !enabled
+                      ? resolveFlutterSurface(
+                          tokens,
+                          FacetdSurfaceRole.textSecondary,
+                        )
+                      : (selected ? onPrimary : textPrimary),
+                ),
+          ),
+          selected: selected,
+          onSelected: (enabled && onPressed != null)
+              ? (_) => onPressed()
+              : null,
+          backgroundColor: surface,
+          selectedColor: primary,
+          checkmarkColor: onPrimary,
+          side: BorderSide(color: selected ? primary : border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              resolveFlutterRadius(tokens, FacetdRadiusRole.large),
+            ),
+          ),
+        );
+      }(),
+
+    FacetdImage(
+      :final src,
+      :final alt,
+      :final aspectRatio,
+      :final fit,
+      :final testId,
+    ) =>
+      _buildFacetdImage(
+        tokens: tokens,
+        src: src,
+        alt: alt,
+        aspectRatio: aspectRatio,
+        fit: fit,
+        testId: testId,
+      ),
+
+    FacetdForm(:final testId, :final children) => Form(
+      key: testId != null ? Key(testId) : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[for (final child in children) render(child)],
+      ),
+    ),
+
+    FacetdWrap(:final gap, :final runGap, :final alignment, :final children) =>
+      Wrap(
+        spacing: resolveFlutterSpacing(tokens, gap),
+        runSpacing: resolveFlutterSpacing(tokens, runGap),
+        alignment: _wrapAlignment(alignment),
+        children: <Widget>[for (final child in children) render(child)],
+      ),
+
+    FacetdVideo() =>
+      _maybeResolveDelegate<FacetdFlutterVideoDelegate>(
+        context,
+      )?.buildVideo(context, node) ??
+          (node.fallback != null
+              ? render(node.fallback!)
+              : _buildVideoPlaceholder(tokens, node)),
+
+    FacetdAudio() =>
+      _maybeResolveDelegate<FacetdFlutterAudioDelegate>(
+        context,
+      )?.buildAudio(context, node) ??
+          (node.fallback != null
+              ? render(node.fallback!)
+              : _buildAudioPlaceholder(tokens, node)),
+
     FacetdViewportNode(:final breakpoints) => FacetdViewportWidget(
       breakpoints: breakpoints,
       builder: (context, viewport) {
@@ -454,6 +584,248 @@ Widget renderFacetdNodeToFlutter(
     ),
   };
 }
+
+T? _maybeResolveDelegate<T extends Object>(BuildContext context) =>
+    MicroScopeProvider.maybeOf(context)?.maybeGet<T>();
+
+bool _isNetworkImageSrc(String src) =>
+    src.startsWith('http://') ||
+    src.startsWith('https://') ||
+    src.startsWith('data:');
+
+Widget _buildFacetdImage({
+  required FacetdDesignTokens tokens,
+  required String src,
+  required String alt,
+  required double? aspectRatio,
+  required FacetdImageFit fit,
+  required String? testId,
+}) {
+  final isNetwork = _isNetworkImageSrc(src);
+  final boxFit = _boxFit(fit);
+  Widget errorFallback(
+    BuildContext context,
+    Object error,
+    StackTrace? stackTrace,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: resolveFlutterSurface(tokens, FacetdSurfaceRole.surface),
+        border: Border.all(
+          color: resolveFlutterSurface(tokens, FacetdSurfaceRole.border),
+        ),
+        borderRadius: BorderRadius.circular(
+          resolveFlutterRadius(tokens, FacetdRadiusRole.medium),
+        ),
+      ),
+      padding: EdgeInsets.all(
+        resolveFlutterSpacing(tokens, FacetdSpacingRole.md),
+      ),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            Icons.broken_image_outlined,
+            color: resolveFlutterSurface(
+              tokens,
+              FacetdSurfaceRole.textSecondary,
+            ),
+          ),
+          SizedBox(width: resolveFlutterSpacing(tokens, FacetdSpacingRole.sm)),
+          Flexible(
+            child: Text(
+              alt,
+              style:
+                  resolveFlutterTypography(
+                    tokens,
+                    FacetdTypographyRole.caption,
+                  ).copyWith(
+                    color: resolveFlutterSurface(
+                      tokens,
+                      FacetdSurfaceRole.textSecondary,
+                    ),
+                  ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  final image = isNetwork
+      ? Image.network(
+          src,
+          key: testId != null ? Key(testId) : null,
+          fit: boxFit,
+          semanticLabel: alt,
+          errorBuilder: errorFallback,
+        )
+      : Image.asset(
+          src,
+          key: testId != null ? Key(testId) : null,
+          fit: boxFit,
+          semanticLabel: alt,
+          errorBuilder: errorFallback,
+        );
+
+  if (aspectRatio != null) {
+    return AspectRatio(aspectRatio: aspectRatio, child: image);
+  }
+  return image;
+}
+
+Widget _buildVideoPlaceholder(FacetdDesignTokens tokens, FacetdVideo node) {
+  final surface = resolveFlutterSurface(tokens, FacetdSurfaceRole.surface);
+  final border = resolveFlutterSurface(tokens, FacetdSurfaceRole.border);
+  final textPrimary = resolveFlutterSurface(
+    tokens,
+    FacetdSurfaceRole.textPrimary,
+  );
+  final textSecondary = resolveFlutterSurface(
+    tokens,
+    FacetdSurfaceRole.textSecondary,
+  );
+  final radius = resolveFlutterRadius(tokens, FacetdRadiusRole.medium);
+  final pad = resolveFlutterSpacing(tokens, FacetdSpacingRole.md);
+  final label = node.title ?? 'Video';
+  final posterSrc = node.posterSrc;
+
+  final content = Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Icon(Icons.play_circle_outline, size: 40, color: textPrimary),
+      SizedBox(
+        height: resolveFlutterSpacing(tokens, FacetdSpacingRole.sm),
+      ),
+      Text(
+        label,
+        style: resolveFlutterTypography(tokens, FacetdTypographyRole.bodyMd)
+            .copyWith(color: textSecondary),
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
+
+  final card = Semantics(
+    label: label,
+    excludeSemantics: true,
+    child: Material(
+      key: node.testId != null ? Key(node.testId!) : null,
+      color: surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: border),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          if (posterSrc != null)
+            Positioned.fill(
+              child: _isNetworkImageSrc(posterSrc)
+                  ? Image.network(
+                      posterSrc,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    )
+                  : Image.asset(
+                      posterSrc,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+            ),
+          Padding(
+            padding: EdgeInsets.all(pad),
+            child: posterSrc != null
+                ? Container(
+                    padding: EdgeInsets.all(pad),
+                    decoration: BoxDecoration(
+                      color: surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(radius),
+                    ),
+                    child: content,
+                  )
+                : content,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (node.aspectRatio != null) {
+    return AspectRatio(aspectRatio: node.aspectRatio!, child: card);
+  }
+  return card;
+}
+
+Widget _buildAudioPlaceholder(FacetdDesignTokens tokens, FacetdAudio node) {
+  final surface = resolveFlutterSurface(tokens, FacetdSurfaceRole.surface);
+  final border = resolveFlutterSurface(tokens, FacetdSurfaceRole.border);
+  final textPrimary = resolveFlutterSurface(
+    tokens,
+    FacetdSurfaceRole.textPrimary,
+  );
+  final textSecondary = resolveFlutterSurface(
+    tokens,
+    FacetdSurfaceRole.textSecondary,
+  );
+  final radius = resolveFlutterRadius(tokens, FacetdRadiusRole.medium);
+  final sm = resolveFlutterSpacing(tokens, FacetdSpacingRole.sm);
+  final md = resolveFlutterSpacing(tokens, FacetdSpacingRole.md);
+  final label = node.title ?? 'Audio';
+
+  return Semantics(
+    label: label,
+    excludeSemantics: true,
+    child: Material(
+      key: node.testId != null ? Key(node.testId!) : null,
+      color: surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: border),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: md, vertical: sm),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.audiotrack_outlined, size: 20, color: textPrimary),
+            SizedBox(width: sm),
+            Flexible(
+              child: Text(
+                label,
+                style:
+                    resolveFlutterTypography(
+                      tokens,
+                      FacetdTypographyRole.bodyMd,
+                    ).copyWith(color: textSecondary),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+BoxFit _boxFit(FacetdImageFit fit) => switch (fit) {
+  FacetdImageFit.cover => BoxFit.cover,
+  FacetdImageFit.contain => BoxFit.contain,
+  FacetdImageFit.fill => BoxFit.fill,
+};
+
+WrapAlignment _wrapAlignment(FacetdMainAxisAlignment alignment) =>
+    switch (alignment) {
+      FacetdMainAxisAlignment.start => WrapAlignment.start,
+      FacetdMainAxisAlignment.center => WrapAlignment.center,
+      FacetdMainAxisAlignment.end => WrapAlignment.end,
+      FacetdMainAxisAlignment.spaceBetween => WrapAlignment.spaceBetween,
+    };
 
 MainAxisAlignment _mainAxis(FacetdMainAxisAlignment alignment) =>
     switch (alignment) {
