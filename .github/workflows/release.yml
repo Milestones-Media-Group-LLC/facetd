@@ -234,7 +234,7 @@ jobs:
 
       - name: Push release commit and tag
         if: ${{ steps.release.outputs.did_release == 'true' }}
-        run: git push origin main --follow-tags
+        run: git push --atomic origin main --follow-tags
 
       - name: Create GitHub Release
         if: ${{ steps.release.outputs.did_release == 'true' }}
