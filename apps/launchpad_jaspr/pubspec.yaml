@@ -9,19 +9,19 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  facetd_tokens_jaspr: any
+  facetd_tokens_jaspr: ^0.3.0-dev.0
   jaspr: ^0.23.0
   launchpad_tasks_contract: any
   launchpad_tasks_feature: any
   launchpad_tasks_jaspr_mfe: any
-  facetd_core: any
-  facetd_jaspr: any
-  facetd_runtime: any
-  facetd_ui: any
-  facetd_ui_jaspr: any
+  facetd_core: ^0.3.0-dev.0
+  facetd_jaspr: ^0.3.0-dev.0
+  facetd_runtime: ^0.3.0-dev.0
+  facetd_ui: ^0.3.0-dev.0
+  facetd_ui_jaspr: ^0.3.0-dev.0
 
 dev_dependencies:
   build_runner: ^2.4.0
   jaspr_test: ^0.23.0
-  facetd_jaspr_codegen: any
+  facetd_jaspr_codegen: ^0.3.0-dev.0
   test: ^1.25.0

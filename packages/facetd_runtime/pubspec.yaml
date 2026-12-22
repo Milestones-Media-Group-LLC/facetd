@@ -1,6 +1,6 @@
 name: facetd_runtime
 description: Facetd pure-Dart microfrontend runtime with a typed contract bus, scoped DI, capability grants, and resilience.
-version: 0.2.0
+version: 0.3.0-dev.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -11,7 +11,7 @@ resolution: workspace
 environment:
   sdk: "^3.14.0"
 dependencies:
-  facetd_core: ^0.2.0
+  facetd_core: ^0.3.0-dev.0
   meta: ^1.16.0
 dev_dependencies:
   test: ^1.25.0

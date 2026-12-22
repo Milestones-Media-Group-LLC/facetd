@@ -1,6 +1,6 @@
 name: facetd_test
 description: Testing harness for Facetd microfrontends with deadlock-free deferred warm-up, inline isolate manager, mock bus, fake clock, and ticker-safe widget helpers.
-version: 0.2.0
+version: 0.3.0-dev.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -19,7 +19,7 @@ dependencies:
   flutter_test:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_concurrency: ^0.2.0
-  facetd_core: ^0.2.0
-  facetd_flutter: ^0.2.0
-  facetd_runtime: ^0.2.0
+  facetd_concurrency: ^0.3.0-dev.0
+  facetd_core: ^0.3.0-dev.0
+  facetd_flutter: ^0.3.0-dev.0
+  facetd_runtime: ^0.3.0-dev.0

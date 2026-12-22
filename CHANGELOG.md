@@ -3,6 +3,152 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - [`facetd_codegen` - `v0.3.0-dev.0`](#facetd_codegen---v030-dev0)
+ - [`facetd_flutter` - `v0.3.0-dev.0`](#facetd_flutter---v030-dev0)
+ - [`facetd_lints` - `v0.3.0-dev.0`](#facetd_lints---v030-dev0)
+ - [`facetd_runtime` - `v0.3.0-dev.0`](#facetd_runtime---v030-dev0)
+ - [`facetd_test` - `v0.3.0-dev.0`](#facetd_test---v030-dev0)
+
+Packages with other changes:
+
+ - There are no other changes in this release.
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `facetd_cli` - `v0.3.0-dev.0`
+ - `facetd_concurrency` - `v0.3.0-dev.0`
+ - `facetd_core` - `v0.3.0-dev.0`
+ - `facetd_jaspr` - `v0.3.0-dev.0`
+ - `facetd_jaspr_codegen` - `v0.3.0-dev.0`
+ - `facetd_tokens_core` - `v0.3.0-dev.0`
+ - `facetd_tokens_flutter` - `v0.3.0-dev.0`
+ - `facetd_tokens_jaspr` - `v0.3.0-dev.0`
+ - `facetd_ui` - `v0.3.0-dev.0`
+ - `facetd_ui_flutter` - `v0.3.0-dev.0`
+ - `facetd_ui_jaspr` - `v0.3.0-dev.0`
+
+---
+
+#### `facetd_codegen` - `v0.3.0-dev.0`
+
+##### Bug Fixes
+
+ - **facetd_codegen**: resolve Dart SDK path under flutter_tester in test. ([340cac18](https://github.com/Milestones-Media-Group-LLC/facetd/commit/340cac18f02b2e8bbb4d3924dc823e2925503999))
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+#### `facetd_flutter` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+ - **BREAKING** **facetd_flutter**: remove unused generics from MicroBoundary. ([fa9aba2f](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fa9aba2f4fd92442df77016c4d8ef1203eee373a))
+
+    MicroBoundary<I extends MicroIntent, R extends MicroResult> never used
+    I or R internally, and production/host callers erased them to the base
+    types. Contract typing belongs on MicroContractBus.registerIntentHandler
+    and MicroContractBus.dispatch.
+    
+    - Drop <I, R> from MicroBoundary, _MicroBoundaryState, createState,
+      and didUpdateWidget, and remove the unused facetd_core import.
+    - Update all call sites in packages/facetd_flutter and features/*_mfe
+      tests (zero sibling repos pass type arguments to MicroBoundary).
+    - Document that MicroBusInterceptor callbacks are unguarded and must
+      not throw.
+
+
+##### Documentation
+
+ - **media**: add WebP screenshots and animated clips for pub.dev and README. ([bf4bf3da](https://github.com/Milestones-Media-Group-LLC/facetd/commit/bf4bf3da17f29d6a3d7b3756a4ac4d26fc97118d))
+
+#### `facetd_lints` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+#### `facetd_runtime` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd_flutter**: remove unused generics from MicroBoundary. ([fa9aba2f](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fa9aba2f4fd92442df77016c4d8ef1203eee373a))
+
+    MicroBoundary<I extends MicroIntent, R extends MicroResult> never used
+    I or R internally, and production/host callers erased them to the base
+    types. Contract typing belongs on MicroContractBus.registerIntentHandler
+    and MicroContractBus.dispatch.
+    
+    - Drop <I, R> from MicroBoundary, _MicroBoundaryState, createState,
+      and didUpdateWidget, and remove the unused facetd_core import.
+    - Update all call sites in packages/facetd_flutter and features/*_mfe
+      tests (zero sibling repos pass type arguments to MicroBoundary).
+    - Document that MicroBusInterceptor callbacks are unguarded and must
+      not throw.
+
+
+#### `facetd_test` - `v0.3.0-dev.0`
+
+##### Bug Fixes
+
+ - **docs**: implement MicroEvent interface in facetd_test example. ([145abe4b](https://github.com/Milestones-Media-Group-LLC/facetd/commit/145abe4bdc2869761dcdff1fc03a1bab141e3143))
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+
 ## Unreleased
 
 ### Added

@@ -11,17 +11,17 @@ environment:
 dependencies:
   catalog_contract: any
   checkout_contract: any
-  facetd_core: any
-  facetd_jaspr: any
-  facetd_runtime: any
-  facetd_tokens_jaspr: any
-  facetd_ui_jaspr: any
+  facetd_core: ^0.3.0-dev.0
+  facetd_jaspr: ^0.3.0-dev.0
+  facetd_runtime: ^0.3.0-dev.0
+  facetd_tokens_jaspr: ^0.3.0-dev.0
+  facetd_ui_jaspr: ^0.3.0-dev.0
   hybrid_island_bridge: any
   jaspr: ^0.23.0
   storefront_catalog_jaspr_mfe: any
 
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_jaspr_codegen: any
+  facetd_jaspr_codegen: ^0.3.0-dev.0
   jaspr_test: ^0.23.0
   test: ^1.25.0
