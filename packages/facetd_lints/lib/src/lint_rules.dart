@@ -1045,7 +1045,7 @@ class _MicroBoundaryFinder extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     // Unresolved AST: `MicroBoundary(...)` without `new`/`const` parses as a
-    // method invocation; `MicroBoundary<I, R>(...)` carries type arguments.
+    // method invocation.
     if (_isBoundaryName(node.methodName.name)) {
       found = true;
       return;

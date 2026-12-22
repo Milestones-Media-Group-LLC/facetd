@@ -19,13 +19,6 @@ export 'package:facetd_runtime/facetd_runtime.dart'
         FacetdClock,
         SystemFacetdClock;
 
-/// Deprecated production export of [runtime.FakeFacetdClock].
-///
-/// Import `FakeFacetdClock` from `package:facetd_test/facetd_test.dart` in test
-/// suites so test doubles do not enter production imports.
-@Deprecated('Import FakeFacetdClock from package:facetd_test/facetd_test.dart instead.')
-typedef FakeFacetdClock = runtime.FakeFacetdClock;
-
 typedef FacetdLoadState = runtime.FacetdLoadState<MicroAppModule>;
 typedef FacetdLoaded = runtime.FacetdLoaded<MicroAppModule>;
 
