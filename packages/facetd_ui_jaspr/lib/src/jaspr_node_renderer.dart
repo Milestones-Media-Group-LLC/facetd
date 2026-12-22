@@ -18,12 +18,27 @@ Component renderFacetdNodeToJaspr(
   Map<String, FacetdJasprCustomSlotBuilder> customSlots =
       const <String, FacetdJasprCustomSlotBuilder>{},
   void Function()? defaultOnBack,
+}) => _renderFacetdNodeToJaspr(
+  context,
+  node,
+  customSlots: customSlots,
+  defaultOnBack: defaultOnBack,
+);
+
+Component _renderFacetdNodeToJaspr(
+  BuildContext context,
+  FacetdNode node, {
+  Map<String, FacetdJasprCustomSlotBuilder> customSlots =
+      const <String, FacetdJasprCustomSlotBuilder>{},
+  void Function()? defaultOnBack,
+  bool inForm = false,
 }) {
-  Component render(FacetdNode child) => renderFacetdNodeToJaspr(
+  Component render(FacetdNode child) => _renderFacetdNodeToJaspr(
     context,
     child,
     customSlots: customSlots,
     defaultOnBack: defaultOnBack,
+    inForm: inForm,
   );
 
   return switch (node) {
@@ -180,6 +195,7 @@ Component renderFacetdNodeToJaspr(
         final inputComponent = input<String>(
           key: ValueKey<String>('field:$fieldKey'),
           id: fieldKey,
+          name: fieldKey,
           type: InputType.text,
           classes: 'facetd-field-input',
           value: value,
@@ -199,7 +215,7 @@ Component renderFacetdNodeToJaspr(
               attributes: <String, String>{'for': fieldKey},
               children: <Component>[Component.text(label)],
             ),
-            if (onSubmitted != null)
+            if (onSubmitted != null && !inForm)
               form(
                 <Component>[inputComponent],
                 classes: 'facetd-field-form',
@@ -386,6 +402,218 @@ Component renderFacetdNodeToJaspr(
       customSlots[slotId]?.call(context, props) ??
           (fallback != null ? render(fallback) : const Component.empty()),
 
+    FacetdLink(
+      :final href,
+      :final child,
+      :final testId,
+      :final semanticsLabel,
+      :final onPressed,
+    ) =>
+      a(
+        <Component>[render(child)],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        href: href,
+        classes: 'facetd-link',
+        attributes: <String, String>{
+          'data-testid': ?testId,
+          'aria-label': ?semanticsLabel,
+        },
+        events: onPressed != null
+            ? <String, EventCallback>{
+                'click': (event) {
+                  if (kIsWeb) {
+                    event.preventDefault();
+                  }
+                  onPressed();
+                },
+              }
+            : null,
+      ),
+
+    FacetdChip(
+      :final label,
+      :final selected,
+      :final enabled,
+      :final testId,
+      :final href,
+      :final onPressed,
+    ) =>
+      () {
+        final classes = selected
+            ? 'facetd-chip facetd-chip--selected'
+            : 'facetd-chip';
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        if (href != null && enabled) {
+          return a(
+            <Component>[Component.text(label)],
+            key: key,
+            href: href,
+            classes: classes,
+            attributes: <String, String>{
+              'data-testid': ?testId,
+              if (selected) 'aria-current': 'true',
+            },
+            events: onPressed != null
+                ? <String, EventCallback>{
+                    'click': (event) {
+                      if (kIsWeb) {
+                        event.preventDefault();
+                      }
+                      onPressed();
+                    },
+                  }
+                : null,
+          );
+        }
+        return button(
+          <Component>[Component.text(label)],
+          key: key,
+          type: ButtonType.button,
+          classes: classes,
+          disabled: !enabled,
+          onClick: enabled ? onPressed : null,
+          attributes: <String, String>{
+            'data-testid': ?testId,
+            'aria-pressed': selected ? 'true' : 'false',
+          },
+        );
+      }(),
+
+    FacetdImage(
+      :final src,
+      :final alt,
+      :final aspectRatio,
+      :final fit,
+      :final testId,
+    ) =>
+      img(
+        key: testId != null ? ValueKey<String>(testId) : null,
+        src: src,
+        alt: alt,
+        classes: 'facetd-image',
+        styles: Styles(
+          raw: <String, String>{
+            if (aspectRatio != null) 'aspect-ratio': aspectRatio.toString(),
+            'object-fit': _objectFit(fit),
+          },
+        ),
+        attributes: <String, String>{
+          'data-testid': ?testId,
+          'loading': 'lazy',
+        },
+      ),
+
+    FacetdForm(
+      :final action,
+      :final method,
+      :final onSubmit,
+      :final testId,
+      :final children,
+    ) =>
+      form(
+        <Component>[
+          for (final child in children)
+            _renderFacetdNodeToJaspr(
+              context,
+              child,
+              customSlots: customSlots,
+              defaultOnBack: defaultOnBack,
+              inForm: true,
+            ),
+        ],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        action: action,
+        method: _formMethod(method),
+        classes: 'facetd-form',
+        attributes: testId != null
+            ? <String, String>{'data-testid': testId}
+            : null,
+        events: onSubmit != null
+            ? <String, EventCallback>{
+                'submit': (event) {
+                  if (kIsWeb) {
+                    event.preventDefault();
+                  }
+                  onSubmit();
+                },
+              }
+            : null,
+      ),
+
+    FacetdWrap(:final gap, :final runGap, :final alignment, :final children) =>
+      div(
+        <Component>[for (final child in children) render(child)],
+        classes: 'facetd-wrap',
+        styles: Styles(
+          raw: <String, String>{
+            if (gap != FacetdSpacingRole.none) 'column-gap': gap.cssVar,
+            if (runGap != FacetdSpacingRole.none) 'row-gap': runGap.cssVar,
+            'justify-content': _justifyContent(alignment),
+          },
+        ),
+      ),
+
+    FacetdVideo(
+      :final src,
+      :final posterSrc,
+      :final title,
+      :final aspectRatio,
+      :final controls,
+      :final autoplay,
+      :final loop,
+      :final muted,
+      :final testId,
+      :final fallback,
+    ) =>
+      video(
+        <Component>[if (fallback != null) render(fallback)],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        src: src,
+        poster: posterSrc,
+        controls: controls,
+        autoplay: autoplay,
+        loop: loop,
+        muted: muted,
+        classes: 'facetd-video',
+        styles: Styles(
+          raw: <String, String>{
+            if (aspectRatio != null) 'aspect-ratio': aspectRatio.toString(),
+          },
+        ),
+        attributes: <String, String>{
+          'playsinline': '',
+          'title': ?title,
+          'aria-label': ?title,
+          'data-testid': ?testId,
+        },
+      ),
+
+    FacetdAudio(
+      :final src,
+      :final title,
+      :final controls,
+      :final autoplay,
+      :final loop,
+      :final muted,
+      :final testId,
+      :final fallback,
+    ) =>
+      audio(
+        <Component>[if (fallback != null) render(fallback)],
+        key: testId != null ? ValueKey<String>(testId) : null,
+        src: src,
+        controls: controls,
+        autoplay: autoplay,
+        loop: loop,
+        muted: muted,
+        classes: 'facetd-audio',
+        attributes: <String, String>{
+          'title': ?title,
+          'aria-label': ?title,
+          'data-testid': ?testId,
+        },
+      ),
+
     FacetdViewportNode() => _renderViewportNode(node, render),
   };
 }
@@ -477,6 +705,17 @@ String _buttonVariantClass(FacetdButtonVariant variant) => switch (variant) {
   FacetdButtonVariant.filled => 'facetd-btn-filled',
   FacetdButtonVariant.outlined => 'facetd-btn-outlined',
   FacetdButtonVariant.text => 'facetd-btn-text',
+};
+
+String _objectFit(FacetdImageFit fit) => switch (fit) {
+  FacetdImageFit.cover => 'cover',
+  FacetdImageFit.contain => 'contain',
+  FacetdImageFit.fill => 'fill',
+};
+
+FormMethod _formMethod(FacetdFormMethod method) => switch (method) {
+  FacetdFormMethod.get => FormMethod.get,
+  FacetdFormMethod.post => FormMethod.post,
 };
 
 String _justifyContent(FacetdMainAxisAlignment alignment) =>

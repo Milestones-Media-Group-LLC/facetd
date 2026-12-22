@@ -332,4 +332,277 @@ void main() {
       expect(staticTile, isA<div>());
     },
   );
+
+  testComponents(
+    'renders FacetdLink, FacetdChip, FacetdImage, FacetdForm, FacetdWrap, FacetdVideo, and FacetdAudio in Jaspr',
+    (tester) async {
+      var linkClicks = 0;
+      var chipClicks = 0;
+
+      tester.pumpComponent(
+        Builder(
+          builder: (context) => renderFacetdNodeToJaspr(
+            context,
+            FacetdColumn(
+              children: <FacetdNode>[
+                FacetdLink(
+                  href: '/devotionals',
+                  testId: 'ssr-link',
+                  semanticsLabel: 'All devotionals',
+                  onPressed: () => linkClicks++,
+                  child: const FacetdText('Browse all'),
+                ),
+                FacetdChip(
+                  label: 'Grace',
+                  selected: true,
+                  testId: 'ssr-chip-btn',
+                  onPressed: () => chipClicks++,
+                ),
+                const FacetdChip(
+                  label: 'Hope',
+                  selected: true,
+                  href: '/tags/hope',
+                  testId: 'ssr-chip-link',
+                ),
+                const FacetdChip(
+                  label: 'Muted',
+                  enabled: false,
+                  testId: 'ssr-chip-disabled',
+                ),
+                const FacetdImage(
+                  src: 'https://example.com/photo.jpg',
+                  alt: 'Stadium lights',
+                  aspectRatio: 1.5,
+                  fit: FacetdImageFit.contain,
+                  testId: 'ssr-img',
+                ),
+                FacetdForm(
+                  action: '/search',
+                  method: FacetdFormMethod.post,
+                  testId: 'ssr-form',
+                  onSubmit: () {},
+                  children: const <FacetdNode>[
+                    FacetdTextField(fieldKey: 'q', label: 'Search'),
+                  ],
+                ),
+                const FacetdWrap(
+                  gap: FacetdSpacingRole.sm,
+                  runGap: FacetdSpacingRole.md,
+                  alignment: FacetdMainAxisAlignment.spaceBetween,
+                  children: <FacetdNode>[FacetdBadge(label: 'One')],
+                ),
+                const FacetdVideo(
+                  src: 'https://example.com/clip.mp4',
+                  posterSrc: 'https://example.com/poster.jpg',
+                  title: 'Game film',
+                  aspectRatio: 1.75,
+                  controls: true,
+                  muted: true,
+                  testId: 'ssr-video',
+                  fallback: FacetdText('No video'),
+                ),
+                const FacetdAudio(
+                  src: 'https://example.com/talk.mp3',
+                  title: 'Team huddle',
+                  controls: true,
+                  loop: true,
+                  testId: 'ssr-audio',
+                  fallback: FacetdText('No audio'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final linkFinder = find.byKey(const ValueKey<String>('ssr-link'));
+      final linkComp = linkFinder.evaluate().single.component as a;
+      expect(linkComp.href, '/devotionals');
+      expect(linkComp.classes, 'facetd-link');
+      expect(linkComp.attributes?['aria-label'], 'All devotionals');
+      expect(linkComp.attributes?['data-testid'], 'ssr-link');
+      await tester.click(linkFinder);
+      await tester.pump();
+      expect(linkClicks, 1);
+
+      final chipBtnFinder = find.byKey(const ValueKey<String>('ssr-chip-btn'));
+      final chipBtn = chipBtnFinder.evaluate().single.component as button;
+      expect(chipBtn.classes, 'facetd-chip facetd-chip--selected');
+      expect(chipBtn.attributes?['aria-pressed'], 'true');
+      await tester.click(chipBtnFinder);
+      await tester.pump();
+      expect(chipClicks, 1);
+
+      final chipLink = find
+          .byKey(const ValueKey<String>('ssr-chip-link'))
+          .evaluate()
+          .single
+          .component as a;
+      expect(chipLink.href, '/tags/hope');
+      expect(chipLink.attributes?['aria-current'], 'true');
+
+      final chipDisabled = find
+          .byKey(const ValueKey<String>('ssr-chip-disabled'))
+          .evaluate()
+          .single
+          .component as button;
+      expect(chipDisabled.disabled, isTrue);
+
+      final imageComp = find
+          .byKey(const ValueKey<String>('ssr-img'))
+          .evaluate()
+          .single
+          .component as img;
+      expect(imageComp.src, 'https://example.com/photo.jpg');
+      expect(imageComp.alt, 'Stadium lights');
+      expect(imageComp.classes, 'facetd-image');
+      expect(imageComp.styles?.properties['object-fit'], 'contain');
+      expect(imageComp.styles?.properties['aspect-ratio'], '1.5');
+      expect(imageComp.attributes?['data-testid'], 'ssr-img');
+
+      final formComp = find
+          .byKey(const ValueKey<String>('ssr-form'))
+          .evaluate()
+          .single
+          .component as form;
+      expect(formComp.action, '/search');
+      expect(formComp.method, FormMethod.post);
+      expect(formComp.classes, 'facetd-form');
+      expect(formComp.attributes?['data-testid'], 'ssr-form');
+      expect(formComp.events?['submit'], isNotNull);
+
+      final wrapEl = find.byType(div).evaluate().firstWhere(
+        (el) => (el.component as div).classes == 'facetd-wrap',
+      );
+      final wrapComp = wrapEl.component as div;
+      expect(
+        wrapComp.styles?.properties['column-gap'],
+        FacetdSpacingRole.sm.cssVar,
+      );
+      expect(
+        wrapComp.styles?.properties['row-gap'],
+        FacetdSpacingRole.md.cssVar,
+      );
+      expect(wrapComp.styles?.properties['justify-content'], 'space-between');
+
+      final videoComp = find
+          .byKey(const ValueKey<String>('ssr-video'))
+          .evaluate()
+          .single
+          .component as video;
+      expect(videoComp.src, 'https://example.com/clip.mp4');
+      expect(videoComp.poster, 'https://example.com/poster.jpg');
+      expect(videoComp.controls, isTrue);
+      expect(videoComp.muted, isTrue);
+      expect(videoComp.classes, 'facetd-video');
+      expect(videoComp.attributes?['playsinline'], '');
+      expect(videoComp.attributes?['aria-label'], 'Game film');
+      expect(videoComp.attributes?['data-testid'], 'ssr-video');
+      expect(find.text('No video'), findsOneComponent);
+
+      final audioComp = find
+          .byKey(const ValueKey<String>('ssr-audio'))
+          .evaluate()
+          .single
+          .component as audio;
+      expect(audioComp.src, 'https://example.com/talk.mp3');
+      expect(audioComp.controls, isTrue);
+      expect(audioComp.loop, isTrue);
+      expect(audioComp.classes, 'facetd-audio');
+      expect(audioComp.attributes?['aria-label'], 'Team huddle');
+      expect(audioComp.attributes?['data-testid'], 'ssr-audio');
+      expect(find.text('No audio'), findsOneComponent);
+
+      final css = facetdUiStylesheet();
+      expect(css, contains('.facetd-link'));
+      expect(css, contains('.facetd-chip--selected'));
+      expect(css, contains('.facetd-image'));
+      expect(css, contains('.facetd-form'));
+      expect(css, contains('.facetd-wrap'));
+      expect(css, contains('.facetd-video'));
+      expect(css, contains('.facetd-audio'));
+    },
+  );
+
+  testComponents(
+    'FacetdForm sets input name, defaults to GET, avoids nested forms, and supports chip link clicks and autoplay',
+    (tester) async {
+      var chipLinkClicks = 0;
+
+      tester.pumpComponent(
+        Builder(
+          builder: (context) => renderFacetdNodeToJaspr(
+            context,
+            FacetdColumn(
+              children: <FacetdNode>[
+                FacetdForm(
+                  action: '/search',
+                  testId: 'search-form',
+                  children: <FacetdNode>[
+                    FacetdTextField(
+                      fieldKey: 'q',
+                      label: 'Search',
+                      onSubmitted: (_) {},
+                    ),
+                  ],
+                ),
+                FacetdChip(
+                  label: 'Faith',
+                  href: '/tags/faith',
+                  testId: 'chip-link-click',
+                  onPressed: () => chipLinkClicks++,
+                ),
+                const FacetdVideo(
+                  src: 'https://example.com/auto.mp4',
+                  autoplay: true,
+                  testId: 'video-auto',
+                ),
+                const FacetdAudio(
+                  src: 'https://example.com/auto.mp3',
+                  autoplay: true,
+                  testId: 'audio-auto',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final forms = find.byType(form).evaluate().toList();
+      expect(forms.length, 1);
+      final searchForm = forms.single.component as form;
+      expect(searchForm.method, FormMethod.get);
+      expect(searchForm.action, '/search');
+
+      final searchInput = find
+          .byKey(const ValueKey<String>('field:q'))
+          .evaluate()
+          .single
+          .component as input<String>;
+      expect(searchInput.name, 'q');
+
+      final chipLinkFinder = find.byKey(
+        const ValueKey<String>('chip-link-click'),
+      );
+      await tester.click(chipLinkFinder);
+      await tester.pump();
+      expect(chipLinkClicks, 1);
+
+      final autoVideo = find
+          .byKey(const ValueKey<String>('video-auto'))
+          .evaluate()
+          .single
+          .component as video;
+      expect(autoVideo.autoplay, isTrue);
+
+      final autoAudio = find
+          .byKey(const ValueKey<String>('audio-auto'))
+          .evaluate()
+          .single
+          .component as audio;
+      expect(autoAudio.autoplay, isTrue);
+    },
+  );
 }

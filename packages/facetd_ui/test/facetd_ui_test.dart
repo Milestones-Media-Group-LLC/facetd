@@ -102,4 +102,72 @@ void main() {
       bus.dispose();
     },
   );
+
+  test('new core nodes construct with defaults and traverse in findFacetdNodes', () {
+    const link = FacetdLink(
+      href: '/devotionals',
+      testId: 'link-1',
+      semanticsLabel: 'All devotionals',
+      child: FacetdText('Browse'),
+    );
+    const chip = FacetdChip(
+      label: 'Grace',
+      selected: true,
+      testId: 'chip-1',
+      href: '/tags/grace',
+    );
+    const image = FacetdImage(
+      src: 'https://example.com/hero.jpg',
+      alt: 'Hero banner',
+      aspectRatio: 16 / 9,
+      testId: 'img-1',
+    );
+    const formNode = FacetdForm(
+      action: '/search',
+      method: FacetdFormMethod.get,
+      testId: 'form-1',
+      children: <FacetdNode>[
+        FacetdTextField(fieldKey: 'q', label: 'Search'),
+        FacetdButton(label: 'Go'),
+      ],
+    );
+    const wrapNode = FacetdWrap(
+      gap: FacetdSpacingRole.sm,
+      runGap: FacetdSpacingRole.md,
+      alignment: FacetdMainAxisAlignment.center,
+      children: <FacetdNode>[chip],
+    );
+    const videoNode = FacetdVideo(
+      src: 'https://example.com/clip.mp4',
+      posterSrc: 'https://example.com/poster.jpg',
+      title: 'Intro',
+      aspectRatio: 16 / 9,
+      testId: 'video-1',
+      fallback: FacetdText('Video fallback'),
+    );
+    const audioNode = FacetdAudio(
+      src: 'https://example.com/audio.mp3',
+      title: 'Podcast',
+      testId: 'audio-1',
+      fallback: FacetdText('Audio fallback'),
+    );
+
+    const tree = FacetdColumn(
+      children: <FacetdNode>[link, image, formNode, wrapNode, videoNode, audioNode],
+    );
+
+    expect(findFacetdNodes<FacetdLink>(tree).single.href, '/devotionals');
+    expect(findFacetdNodes<FacetdChip>(tree).single.label, 'Grace');
+    expect(findFacetdNodes<FacetdImage>(tree).single.fit, FacetdImageFit.cover);
+    expect(findFacetdNodes<FacetdForm>(tree).single.method, FacetdFormMethod.get);
+    expect(findFacetdNodes<FacetdWrap>(tree).single.gap, FacetdSpacingRole.sm);
+    expect(findFacetdNodes<FacetdVideo>(tree).single.controls, isTrue);
+    expect(findFacetdNodes<FacetdAudio>(tree).single.autoplay, isFalse);
+    expect(
+      findFacetdNodes<FacetdText>(tree).map((n) => n.text),
+      const <String>['Browse', 'Video fallback', 'Audio fallback'],
+    );
+    expect(findFacetdNodes<FacetdTextField>(tree).single.fieldKey, 'q');
+    expect(findFacetdNodes<FacetdButton>(tree).single.label, 'Go');
+  });
 }
