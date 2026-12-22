@@ -202,7 +202,7 @@ jobs:
           dart run tool/sync_version.dart --check --expect "${NEW_VERSION}"
 
           TAG="v${NEW_VERSION}"
-          TAG_SHA="$(git rev-parse "refs/tags/${TAG}")"
+          TAG_SHA="$(git rev-parse "refs/tags/${TAG}^{commit}")"
           if [[ "$TAG_SHA" != "$AFTER_SHA" ]]; then
             echo "Error: expected tag ${TAG} at ${AFTER_SHA}, found ${TAG_SHA}." >&2
             exit 1
