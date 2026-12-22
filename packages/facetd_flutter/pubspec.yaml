@@ -8,6 +8,13 @@ topics:
   - flutter
   - routing
   - dependency-injection
+screenshots:
+  - description: "Federated Flutter MFE navigation flow across Catalog, Product Modal, and Checkout routes."
+    path: screenshots/mfe_navigation_flow.webp
+  - description: "Catalog microfrontend rendered inside a Facetd host shell."
+    path: screenshots/catalog_mfe_dark.webp
+  - description: "Checkout microfrontend composed over typed contracts."
+    path: screenshots/checkout_mfe_dark.webp
 resolution: "workspace"
 
 environment:
