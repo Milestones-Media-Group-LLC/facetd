@@ -54,12 +54,42 @@ class HostProgram {
 
 final _identifier = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
 
-/// Emits `<app>.host.g.dart`.
-///
-/// Runs [validate] and throws [InvalidGenerationSourceError] listing every
-/// [MicroGraphError]. [MicroGraphWarning]s are reported via [onWarning], or
-/// `log.warning` when that callback is omitted, and do not fail the build.
-String emitHostLibrary(
+/// Validated and normalized data produced by [prepareHostProgram] for host
+/// library emission.
+class PreparedHostProgram {
+  final HostProgram program;
+  final FacetdGraphDescriptor host;
+  final List<MountNodeSpec> mountNodes;
+  final List<FacetdGraphDescriptor> modules;
+  final Map<String, String> bindings;
+  final Set<NodeKey> canonical;
+  final Map<String, Set<String>> grantsByMount;
+  final Map<String, Set<String>> maskCapsByMount;
+  final Map<String, Set<String>> deniedCapsByMount;
+  final Map<String, String> aliases;
+  final List<String> descriptorImports;
+  final List<String> moduleUris;
+
+  const PreparedHostProgram({
+    required this.program,
+    required this.host,
+    required this.mountNodes,
+    required this.modules,
+    required this.bindings,
+    required this.canonical,
+    required this.grantsByMount,
+    required this.maskCapsByMount,
+    required this.deniedCapsByMount,
+    required this.aliases,
+    required this.descriptorImports,
+    required this.moduleUris,
+  });
+}
+
+/// Validates [program], runs [validate], reports warnings via
+/// `onWarning ?? log.warning`, and prepares mount/import/alias tables shared
+/// across Flutter and Jaspr host emitters.
+PreparedHostProgram prepareHostProgram(
   HostProgram program, {
   void Function(String message)? onWarning,
 }) {
@@ -147,23 +177,7 @@ String emitHostLibrary(
   for (final warning in validation.warnings) {
     warn(warning.toString());
   }
-  return _emit(program, host, mountNodes, modules, bindings, canonical);
-}
 
-/// `mount_<index>_<address>` with non-identifier characters replaced.
-String mountId(int index, String addressId) {
-  final sanitized = addressId.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
-  return 'mount_${index}_$sanitized';
-}
-
-String _emit(
-  HostProgram program,
-  FacetdGraphDescriptor host,
-  List<MountNodeSpec> mountNodes,
-  List<FacetdGraphDescriptor> modules,
-  Map<String, String> bindings,
-  Set<NodeKey> canonical,
-) {
   final grantsByMount = <String, Set<String>>{};
   final maskCapsByMount = <String, Set<String>>{};
   final deniedCapsByMount = <String, Set<String>>{};
@@ -195,6 +209,53 @@ String _emit(
     for (final mount in program.mounts) mount.descriptorImport,
   }.toList()..sort();
   final moduleUris = aliases.keys.toList()..sort();
+
+  return PreparedHostProgram(
+    program: program,
+    host: host,
+    mountNodes: mountNodes,
+    modules: modules,
+    bindings: bindings,
+    canonical: canonical,
+    grantsByMount: grantsByMount,
+    maskCapsByMount: maskCapsByMount,
+    deniedCapsByMount: deniedCapsByMount,
+    aliases: aliases,
+    descriptorImports: descriptorImports,
+    moduleUris: moduleUris,
+  );
+}
+
+/// Emits `<app>.host.g.dart`.
+///
+/// Runs [validate] and throws [InvalidGenerationSourceError] listing every
+/// [MicroGraphError]. [MicroGraphWarning]s are reported via [onWarning], or
+/// `log.warning` when that callback is omitted, and do not fail the build.
+String emitHostLibrary(
+  HostProgram program, {
+  void Function(String message)? onWarning,
+}) {
+  return _emit(prepareHostProgram(program, onWarning: onWarning));
+}
+
+/// `mount_<index>_<address>` with non-identifier characters replaced.
+String mountId(int index, String addressId) {
+  final sanitized = addressId.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
+  return 'mount_${index}_$sanitized';
+}
+
+String _emit(PreparedHostProgram prepared) {
+  final program = prepared.program;
+  final host = prepared.host;
+  final modules = prepared.modules;
+  final bindings = prepared.bindings;
+  final canonical = prepared.canonical;
+  final grantsByMount = prepared.grantsByMount;
+  final maskCapsByMount = prepared.maskCapsByMount;
+  final deniedCapsByMount = prepared.deniedCapsByMount;
+  final aliases = prepared.aliases;
+  final descriptorImports = prepared.descriptorImports;
+  final moduleUris = prepared.moduleUris;
 
   final buffer = StringBuffer()
     ..writeln('// Generated host composition for ${program.className}.')
@@ -264,13 +325,15 @@ String _emit(
     ..writeln('         addressBindings: const {');
   final bindingKeys = bindings.keys.toList()..sort();
   for (final key in bindingKeys) {
-    buffer.writeln('           ${_quote(key)}: ${_quote(bindings[key]!)},');
+    buffer.writeln(
+      '           ${quoteHostLiteral(key)}: ${quoteHostLiteral(bindings[key]!)},',
+    );
   }
   buffer.writeln('         },');
   buffer.writeln('         canonicalMounts: <NodeKey>{');
   for (final key in canonical) {
     buffer.writeln(
-      '           NodeKey(${_quote(key.mountPath)}, ${_quote(key.nodeId)}),',
+      '           NodeKey(${quoteHostLiteral(key.mountPath)}, ${quoteHostLiteral(key.nodeId)}),',
     );
   }
   buffer.writeln('         },');
@@ -278,7 +341,7 @@ String _emit(
   final grantIds = grantsByMount.keys.toList()..sort();
   for (final id in grantIds) {
     buffer.writeln(
-      '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(grantsByMount[id]!)},',
+      '           NodeKey(${quoteHostLiteral('')}, ${quoteHostLiteral(id)}): ${emitStringSet(grantsByMount[id]!)},',
     );
   }
   buffer.writeln('         },');
@@ -287,7 +350,7 @@ String _emit(
     final maskIds = maskCapsByMount.keys.toList()..sort();
     for (final id in maskIds) {
       buffer.writeln(
-        '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(maskCapsByMount[id]!)},',
+        '           NodeKey(${quoteHostLiteral('')}, ${quoteHostLiteral(id)}): ${emitStringSet(maskCapsByMount[id]!)},',
       );
     }
     buffer.writeln('         },');
@@ -297,7 +360,7 @@ String _emit(
     final deniedIds = deniedCapsByMount.keys.toList()..sort();
     for (final id in deniedIds) {
       buffer.writeln(
-        '           NodeKey(${_quote('')}, ${_quote(id)}): ${_set(deniedCapsByMount[id]!)},',
+        '           NodeKey(${quoteHostLiteral('')}, ${quoteHostLiteral(id)}): ${emitStringSet(deniedCapsByMount[id]!)},',
       );
     }
     buffer.writeln('         },');
@@ -305,7 +368,7 @@ String _emit(
   buffer
     ..writeln('         mountScopes: mountScopes,')
     ..writeln('         shellScopes: shellScopes,')
-    ..writeln('         rootGrants: ${_set(program.rootGrants)},')
+    ..writeln('         rootGrants: ${emitStringSet(program.rootGrants)},')
     ..writeln('         hostBuilders: {');
   for (final node in program.hostNodes) {
     if (node is! PageNodeSpec) continue;
@@ -389,10 +452,10 @@ String _emit(
       'const FacetdGraphDescriptor _hostDescriptor = FacetdGraphDescriptor(',
     )
     ..writeln("  mfeId: 'host',")
-    ..writeln('  moduleUri: ${_quote(host.moduleUri)},')
+    ..writeln('  moduleUri: ${quoteHostLiteral(host.moduleUri)},')
     ..writeln('  nodes: [');
   for (final node in host.nodes) {
-    buffer.writeln('    ${_node(node)},');
+    buffer.writeln('    ${emitNodeSpec(node)},');
   }
   buffer
     ..writeln('  ],')
@@ -408,60 +471,70 @@ String _emit(
   return buffer.toString();
 }
 
-String _node(MicroNodeSpec node) {
+/// Serializes a [MicroNodeSpec] into a const Dart constructor invocation.
+String emitNodeSpec(MicroNodeSpec node) {
   final common = StringBuffer()
-    ..write('id: ${_quote(node.id)}, ')
-    ..write(node.parent == null ? '' : 'parent: ${_quote(node.parent!)}, ')
+    ..write('id: ${quoteHostLiteral(node.id)}, ')
+    ..write(
+      node.parent == null ? '' : 'parent: ${quoteHostLiteral(node.parent!)}, ',
+    )
     ..write(
       node.requiredCaps.isEmpty
           ? ''
-          : 'requiredCaps: ${_set(node.requiredCaps)}, ',
+          : 'requiredCaps: ${emitStringSet(node.requiredCaps)}, ',
     );
   switch (node) {
     case PageNodeSpec():
-      return 'PageNodeSpec(${common}segments: ${_segments(node.segments)}, '
+      return 'PageNodeSpec(${common}segments: ${emitPathSegments(node.segments)}, '
           'transition: MicroTransition.${node.transition.name})';
     case MountNodeSpec():
       final mask = node.maskCaps.isEmpty
           ? ''
-          : ', maskCaps: ${_set(node.maskCaps)}';
+          : ', maskCaps: ${emitStringSet(node.maskCaps)}';
       final denied = node.deniedCaps.isEmpty
           ? ''
-          : ', deniedCaps: ${_set(node.deniedCaps)}';
-      return 'MountNodeSpec(${common}addressId: ${_quote(node.addressId)}$mask$denied)';
+          : ', deniedCaps: ${emitStringSet(node.deniedCaps)}';
+      return 'MountNodeSpec(${common}addressId: ${quoteHostLiteral(node.addressId)}$mask$denied)';
     case GroupNodeSpec():
-      return 'GroupNodeSpec(${common}segments: ${_segments(node.segments)})';
+      return 'GroupNodeSpec(${common}segments: ${emitPathSegments(node.segments)})';
     case RedirectNodeSpec():
-      return 'RedirectNodeSpec(${common}segments: ${_segments(node.segments)}, '
-          'toNodeId: ${_quote(node.toNodeId)})';
+      return 'RedirectNodeSpec(${common}segments: ${emitPathSegments(node.segments)}, '
+          'toNodeId: ${quoteHostLiteral(node.toNodeId)})';
     case ShellNodeSpec():
-      return 'ShellNodeSpec(${common}segments: ${_segments(node.segments)})';
+      return 'ShellNodeSpec(${common}segments: ${emitPathSegments(node.segments)})';
   }
 }
 
-String _segments(List<PathSegment> segments) {
+/// Serializes a list of [PathSegment]s into a Dart list literal.
+String emitPathSegments(List<PathSegment> segments) {
   if (segments.isEmpty) return 'const []';
-  return '[${segments.map(_segment).join(', ')}]';
+  return '[${segments.map(emitPathSegment).join(', ')}]';
 }
 
-String _segment(PathSegment segment) => switch (segment) {
-  LiteralSegment(:final value) => 'LiteralSegment(${_quote(value)})',
+/// Serializes a single [PathSegment] into a Dart constructor invocation.
+String emitPathSegment(PathSegment segment) => switch (segment) {
+  LiteralSegment(:final value) => 'LiteralSegment(${quoteHostLiteral(value)})',
   ParamSegment(:final name, :final type) => switch (type) {
-    StringParam() => 'ParamSegment(${_quote(name)})',
-    IntegerParam() => 'ParamSegment(${_quote(name)}, type: ParamType.integer)',
-    UuidParam() => 'ParamSegment(${_quote(name)}, type: ParamType.uuid)',
+    StringParam() => 'ParamSegment(${quoteHostLiteral(name)})',
+    IntegerParam() =>
+      'ParamSegment(${quoteHostLiteral(name)}, type: ParamType.integer)',
+    UuidParam() =>
+      'ParamSegment(${quoteHostLiteral(name)}, type: ParamType.uuid)',
     RegexParam(:final pattern) =>
-      'ParamSegment(${_quote(name)}, type: RegexParam(${_quote(pattern)}))',
+      'ParamSegment(${quoteHostLiteral(name)}, type: RegexParam(${quoteHostLiteral(pattern)}))',
   },
 };
 
-String _set(Set<String> values) {
+/// Serializes a set of strings into a deterministically sorted Dart set literal.
+String emitStringSet(Set<String> values) {
   if (values.isEmpty) return 'const <String>{}';
   final sorted = values.toList()..sort();
-  return '{${sorted.map(_quote).join(', ')}}';
+  return '{${sorted.map(quoteHostLiteral).join(', ')}}';
 }
 
-String _quote(String value) {
+/// Quotes [value] as a single-quoted Dart string literal, rejecting quotes or
+/// escape/interpolation characters.
+String quoteHostLiteral(String value) {
   if (value.contains("'") || value.contains(r'$') || value.contains(r'\')) {
     throw InvalidGenerationSourceError(
       'Cannot emit a host literal containing quotes or escapes: $value',

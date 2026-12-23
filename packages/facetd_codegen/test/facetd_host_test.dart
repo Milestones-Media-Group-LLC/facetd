@@ -305,4 +305,101 @@ void main() {
       },
     );
   });
+
+  group('shared host preparation and serialization helpers', () {
+    test(
+      'prepareHostProgram deduplicates deferred aliases and sorts imports',
+      () {
+        const first = FacetdGraphDescriptor(
+          mfeId: 'first',
+          moduleUri: 'package:shared_pkg/first.dart',
+          nodes: [
+            PageNodeSpec(id: 'a', segments: [LiteralSegment('a')]),
+          ],
+        );
+        const second = FacetdGraphDescriptor(
+          mfeId: 'second',
+          moduleUri: 'package:shared_pkg/second.dart',
+          nodes: [
+            PageNodeSpec(id: 'b', segments: [LiteralSegment('b')]),
+          ],
+        );
+        final prepared = prepareHostProgram(
+          HostProgram(
+            className: 'AliasHost',
+            libraryUri: 'package:host/app.dart',
+            hostNodes: const [PageNodeSpec(id: 'home', segments: [])],
+            mounts: [
+              HostMount(
+                descriptorName: 'secondDescriptor',
+                descriptorImport: 'package:shared_pkg/second.descriptor.g.dart',
+                descriptor: second,
+                under: 'home',
+                addressId: 'second.page',
+                canonical: true,
+                grants: const {'g2'},
+                deferredPrefix: 'shared_pkg',
+                federationClass: 'SecondModule',
+                moduleUri: second.moduleUri,
+              ),
+              HostMount(
+                descriptorName: 'firstDescriptor',
+                descriptorImport: 'package:shared_pkg/first.descriptor.g.dart',
+                descriptor: first,
+                under: 'home',
+                addressId: 'first.page',
+                canonical: true,
+                grants: const {'g1'},
+                deferredPrefix: 'shared_pkg',
+                federationClass: 'FirstModule',
+                moduleUri: first.moduleUri,
+              ),
+            ],
+          ),
+          onWarning: (_) {},
+        );
+
+        expect(prepared.aliases[second.moduleUri], 'shared_pkg');
+        expect(prepared.aliases[first.moduleUri], 'shared_pkg_2');
+        expect(prepared.descriptorImports, [
+          'package:shared_pkg/first.descriptor.g.dart',
+          'package:shared_pkg/second.descriptor.g.dart',
+        ]);
+        expect(prepared.moduleUris, [first.moduleUri, second.moduleUri]);
+      },
+    );
+
+    test(
+      'serialization helpers format nodes, segments, sets, and literals',
+      () {
+        expect(quoteHostLiteral('plain'), "'plain'");
+        expect(
+          () => quoteHostLiteral(r'bad$val'),
+          throwsA(isA<InvalidGenerationSourceError>()),
+        );
+        expect(emitStringSet(const {}), 'const <String>{}');
+        expect(emitStringSet(const {'b', 'a'}), "{'a', 'b'}");
+        expect(emitPathSegments(const []), 'const []');
+        expect(
+          emitPathSegment(const LiteralSegment('items')),
+          "LiteralSegment('items')",
+        );
+        expect(
+          emitPathSegment(const ParamSegment('id', type: ParamType.integer)),
+          "ParamSegment('id', type: ParamType.integer)",
+        );
+        expect(
+          emitNodeSpec(
+            const RedirectNodeSpec(
+              id: 'old',
+              parent: 'home',
+              segments: [LiteralSegment('old')],
+              toNodeId: 'home',
+            ),
+          ),
+          "RedirectNodeSpec(id: 'old', parent: 'home', segments: [LiteralSegment('old')], toNodeId: 'home')",
+        );
+      },
+    );
+  });
 }
