@@ -78,22 +78,197 @@ final class DtcgFontFace {
     this.display = 'swap',
   });
 
+  static const Set<String> _validDisplays = <String>{
+    'auto',
+    'block',
+    'swap',
+    'fallback',
+    'optional',
+  };
+
+  static final RegExp _weightNumberPattern = RegExp(r'^\d+(?:\.\d+)?$');
+  static final RegExp _formatIdentPattern = RegExp(
+    r'^[a-zA-Z0-9][a-zA-Z0-9_-]*$',
+  );
+  static final RegExp _obliqueAnglePattern = RegExp(
+    r'^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(deg|grad|rad|turn)$',
+  );
+  static final RegExp _unsafeSrcCharsPattern = RegExp(
+    r'[\x00-\x1F\x7F\s<>\"' "'" r'\\`]',
+  );
+
+  static String _validateFamily(String value, String jsonPath) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      throw DtcgParseException(jsonPath, 'family must not be empty');
+    }
+    return trimmed;
+  }
+
+  static String _validateDisplay(String value, String jsonPath) {
+    final normalized = value.trim().toLowerCase();
+    if (!_validDisplays.contains(normalized)) {
+      throw DtcgParseException(
+        jsonPath,
+        'Unsupported font-display value "$value". '
+        'Allowed: ${_validDisplays.join(', ')}',
+      );
+    }
+    return normalized;
+  }
+
+  static double? _parseObliqueAngleDegrees(String token) {
+    final match = _obliqueAnglePattern.firstMatch(token);
+    if (match == null) return null;
+    final numeric = double.tryParse(match.group(1)!);
+    if (numeric == null || !numeric.isFinite) return null;
+    final unit = match.group(2)!;
+    final degrees = switch (unit) {
+      'deg' => numeric,
+      'grad' => numeric * 0.9,
+      'rad' => numeric * (180.0 / math.pi),
+      'turn' => numeric * 360.0,
+      _ => double.nan,
+    };
+    if (!degrees.isFinite || degrees < -90.0 || degrees > 90.0) {
+      return null;
+    }
+    return degrees;
+  }
+
+  static String _validateStyle(String value, String jsonPath) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'normal' ||
+        normalized == 'italic' ||
+        normalized == 'oblique') {
+      return normalized;
+    }
+    final parts = normalized.split(RegExp(r'\s+'));
+    if (parts.first == 'oblique' && (parts.length == 2 || parts.length == 3)) {
+      final firstDeg = _parseObliqueAngleDegrees(parts[1]);
+      if (firstDeg != null) {
+        if (parts.length == 2) {
+          return 'oblique ${parts[1]}';
+        }
+        final secondDeg = _parseObliqueAngleDegrees(parts[2]);
+        if (secondDeg != null && firstDeg <= secondDeg) {
+          return 'oblique ${parts[1]} ${parts[2]}';
+        }
+      }
+    }
+    throw DtcgParseException(
+      jsonPath,
+      'Unsupported font-style value "$value". '
+      'Expected normal, italic, or oblique [<angle> [<angle>]]',
+    );
+  }
+
+  static String _validateWeight(String value, String jsonPath) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'normal' || normalized == 'bold') {
+      return normalized;
+    }
+    final parts = normalized.split(RegExp(r'\s+'));
+    if (parts.length == 1 || parts.length == 2) {
+      final parsed = <double>[];
+      var valid = true;
+      for (final part in parts) {
+        if (!_weightNumberPattern.hasMatch(part)) {
+          valid = false;
+          break;
+        }
+        final number = double.tryParse(part);
+        if (number == null || !number.isFinite || number < 1 || number > 1000) {
+          valid = false;
+          break;
+        }
+        parsed.add(number);
+      }
+      if (valid && (parsed.length == 1 || parsed[0] <= parsed[1])) {
+        return parts.join(' ');
+      }
+    }
+    throw DtcgParseException(
+      jsonPath,
+      'Unsupported font-weight value "$value". '
+      'Expected normal, bold, or a numeric weight/range between 1 and 1000',
+    );
+  }
+
+  static String _validateFormat(String value, String jsonPath) {
+    final trimmed = value.trim();
+    if (!_formatIdentPattern.hasMatch(trimmed)) {
+      throw DtcgParseException(
+        jsonPath,
+        'Unsupported font format identifier "$value"',
+      );
+    }
+    return trimmed;
+  }
+
+  static String _validateSrc(String value, String jsonPath) {
+    if (value.isEmpty || _unsafeSrcCharsPattern.hasMatch(value)) {
+      throw DtcgParseException(
+        jsonPath,
+        'Unsupported font src "$value": contains disallowed characters',
+      );
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null) {
+      throw DtcgParseException(
+        jsonPath,
+        'Unsupported font src "$value": invalid URI',
+      );
+    }
+    if (uri.hasScheme) {
+      final scheme = uri.scheme.toLowerCase();
+      if ((scheme != 'http' && scheme != 'https') || uri.host.isEmpty) {
+        throw DtcgParseException(
+          jsonPath,
+          'Unsupported font src scheme "$scheme": only relative paths or http/https URLs are allowed',
+        );
+      }
+    } else if (value.startsWith('//')) {
+      throw DtcgParseException(
+        jsonPath,
+        'Protocol-relative font src "$value" is not allowed',
+      );
+    }
+    return value;
+  }
+
   /// Emits a valid CSS `@font-face` declaration block.
+  ///
+  /// Defensively validates all descriptors so direct `const DtcgFontFace(...)`
+  /// callers cannot bypass [DtcgFontFace.parse].
   String toCssRule() {
+    final validFamily = _validateFamily(family, 'DtcgFontFace.family');
+    final validSrc = _validateSrc(src, 'DtcgFontFace.src');
+    final validDisplay = _validateDisplay(display, 'DtcgFontFace.display');
+    final validStyle = style == null
+        ? null
+        : _validateStyle(style!, 'DtcgFontFace.style');
+    final validWeight = weight == null
+        ? null
+        : _validateWeight(weight!, 'DtcgFontFace.weight');
+    final validFormat = format == null
+        ? null
+        : _validateFormat(format!, 'DtcgFontFace.format');
+
     final buffer = StringBuffer()
       ..writeln('@font-face {')
-      ..writeln("  font-family: '${escapeCssString(family)}';");
-    if (style != null) {
-      buffer.writeln('  font-style: $style;');
+      ..writeln("  font-family: '${escapeCssString(validFamily)}';");
+    if (validStyle != null) {
+      buffer.writeln('  font-style: $validStyle;');
     }
-    if (weight != null) {
-      buffer.writeln('  font-weight: $weight;');
+    if (validWeight != null) {
+      buffer.writeln('  font-weight: $validWeight;');
     }
-    buffer.writeln('  font-display: $display;');
-    final escapedSrc = escapeCssString(src);
-    if (format != null) {
+    buffer.writeln('  font-display: $validDisplay;');
+    final escapedSrc = escapeCssString(validSrc);
+    if (validFormat != null) {
       buffer.writeln(
-        "  src: url('$escapedSrc') format('${escapeCssString(format!)}');",
+        "  src: url('$escapedSrc') format('${escapeCssString(validFormat)}');",
       );
     } else {
       buffer.writeln("  src: url('$escapedSrc');");
@@ -112,26 +287,43 @@ final class DtcgFontFace {
     final map = <String, Object?>{
       for (final entry in raw.entries) entry.key.toString(): entry.value,
     };
-    final family = _requireNonEmptyString(map['family'], '$jsonPath.family');
-    final src = _requireNonEmptyString(map['src'], '$jsonPath.src');
-    final format = _optionalNonEmptyString(map['format'], '$jsonPath.format');
+    final family = _validateFamily(
+      _requireNonEmptyString(map['family'], '$jsonPath.family'),
+      '$jsonPath.family',
+    );
+    final srcRaw = map['src'];
+    if (srcRaw is! String) {
+      throw DtcgParseException(
+        '$jsonPath.src',
+        'Expected non-empty String, got: $srcRaw',
+      );
+    }
+    final src = _validateSrc(srcRaw, '$jsonPath.src');
+    final formatRaw = _optionalNonEmptyString(map['format'], '$jsonPath.format');
+    final format = formatRaw == null
+        ? null
+        : _validateFormat(formatRaw, '$jsonPath.format');
     final weightRaw = map['weight'];
     final String? weight;
     if (weightRaw == null) {
       weight = null;
     } else if (weightRaw is num) {
-      weight = weightRaw.toString();
+      weight = _validateWeight(weightRaw.toString(), '$jsonPath.weight');
     } else if (weightRaw is String && weightRaw.trim().isNotEmpty) {
-      weight = weightRaw.trim();
+      weight = _validateWeight(weightRaw.trim(), '$jsonPath.weight');
     } else {
       throw DtcgParseException(
         '$jsonPath.weight',
         'weight must be a non-empty String or num, got: $weightRaw',
       );
     }
-    final style = _optionalNonEmptyString(map['style'], '$jsonPath.style');
-    final display =
+    final styleRaw = _optionalNonEmptyString(map['style'], '$jsonPath.style');
+    final style = styleRaw == null
+        ? null
+        : _validateStyle(styleRaw, '$jsonPath.style');
+    final displayRaw =
         _optionalNonEmptyString(map['display'], '$jsonPath.display') ?? 'swap';
+    final display = _validateDisplay(displayRaw, '$jsonPath.display');
 
     return DtcgFontFace(
       family: family,
