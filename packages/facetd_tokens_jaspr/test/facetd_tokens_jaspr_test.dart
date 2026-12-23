@@ -261,5 +261,43 @@ void main() {
         );
       },
     );
+
+    test(
+      'facetdUiStylesheet resets button.facetd-list-tile and emits :focus-visible and forced-colors rules',
+      () {
+        final css = facetdUiStylesheet();
+
+        // .facetd-field-input must not unconditionally suppress outline.
+        final fieldInputMatch = RegExp(
+          r'\.facetd-field-input\s*\{[^}]*\}',
+        ).firstMatch(css);
+        expect(fieldInputMatch, isNotNull);
+        expect(fieldInputMatch!.group(0), isNot(contains('outline: none')));
+
+        // Native button list tile reset rules.
+        expect(css, contains('button.facetd-list-tile {'));
+        expect(css, contains('width: 100%;'));
+        expect(css, contains('text-align: left;'));
+        expect(css, contains('font: inherit;'));
+
+        // Shared :focus-visible rules across all interactive selectors.
+        for (final selector in const <String>[
+          '.facetd-btn:focus-visible',
+          '.facetd-link:focus-visible',
+          '.facetd-chip:focus-visible',
+          '.facetd-list-tile-clickable:focus-visible',
+          '.facetd-app-bar-back:focus-visible',
+          '.facetd-field-input:focus-visible',
+        ]) {
+          expect(css, contains(selector));
+        }
+        expect(css, contains('outline: 2px solid var(--facetd-surface-primary);'));
+        expect(css, contains('outline-offset: 2px;'));
+
+        // Windows High Contrast forced-colors focus ring.
+        expect(css, contains('@media (forced-colors: active)'));
+        expect(css, contains('outline: 2px solid Highlight;'));
+      },
+    );
   });
 }
