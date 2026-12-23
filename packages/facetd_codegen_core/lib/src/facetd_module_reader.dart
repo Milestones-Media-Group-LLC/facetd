@@ -7,7 +7,7 @@ import 'package:build/build.dart';
 import 'package:facetd_core/facetd_core.dart';
 import 'package:source_gen/source_gen.dart';
 
-import 'facetd_federation_emitter.dart';
+import 'facetd_route_spec.dart';
 
 /// One intent type owned by an MFE, as a const type literal the descriptor
 /// can name. [importUri] is the contract library that defines it.
@@ -240,10 +240,10 @@ Future<_ExtractedModuleData> _extractModuleData(
   MethodElement? onRegister;
 
   for (final method in element.methods) {
-    if (method.name == FacetdFederationEmitter.onRegisterHook) {
+    if (method.name == facetdOnRegisterHook) {
       if (!method.isStatic) {
         throw InvalidGenerationSourceError(
-          '`${FacetdFederationEmitter.onRegisterHook}` must be declared `static` so the generated '
+          '`$facetdOnRegisterHook` must be declared `static` so the generated '
           'federation can invoke it without constructing the module.',
           element: method,
         );
@@ -253,7 +253,7 @@ Future<_ExtractedModuleData> _extractModuleData(
           params.length > 2 ||
           params.any((p) => !p.isPositional)) {
         throw InvalidGenerationSourceError(
-          '`${FacetdFederationEmitter.onRegisterHook}` must accept '
+          '`$facetdOnRegisterHook` must accept '
           '`(MicroContractBus bus)` or `(MicroContractBus bus, MicroScope scope)`.',
           element: method,
         );
@@ -265,7 +265,7 @@ Future<_ExtractedModuleData> _extractModuleData(
         if (secondName != 'MicroScope' && display != 'MicroScope') {
           throw InvalidGenerationSourceError(
             'The optional second parameter of '
-            '`${FacetdFederationEmitter.onRegisterHook}` must have type '
+            '`$facetdOnRegisterHook` must have type '
             '`MicroScope` (got `$display`).',
             element: params[1],
           );
@@ -373,10 +373,7 @@ Future<_ExtractedModuleData> _extractModuleData(
           defaultValueCode: defaultValueCode,
           segmentPattern: resolvedPathParam
               ? (customPattern ??
-                    FacetdFederationEmitter.inferSegmentPattern(
-                      typeName,
-                      segment!.isCatchAll,
-                    ))
+                    inferSegmentPattern(typeName, segment!.isCatchAll))
               : null,
         ),
       );
@@ -470,9 +467,7 @@ String _basename(String path) {
 
 Map<String, _SegmentInfo> _parsePathSegments(String path, Element element) {
   final segments = <String, _SegmentInfo>{};
-  final matches = FacetdFederationEmitter.segmentToken
-      .allMatches(path)
-      .toList();
+  final matches = facetdSegmentToken.allMatches(path).toList();
   for (var i = 0; i < matches.length; i++) {
     final match = matches[i];
     final kind = match.group(1)!;
@@ -575,8 +570,7 @@ List<InterfaceType> collectOwnedIntentTypes(
           if (member is! MethodDeclaration) continue;
           final el = member.declaredFragment?.element;
           if (el != null) localBodies[el] = member.body;
-          if (isOwner &&
-              member.name.lexeme == FacetdFederationEmitter.onRegisterHook) {
+          if (isOwner && member.name.lexeme == facetdOnRegisterHook) {
             entryBodies.add(member.body);
           }
         }
