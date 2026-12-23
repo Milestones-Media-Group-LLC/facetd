@@ -10,13 +10,10 @@ import 'micro_scope.dart';
 /// Host-level defaults for [MicroBoundary] registered on a [MicroScope]
 /// (typically `rootScope` via `MicroApp`).
 final class MicroBoundaryDefaults {
-  @Deprecated('Use errorBuilder instead.')
-  final WidgetBuilder? fallbackBuilder;
   final MicroBoundaryErrorBuilder? errorBuilder;
   final Locale? localeOverride;
 
   const MicroBoundaryDefaults({
-    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
     this.errorBuilder,
     this.localeOverride,
   });
@@ -53,14 +50,12 @@ typedef MicroBoundaryErrorBuilder = Widget Function(
 class MicroBoundary extends StatefulWidget {
   final MicroScope scope;
   final Widget child;
-  @Deprecated('Use errorBuilder instead.')
-  final WidgetBuilder? fallbackBuilder;
 
   /// Optional custom error builder receiving `(context, error, stackTrace, retry)`.
   ///
-  /// When provided, takes precedence over [fallbackBuilder] and the default
-  /// fallback card, rendering directly inside the boundary bounds with no
-  /// `Scaffold` or `Material` chrome.
+  /// When provided, takes precedence over the default fallback card, rendering
+  /// directly inside the boundary bounds with no `Scaffold` or `Material`
+  /// chrome.
   final MicroBoundaryErrorBuilder? errorBuilder;
   final VoidCallback? onMount;
   final VoidCallback? onUnmount;
@@ -89,7 +84,6 @@ class MicroBoundary extends StatefulWidget {
     super.key,
     required this.scope,
     required this.child,
-    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
     this.errorBuilder,
     this.onMount,
     this.onUnmount,
@@ -291,11 +285,6 @@ class _MicroBoundaryState extends State<MicroBoundary> {
         stackTrace,
         _retry,
       );
-    }
-    final effectiveFallbackBuilder =
-        widget.fallbackBuilder ?? defaults?.fallbackBuilder;
-    if (effectiveFallbackBuilder != null) {
-      return effectiveFallbackBuilder(context);
     }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;

@@ -659,7 +659,7 @@ void main() {
       expect(notifications, 3);
     });
 
-    testWidgets('uses custom fallbackBuilder when provided', (tester) async {
+    testWidgets('uses custom errorBuilder when provided', (tester) async {
       final bus = MicroContractBus();
       final scope = DefaultMicroScope(bus: bus);
 
@@ -667,14 +667,14 @@ void main() {
         MaterialApp(
           home: MicroBoundary(
             scope: scope,
-            fallbackBuilder: (_) => const Text('Custom fallback'),
+            errorBuilder: (_, error, _, _) => Text('Custom error: $error'),
             child: Builder(builder: (_) => throw Exception('x')),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Custom fallback'), findsOneWidget);
+      expect(find.text('Custom error: Exception: x'), findsOneWidget);
       expect(find.text('This section stopped working'), findsNothing);
     });
 
