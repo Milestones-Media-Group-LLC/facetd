@@ -348,7 +348,7 @@ Component _renderFacetdNodeToJaspr(
             span(<Component>[
               renderJasprIcon(leadingIcon, size: 22),
             ], classes: 'facetd-list-tile-icon'),
-          div(<Component>[
+          span(<Component>[
             span(
               <Component>[Component.text(title)],
               classes:
@@ -388,19 +388,24 @@ Component _renderFacetdNodeToJaspr(
                 : null,
           );
         }
+        if (onTap != null) {
+          return button(
+            children,
+            key: key,
+            type: ButtonType.button,
+            classes: 'facetd-list-tile facetd-list-tile-clickable',
+            attributes: testId != null
+                ? <String, String>{'data-testid': testId}
+                : null,
+            onClick: onTap,
+          );
+        }
         return div(
           children,
           key: key,
-          classes: onTap != null
-              ? 'facetd-list-tile facetd-list-tile-clickable'
-              : 'facetd-list-tile',
-          attributes: <String, String>{
-            'data-testid': ?testId,
-            if (onTap != null) 'role': 'button',
-            if (onTap != null) 'tabindex': '0',
-          },
-          events: onTap != null
-              ? <String, EventCallback>{'click': (_) => onTap()}
+          classes: 'facetd-list-tile',
+          attributes: testId != null
+              ? <String, String>{'data-testid': testId}
               : null,
         );
       }(),

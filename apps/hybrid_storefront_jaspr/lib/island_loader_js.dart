@@ -151,14 +151,31 @@ ${facetdUiStylesheet()}
 }
 .hybrid-nav a,
 .hybrid-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
   color: var(--facetd-surface-on-primary);
   text-decoration: none;
-  padding: var(--facetd-spacing-xs) var(--facetd-spacing-sm);
+  padding: 6px var(--facetd-spacing-sm);
   border-radius: var(--facetd-radius-small);
   border: 1px solid currentColor;
   background: transparent;
   cursor: pointer;
   font: inherit;
+}
+.hybrid-nav a:focus-visible,
+.hybrid-nav button:focus-visible {
+  outline: 2px solid var(--facetd-surface-on-primary);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .hybrid-nav a:focus-visible,
+  .hybrid-nav button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 .hybrid-main {
   max-width: 1040px;

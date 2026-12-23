@@ -101,7 +101,7 @@ class _StorefrontCatalogPage extends StatelessComponent {
                   a(
                     const <Component>[Component.text('View details')],
                     href: CatalogRoutes.product(product.id),
-                    classes: 'facetd-btn facetd-btn-secondary',
+                    classes: 'facetd-btn facetd-btn-outlined',
                     events: nav == null
                         ? null
                         : <String, EventCallback>{
@@ -112,7 +112,7 @@ class _StorefrontCatalogPage extends StatelessComponent {
                   ),
                   button(
                     const <Component>[Component.text('Add to cart')],
-                    classes: 'facetd-btn facetd-btn-primary',
+                    classes: 'facetd-btn facetd-btn-filled',
                     attributes: <String, String>{
                       'type': 'button',
                       'data-add-product': product.id,
@@ -194,7 +194,7 @@ class _StorefrontProductDetailPageState
           div(<Component>[
             button(
               const <Component>[Component.text('Add to cart')],
-              classes: 'facetd-btn facetd-btn-secondary',
+              classes: 'facetd-btn facetd-btn-outlined',
               attributes: const <String, String>{'type': 'button'},
               onClick: () {
                 final bus = JasprMicroScopeProvider.of(context).bus;
@@ -206,7 +206,7 @@ class _StorefrontProductDetailPageState
             ),
             button(
               const <Component>[Component.text('One-click buy via island')],
-              classes: 'facetd-btn facetd-btn-secondary',
+              classes: 'facetd-btn facetd-btn-outlined',
               attributes: const <String, String>{
                 'type': 'button',
                 'data-action': 'one-click-buy',
@@ -238,7 +238,7 @@ class _StorefrontProductDetailPageState
             ),
             button(
               const <Component>[Component.text('Open Checkout Island')],
-              classes: 'facetd-btn facetd-btn-primary',
+              classes: 'facetd-btn facetd-btn-filled',
               attributes: <String, String>{
                 'type': 'button',
                 'data-open-island': CheckoutRoutes.cart(cartId),
