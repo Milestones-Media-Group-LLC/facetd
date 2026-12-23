@@ -1,8 +1,8 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:source_gen/source_gen.dart';
 
-import 'facetd_federation_emitter.dart';
 import 'facetd_module_reader.dart';
+import 'facetd_route_spec.dart';
 
 /// One path segment in a generated [PageNodeSpec].
 class DescriptorSegment {
@@ -25,7 +25,7 @@ class DescriptorSegment {
 /// Every argument is a string literal, collection literal, dotted enum,
 /// type name, or nested spec constructor. No other declarations, no
 /// interpolation, no adjacent strings. Shared const fragments are forbidden;
-/// [GraphDescriptorSurface] round-trips this text as the oracle.
+/// `GraphDescriptorSurface` round-trips this text as the oracle.
 class FacetdDescriptorEmitter {
   const FacetdDescriptorEmitter();
 
@@ -217,7 +217,7 @@ class FacetdDescriptorEmitter {
       );
     }
     var cursor = 0;
-    for (final match in FacetdFederationEmitter.segmentToken.allMatches(path)) {
+    for (final match in facetdSegmentToken.allMatches(path)) {
       final literal = path.substring(cursor, match.start);
       for (final piece in literal.split('/')) {
         if (piece.isNotEmpty) segments.add(DescriptorSegment.literal(piece));
