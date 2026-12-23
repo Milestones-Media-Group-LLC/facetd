@@ -72,7 +72,7 @@ JasprRouteResolution resolveJasprRoute(
     uri = result.location;
   }
 
-  final concrete = _locationString(uri);
+  final concrete = formatLocationUri(uri);
   if (result is! MatchedChain || result.frames.isEmpty) {
     return JasprRouteNotFound(location: concrete);
   }
@@ -109,52 +109,10 @@ List<DagScopeNode> dagScopeNodesFor(
   MatchedChain chain,
   JasprMicroComposition composition,
 ) {
-  final nodes = <DagScopeNode>[];
-  final seen = <NodeKey>{};
-  for (final key in chain.visited) {
-    if (!seen.add(key)) continue;
-    final spec = _findNodeSpec(key, composition);
-    if (spec is ShellNodeSpec) {
-      nodes.add(
-        DagScopeNode(key: key, configurator: composition.shellScopes[key]),
-      );
-    } else if (spec is MountNodeSpec &&
-        composition.mountScopes.containsKey(key)) {
-      nodes.add(
-        DagScopeNode(key: key, configurator: composition.mountScopes[key]),
-      );
-    }
-  }
-  return nodes;
-}
-
-MicroNodeSpec? _findNodeSpec(NodeKey key, JasprMicroComposition composition) {
-  final descriptors = composition.descriptors;
-  if (descriptors.isEmpty) return null;
-  if (key.mountPath.isEmpty) {
-    for (final node in descriptors.first.nodes) {
-      if (node.id == key.nodeId) return node;
-    }
-  } else {
-    for (final descriptor in descriptors.skip(1)) {
-      for (final node in descriptor.nodes) {
-        if (node.id == key.nodeId) return node;
-      }
-    }
-  }
-  for (final descriptor in descriptors) {
-    for (final node in descriptor.nodes) {
-      if (node.id == key.nodeId) return node;
-    }
-  }
-  return null;
-}
-
-String _locationString(Uri uri) {
-  final rawPath = uri.path;
-  final path = rawPath.isEmpty
-      ? '/'
-      : (rawPath.startsWith('/') ? rawPath : '/$rawPath');
-  if (!uri.hasQuery) return path;
-  return '$path?${uri.query}';
+  return collectDagScopeNodes(
+    chain: chain,
+    descriptors: composition.descriptors,
+    shellScopes: composition.shellScopes,
+    mountScopes: composition.mountScopes,
+  );
 }
