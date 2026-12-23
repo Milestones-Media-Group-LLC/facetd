@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:facetd_codegen/src/facetd_module_reader.dart';
+import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:test/test.dart';
 
 String? _resolveDartSdkPath() {
