@@ -185,17 +185,12 @@ class FacetdFederationEmitter {
     buffer.writeln();
     _writeBuilders(buffer, targetClassName, routes);
     buffer.writeln();
-    buffer.writeln('  @override');
-    buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
-    if (hasOnRegisterHook) {
-      final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
-      buffer.writeln('    $targetClassName.$onRegisterHook($args);');
-    } else {
-      buffer.writeln(
-        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $targetClassName.',
-      );
-    }
-    buffer.writeln('  }');
+    writeRegisterOnBusMethod(
+      buffer,
+      targetClassName: targetClassName,
+      hasOnRegisterHook: hasOnRegisterHook,
+      onRegisterTakesScope: onRegisterTakesScope,
+    );
     buffer.writeln();
 
     // buildPage (Router API)
@@ -249,7 +244,7 @@ class FacetdFederationEmitter {
     buffer.writeln('  late final Map<String, MicroRouteBuilder> builders = {');
     for (final route in routes) {
       buffer.writeln("    '${route.resolvedId}': (context, params) {");
-      _writeBuilderParamExtraction(buffer, route);
+      writeBuilderParamExtraction(buffer, route);
       buffer.writeln(
         '      return ${_pageWidget(className, route, indent: 6, paramsExpression: 'params')};',
       );
@@ -268,54 +263,6 @@ class FacetdFederationEmitter {
         .map((p) => "'${p.extractedName}': ${p.name}")
         .join(', ');
     return '<String, Object?>{...uri.queryParameters, $entries}';
-  }
-
-  void _writeBuilderParamExtraction(
-    StringBuffer buffer,
-    FacetdRouteSpec route,
-  ) {
-    var rawIndex = 0;
-    for (final param in route.parameters) {
-      if (param.isContext) continue;
-      final rawName = 'raw${rawIndex++}';
-      buffer.writeln(
-        "      final $rawName = params['${param.extractedName}'];",
-      );
-      buffer.writeln(
-        '      final ${param.name} = ${_coerceParam(param, rawName)};',
-      );
-    }
-  }
-
-  String _coerceParam(FacetdParamSpec param, String raw) {
-    final bare = param.typeName.replaceAll('?', '');
-    final isNullable = param.isNullable || param.typeName.endsWith('?');
-    final fallback = param.defaultValueCode;
-    if (bare == 'int') {
-      final parsed = "$raw is int ? $raw : int.tryParse('\$$raw')";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? 0';
-    }
-    if (bare == 'double') {
-      final parsed = "$raw is double ? $raw : double.tryParse('\$$raw')";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? 0.0';
-    }
-    if (bare == 'bool') {
-      final parsed =
-          "$raw is bool ? $raw : switch ($raw?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? false';
-    }
-    if (bare == 'String') {
-      final parsed = '$raw?.toString()';
-      if (fallback != null) return '$parsed ?? $fallback';
-      return isNullable ? parsed : "$parsed ?? ''";
-    }
-    if (fallback != null) {
-      return '($raw as $bare?) ?? $fallback';
-    }
-    return '$raw as ${param.typeName}';
   }
 
   /// Builds the anchored regex (with named groups) that matches [route].
@@ -352,26 +299,6 @@ class FacetdFederationEmitter {
     return buffer.toString();
   }
 
-  String _callExpression(
-    String className,
-    FacetdRouteSpec route, {
-    String contextVar = 'context',
-  }) {
-    final callTarget = route.isStatic
-        ? '$className.${route.methodName}'
-        : '$className().${route.methodName}';
-    final callArgs = route.parameters
-        .map((p) {
-          if (p.isContext) {
-            return p.isNamed ? '${p.name}: $contextVar' : contextVar;
-          }
-          if (p.isNamed) return '${p.name}: ${p.name}';
-          return p.name;
-        })
-        .join(', ');
-    return '$callTarget($callArgs)';
-  }
-
   /// The `MicroBoundary`-wrapped page widget for [route]; the boundary is
   /// tagged with the federation's `mfeId` and the route pattern so fault
   /// reports identify their origin.
@@ -383,7 +310,7 @@ class FacetdFederationEmitter {
   }) {
     final pad = ' ' * indent;
     if (route.isViewController) {
-      final factoryCall = _callExpression(
+      final factoryCall = buildRouteCallExpression(
         className,
         route,
         contextVar: 'viewContext',
@@ -402,7 +329,7 @@ class FacetdFederationEmitter {
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
         "$pad  routeName: '${route.path}',\n"
-        '$pad  child: Builder(builder: (context) => ${_callExpression(className, route)}),\n'
+        '$pad  child: Builder(builder: (context) => ${buildRouteCallExpression(className, route)}),\n'
         '$pad)';
   }
 
@@ -457,4 +384,95 @@ class FacetdFederationEmitter {
       }
     }
   }
+}
+
+/// Writes `registerOnBus(MicroContractBus bus)` for a generated federation
+/// class.
+void writeRegisterOnBusMethod(
+  StringBuffer buffer, {
+  required String targetClassName,
+  required bool hasOnRegisterHook,
+  bool onRegisterTakesScope = false,
+  String onRegisterHook = FacetdFederationEmitter.onRegisterHook,
+}) {
+  buffer.writeln('  @override');
+  buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
+  if (hasOnRegisterHook) {
+    final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
+    buffer.writeln('    $targetClassName.$onRegisterHook($args);');
+  } else {
+    buffer.writeln(
+      '    // No `static void $onRegisterHook(MicroContractBus bus)` hook declared on $targetClassName.',
+    );
+  }
+  buffer.writeln('  }');
+}
+
+/// Emits local parameter extraction and coercion statements for a route
+/// builder's `params` map.
+void writeBuilderParamExtraction(StringBuffer buffer, FacetdRouteSpec route) {
+  var rawIndex = 0;
+  for (final param in route.parameters) {
+    if (param.isContext) continue;
+    final rawName = 'raw${rawIndex++}';
+    buffer.writeln("      final $rawName = params['${param.extractedName}'];");
+    buffer.writeln(
+      '      final ${param.name} = ${coerceRouteParam(param, rawName)};',
+    );
+  }
+}
+
+/// Returns a Dart expression that safely coerces [raw] to [param]'s declared
+/// type with nullability and default-value fallbacks.
+String coerceRouteParam(FacetdParamSpec param, String raw) {
+  final bare = param.typeName.replaceAll('?', '');
+  final isNullable = param.isNullable || param.typeName.endsWith('?');
+  final fallback = param.defaultValueCode;
+  if (bare == 'int') {
+    final parsed = "$raw is int ? $raw : int.tryParse('\$$raw')";
+    if (fallback != null) return '($parsed) ?? $fallback';
+    return isNullable ? parsed : '($parsed) ?? 0';
+  }
+  if (bare == 'double') {
+    final parsed = "$raw is double ? $raw : double.tryParse('\$$raw')";
+    if (fallback != null) return '($parsed) ?? $fallback';
+    return isNullable ? parsed : '($parsed) ?? 0.0';
+  }
+  if (bare == 'bool') {
+    final parsed =
+        "$raw is bool ? $raw : switch ($raw?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }";
+    if (fallback != null) return '($parsed) ?? $fallback';
+    return isNullable ? parsed : '($parsed) ?? false';
+  }
+  if (bare == 'String') {
+    final parsed = '$raw?.toString()';
+    if (fallback != null) return '$parsed ?? $fallback';
+    return isNullable ? parsed : "$parsed ?? ''";
+  }
+  if (fallback != null) {
+    return '($raw as $bare?) ?? $fallback';
+  }
+  return '$raw as ${param.typeName}';
+}
+
+/// Builds the Dart invocation expression for a `@MicroRoute` method on
+/// [className].
+String buildRouteCallExpression(
+  String className,
+  FacetdRouteSpec route, {
+  String contextVar = 'context',
+}) {
+  final callTarget = route.isStatic
+      ? '$className.${route.methodName}'
+      : '$className().${route.methodName}';
+  final callArgs = route.parameters
+      .map((param) {
+        if (param.isContext) {
+          return param.isNamed ? '${param.name}: $contextVar' : contextVar;
+        }
+        if (param.isNamed) return '${param.name}: ${param.name}';
+        return param.name;
+      })
+      .join(', ');
+  return '$callTarget($callArgs)';
 }
