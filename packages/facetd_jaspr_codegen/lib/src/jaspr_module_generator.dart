@@ -1,4 +1,4 @@
-import 'package:facetd_codegen/facetd_codegen.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 
 import 'jaspr_federation_emitter.dart';
 

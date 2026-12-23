@@ -1,6 +1,6 @@
 import 'package:build/build.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 import 'package:facetd_core/facetd_core.dart';
-import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart';
 import 'package:source_gen/source_gen.dart';
 import 'package:test/test.dart';
@@ -197,8 +197,8 @@ void main() {
     final warnings = <String>[];
     final source = emitJasprHostLibrary(
       const HostProgram(
-        className: 'ShopHost',
-        libraryUri: 'package:host_shell/host.dart',
+        className: 'WarnJasprHost',
+        libraryUri: 'package:launchpad_jaspr/app.dart',
         hostNodes: [
           PageNodeSpec(id: 'home', segments: []),
           GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
@@ -208,28 +208,33 @@ void main() {
     );
 
     expect(warnings, contains('ChildlessGroup(emptyGroup)'));
-    expect(source, contains('class \$ShopHostJasprMicroApp'));
+    expect(source, contains('class \$WarnJasprHostJasprMicroApp'));
   });
 
-  test('host emitter falls back to log.warning when onWarning is omitted', () {
-    final records = <String>[];
-    final sub = log.onRecord.listen((record) {
-      records.add('${record.level.name}:${record.message}');
-    });
-    addTearDown(sub.cancel);
+  test(
+    'host emitter falls back to log.warning when onWarning is omitted',
+    () {
+      final loggedWarnings = <String>[];
+      final sub = log.onRecord.listen((record) {
+        if (record.level.name == 'WARNING') {
+          loggedWarnings.add(record.message);
+        }
+      });
+      addTearDown(sub.cancel);
 
-    final source = emitJasprHostLibrary(
-      const HostProgram(
-        className: 'ShopHost',
-        libraryUri: 'package:host_shell/host.dart',
-        hostNodes: [
-          PageNodeSpec(id: 'home', segments: []),
-          GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
-        ],
-      ),
-    );
+      final source = emitJasprHostLibrary(
+        const HostProgram(
+          className: 'WarnJasprHost',
+          libraryUri: 'package:launchpad_jaspr/app.dart',
+          hostNodes: [
+            PageNodeSpec(id: 'home', segments: []),
+            GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
+          ],
+        ),
+      );
 
-    expect(records, contains('WARNING:ChildlessGroup(emptyGroup)'));
-    expect(source, contains('class \$ShopHostJasprMicroApp'));
-  });
+      expect(loggedWarnings, contains('ChildlessGroup(emptyGroup)'));
+      expect(source, contains('class \$WarnJasprHostJasprMicroApp'));
+    },
+  );
 }

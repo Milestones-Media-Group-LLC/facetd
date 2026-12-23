@@ -20,6 +20,7 @@ workspace:
   - packages/facetd_ui
   - packages/facetd_jaspr
   - packages/facetd_ui_jaspr
+  - packages/facetd_codegen_core
   - packages/facetd_codegen
   - packages/facetd_jaspr_codegen
   - packages/facetd_lints
@@ -53,6 +54,7 @@ for pkg in \
   packages/facetd_ui \
   packages/facetd_jaspr \
   packages/facetd_ui_jaspr \
+  packages/facetd_codegen_core \
   packages/facetd_codegen \
   packages/facetd_jaspr_codegen \
   packages/facetd_lints \
@@ -82,6 +84,7 @@ done
     packages/facetd_ui \
     packages/facetd_jaspr \
     packages/facetd_ui_jaspr \
+    packages/facetd_codegen_core \
     packages/facetd_codegen \
     packages/facetd_jaspr_codegen \
     contracts/catalog_contract \
