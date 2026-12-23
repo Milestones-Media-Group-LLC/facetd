@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:facetd_tokens_core/facetd_tokens_core.dart';
 import 'package:test/test.dart';
 
@@ -177,6 +179,73 @@ void main() {
         ),
         throwsA(isA<DtcgParseException>()),
       );
+    });
+  });
+
+  group('WCAG 2.2 contrast validation', () {
+    test('computes expected WCAG 2.2 relative luminance contrast ratios', () {
+      const white = DtcgColorValue(0xFFFFFFFF);
+      const blue800 = DtcgColorValue(0xFF1565C0);
+      const gray600 = DtcgColorValue(0xFF757575);
+      const gray900 = DtcgColorValue(0xFF212121);
+      const gray950 = DtcgColorValue(0xFF121212);
+
+      expect(wcagContrastRatio(blue800, white), closeTo(5.75, 0.05));
+      expect(wcagContrastRatio(gray600, white), closeTo(4.61, 0.05));
+      expect(wcagContrastRatio(gray600, gray900), closeTo(3.49, 0.05));
+      expect(wcagContrastRatio(gray600, gray950), closeTo(4.07, 0.05));
+    });
+
+    test('flags SC 1.4.3 text and SC 1.4.11 non-text border contrast violations', () {
+      final violations = validateSurfacePaletteContrast(
+        mode: 'light',
+        background: const DtcgColorValue(0xFFFFFFFF),
+        surface: const DtcgColorValue(0xFFFFFFFF),
+        primary: const DtcgColorValue(0xFF2196F3),
+        onPrimary: const DtcgColorValue(0xFFFFFFFF),
+        textPrimary: const DtcgColorValue(0xFF212121),
+        textSecondary: const DtcgColorValue(0xFF616161),
+        error: const DtcgColorValue(0xFFC62828),
+        onError: const DtcgColorValue(0xFFFFFFFF),
+        border: const DtcgColorValue(0xFFE0E0E0),
+      );
+
+      final pairs = violations.map((v) => v.pairName).toSet();
+      expect(pairs, contains('primary on background'));
+      expect(pairs, contains('primary on surface'));
+      expect(pairs, contains('onPrimary on primary'));
+      expect(pairs, contains('border on background'));
+      expect(pairs, contains('border on surface'));
+      expect(
+        violations
+            .firstWhere((v) => v.pairName == 'border on background')
+            .criterion,
+        'WCAG 2.2 SC 1.4.11',
+      );
+      expect(
+        violations
+            .firstWhere((v) => v.pairName == 'primary on background')
+            .criterion,
+        'WCAG 2.2 SC 1.4.3',
+      );
+    });
+
+    test('default Flutter and Jaspr default.tokens.json pass WCAG 2.2 SC 1.4.3 and SC 1.4.11', () {
+      for (final relativePath in const <String>[
+        '../facetd_tokens_flutter/lib/tokens/default.tokens.json',
+        '../facetd_tokens_jaspr/lib/tokens/default.tokens.json',
+      ]) {
+        final file = File(relativePath);
+        if (!file.existsSync()) continue;
+        final doc = DtcgTokenDocument.parse(file.readAsStringSync());
+        final violations = validateDtcgDocumentContrast(doc);
+        expect(
+          violations,
+          isEmpty,
+          reason: 'Contrast violations in $relativePath:\n'
+              '${violations.join('\n')}',
+        );
+      }
     });
   });
 }

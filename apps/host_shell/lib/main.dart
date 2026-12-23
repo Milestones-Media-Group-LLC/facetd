@@ -110,6 +110,54 @@ enum ThemePreset {
   bool get isDark => this == dark || this == midnightGold || this == cyberpunk;
 }
 
+/// Resolves [FacetdDesignTokens] for each showcase [ThemePreset].
+FacetdDesignTokens resolveShowcaseDesignTokens(ThemePreset preset) {
+  switch (preset) {
+    case ThemePreset.baseline:
+      return FacetdDesignTokens.baseline();
+    case ThemePreset.dark:
+      return FacetdDesignTokens.dark();
+    case ThemePreset.midnightGold:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#FFD700',
+        'semantic.surface.onPrimary': '#12121A',
+        'semantic.surface.surface': '#2D2D44',
+        'semantic.surface.background': '#12121A',
+        'semantic.surface.text.primary': '#FFD700',
+        'semantic.surface.text.secondary': '#C0C0C0',
+        'semantic.surface.border': '#8E8EA8',
+        'semantic.spacing.md': '18px',
+        'semantic.radius.medium': '14px',
+        'semantic.motion.normal': '400ms',
+      }, parseDark: true);
+    case ThemePreset.cyberpunk:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#FF5CA8',
+        'semantic.surface.onPrimary': '#0D0221',
+        'semantic.surface.surface': '#1B0A3C',
+        'semantic.surface.background': '#0D0221',
+        'semantic.surface.text.primary': '#FFFFFF',
+        'semantic.surface.text.secondary': '#67E8F9',
+        'semantic.surface.border': '#8B7AA8',
+        'semantic.spacing.md': '20px',
+        'semantic.radius.medium': '4px',
+        'semantic.elevation.medium': 12,
+      }, parseDark: true);
+    case ThemePreset.emeraldForest:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#2E7D32',
+        'semantic.surface.onPrimary': '#FFFFFF',
+        'semantic.surface.surface': '#E8F5E9',
+        'semantic.surface.background': '#F1F8E9',
+        'semantic.surface.text.primary': '#1B5E20',
+        'semantic.surface.text.secondary': '#256029',
+        'semantic.surface.border': '#4E7A51',
+        'semantic.spacing.md': '16px',
+        'semantic.radius.medium': '16px',
+      });
+  }
+}
+
 class ShowcaseHostApp extends StatefulWidget {
   final MicroFederationRegistry registry;
 
@@ -173,46 +221,8 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
     ),
   );
 
-  FacetdDesignTokens _resolveDesignTokens(ThemePreset preset) {
-    switch (preset) {
-      case ThemePreset.baseline:
-        return FacetdDesignTokens.baseline();
-      case ThemePreset.dark:
-        return FacetdDesignTokens.dark();
-      case ThemePreset.midnightGold:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#1E1E2E',
-          'semantic.surface.surface': '#2D2D44',
-          'semantic.surface.background': '#12121A',
-          'semantic.surface.text.primary': '#FFD700',
-          'semantic.surface.text.secondary': '#C0C0C0',
-          'semantic.spacing.md': '18px',
-          'semantic.radius.medium': '14px',
-          'semantic.motion.normal': '400ms',
-        });
-      case ThemePreset.cyberpunk:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#FF007F',
-          'semantic.surface.surface': '#00F0FF',
-          'semantic.surface.background': '#0D0221',
-          'semantic.surface.text.primary': '#FFFFFF',
-          'semantic.surface.text.secondary': '#00F0FF',
-          'semantic.spacing.md': '20px',
-          'semantic.radius.medium': '4px',
-          'semantic.elevation.medium': 12,
-        });
-      case ThemePreset.emeraldForest:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#2E7D32',
-          'semantic.surface.surface': '#E8F5E9',
-          'semantic.surface.background': '#F1F8E9',
-          'semantic.surface.text.primary': '#1B5E20',
-          'semantic.surface.text.secondary': '#388E3C',
-          'semantic.spacing.md': '16px',
-          'semantic.radius.medium': '16px',
-        });
-    }
-  }
+  FacetdDesignTokens _resolveDesignTokens(ThemePreset preset) =>
+      resolveShowcaseDesignTokens(preset);
 
   @override
   Widget build(BuildContext context) {
