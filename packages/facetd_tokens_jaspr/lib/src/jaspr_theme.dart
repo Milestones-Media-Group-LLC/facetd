@@ -60,6 +60,16 @@ String facetdUiStylesheet({
   return buffer.toString();
 }
 
+final RegExp _closingStyleTagPattern = RegExp(
+  r'</(?=style)',
+  caseSensitive: false,
+);
+
+/// Defense-in-depth neutralization of any case-insensitive `</style` sequence
+/// so no stylesheet payload can break out of an inline `<style>` element.
+String _neutralizeInlineStyleBreakout(String css) =>
+    css.replaceAll(_closingStyleTagPattern, r'<\/');
+
 /// Renders an inline `<style>` element containing [facetdUiStylesheet].
 Component facetdUiStyleElement({
   FacetdCssDesignTokens? light,
@@ -70,7 +80,11 @@ Component facetdUiStyleElement({
     tag: 'style',
     key: key,
     children: <Component>[
-      RawText(facetdUiStylesheet(light: light, dark: dark)),
+      RawText(
+        _neutralizeInlineStyleBreakout(
+          facetdUiStylesheet(light: light, dark: dark),
+        ),
+      ),
     ],
   );
 }
