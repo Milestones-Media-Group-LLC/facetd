@@ -14,16 +14,17 @@ void main() {
         final dark = FacetdCssDesignTokens.dark();
 
         expect(light.surfaceBackground.color, '#ffffff');
-        expect(light.surfacePrimary.color, '#2196f3');
+        expect(light.surfacePrimary.color, '#1565c0');
+        expect(light.surfaceOnPrimary.color, '#ffffff');
         expect(light.surfaceError.color, '#c62828');
         expect(light.surfaceOnError.color, '#ffffff');
-        expect(light.surfaceBorder.color, '#e0e0e0');
+        expect(light.surfaceBorder.color, '#757575');
 
         expect(dark.surfaceBackground.color, '#121212');
         expect(dark.surfacePrimary.color, '#90caf9');
         expect(dark.surfaceError.color, '#ef9a9a');
         expect(dark.surfaceOnError.color, '#212121');
-        expect(dark.surfaceBorder.color, '#616161');
+        expect(dark.surfaceBorder.color, '#757575');
 
         expect(light.spacingLg.value, 24);
         expect(light.radiusMedium.value, 8);
@@ -37,9 +38,10 @@ void main() {
       final css = FacetdCssDesignTokens.baseline().toCssStylesheet();
 
       expect(css, contains(':root {'));
-      expect(css, contains('--facetd-surface-primary: #2196f3;'));
+      expect(css, contains('--facetd-surface-primary: #1565c0;'));
+      expect(css, contains('--facetd-surface-on-primary: #ffffff;'));
       expect(css, contains('--facetd-surface-error: #c62828;'));
-      expect(css, contains('--facetd-surface-border: #e0e0e0;'));
+      expect(css, contains('--facetd-surface-border: #757575;'));
       expect(css, contains('--facetd-spacing-lg: 24px;'));
       expect(css, contains('--facetd-typography-heading-lg-font-size: 28px;'));
       expect(css, contains('--facetd-elevation-none: none;'));
@@ -261,5 +263,82 @@ void main() {
         );
       },
     );
+
+    test('stylesheet underlines .facetd-link at rest and adds :focus-visible outlines', () {
+      final css = facetdUiStylesheet();
+
+      expect(
+        css,
+        contains(
+          '.facetd-link {\n'
+          '  color: var(--facetd-surface-primary);\n'
+          '  text-decoration: underline;\n'
+          '  text-underline-offset: 2px;\n'
+          '  cursor: pointer;\n'
+          '}',
+        ),
+      );
+      expect(
+        css,
+        contains(
+          '.facetd-link:focus-visible {\n'
+          '  outline: 2px solid var(--facetd-surface-primary);\n'
+          '  outline-offset: 2px;\n'
+          '}',
+        ),
+      );
+      expect(
+        css,
+        contains(
+          '.facetd-btn:focus-visible {\n'
+          '  outline: 2px solid var(--facetd-surface-primary);\n'
+          '  outline-offset: 2px;\n'
+          '}',
+        ),
+      );
+      expect(
+        css,
+        contains(
+          '.facetd-chip:focus-visible {\n'
+          '  outline: 2px solid var(--facetd-surface-primary);\n'
+          '  outline-offset: 2px;\n'
+          '}',
+        ),
+      );
+    });
+
+    test('baseline() and dark() satisfy WCAG 2.2 SC 1.4.3 and SC 1.4.11', () {
+      DtcgColorValue parseHex(String hex, String path) =>
+          DtcgColorValue.parse(hex, path);
+
+      for (final (mode, tokens) in [
+        ('light', FacetdCssDesignTokens.baseline()),
+        ('dark', FacetdCssDesignTokens.dark()),
+      ]) {
+        final violations = validateSurfacePaletteContrast(
+          mode: mode,
+          background: parseHex(tokens.surfaceBackground.color, '$mode.bg'),
+          surface: parseHex(tokens.surfaceSurface.color, '$mode.surface'),
+          primary: parseHex(tokens.surfacePrimary.color, '$mode.primary'),
+          onPrimary: parseHex(tokens.surfaceOnPrimary.color, '$mode.onPrimary'),
+          textPrimary: parseHex(
+            tokens.surfaceTextPrimary.color,
+            '$mode.textPrimary',
+          ),
+          textSecondary: parseHex(
+            tokens.surfaceTextSecondary.color,
+            '$mode.textSecondary',
+          ),
+          error: parseHex(tokens.surfaceError.color, '$mode.error'),
+          onError: parseHex(tokens.surfaceOnError.color, '$mode.onError'),
+          border: parseHex(tokens.surfaceBorder.color, '$mode.border'),
+        );
+        expect(
+          violations,
+          isEmpty,
+          reason: 'WCAG contrast violations in $mode:\n${violations.join('\n')}',
+        );
+      }
+    });
   });
 }

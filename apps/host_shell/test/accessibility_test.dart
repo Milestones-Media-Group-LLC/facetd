@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:host_shell/main.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
+import 'package:facetd_tokens_flutter/facetd_tokens_flutter.dart';
 
 class _ThrowingChild extends StatelessWidget {
   const _ThrowingChild();
@@ -13,7 +14,34 @@ class _ThrowingChild extends StatelessWidget {
 }
 
 void main() {
-  for (final preset in [ThemePreset.baseline, ThemePreset.dark]) {
+  test('all ThemePreset palettes satisfy WCAG 2.2 SC 1.4.3 and SC 1.4.11', () {
+    DtcgColorValue toDtcg(Color c) => DtcgColorValue(c.toARGB32());
+
+    for (final preset in ThemePreset.values) {
+      final tokens = resolveShowcaseDesignTokens(preset);
+      final violations = validateSurfacePaletteContrast(
+        mode: preset.name,
+        background: toDtcg(tokens.surfaceBackground.color),
+        surface: toDtcg(tokens.surfaceSurface.color),
+        primary: toDtcg(tokens.surfacePrimary.color),
+        onPrimary: toDtcg(tokens.surfaceOnPrimary.color),
+        textPrimary: toDtcg(tokens.surfaceTextPrimary.color),
+        textSecondary: toDtcg(tokens.surfaceTextSecondary.color),
+        error: toDtcg(tokens.surfaceError.color),
+        onError: toDtcg(tokens.surfaceOnError.color),
+        border: toDtcg(tokens.surfaceBorder.color),
+      );
+      expect(
+        violations,
+        isEmpty,
+        reason:
+            'WCAG contrast violations in ${preset.name}:\n'
+            '${violations.join('\n')}',
+      );
+    }
+  });
+
+  for (final preset in ThemePreset.values) {
     testWidgets('dashboard meets accessibility guidelines (${preset.label})', (
       tester,
     ) async {

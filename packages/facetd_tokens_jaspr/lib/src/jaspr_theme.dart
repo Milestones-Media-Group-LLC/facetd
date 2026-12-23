@@ -340,6 +340,11 @@ html, body {
   text-decoration: none;
 }
 
+.facetd-btn:focus-visible {
+  outline: 2px solid var(--facetd-surface-primary);
+  outline-offset: 2px;
+}
+
 .facetd-btn:disabled {
   opacity: 0.48;
   cursor: not-allowed;
@@ -434,12 +439,18 @@ html, body {
 
 .facetd-link {
   color: var(--facetd-surface-primary);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
 .facetd-link:hover {
   text-decoration: underline;
+}
+
+.facetd-link:focus-visible {
+  outline: 2px solid var(--facetd-surface-primary);
+  outline-offset: 2px;
 }
 
 .facetd-chip {
@@ -462,6 +473,11 @@ html, body {
 .facetd-chip:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+}
+
+.facetd-chip:focus-visible {
+  outline: 2px solid var(--facetd-surface-primary);
+  outline-offset: 2px;
 }
 
 .facetd-chip--selected {
