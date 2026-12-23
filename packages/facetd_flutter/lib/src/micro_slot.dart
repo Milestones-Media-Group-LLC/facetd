@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:facetd_core/facetd_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'facetd_loader.dart';
 import 'micro_boundary.dart';
@@ -548,7 +548,9 @@ class _DefaultMicroSlotFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasDirectionality = Directionality.maybeOf(context) != null;
-    final body = Semantics(
+    final hasMaterial = Material.maybeOf(context) != null;
+    final hasFocusActions = Actions.maybeFind<NextFocusIntent>(context) != null;
+    Widget body = Semantics(
       liveRegion: true,
       container: true,
       label: 'Module $mfeId unavailable',
@@ -565,18 +567,13 @@ class _DefaultMicroSlotFallback extends StatelessWidget {
               ],
               const SizedBox(height: 10),
               Semantics(
-                button: true,
                 label: 'Retry $mfeId',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onRetry,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    child: const Center(child: Text('Retry')),
+                child: FilledButton.tonal(
+                  onPressed: onRetry,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
                   ),
+                  child: const Text('Retry'),
                 ),
               ),
             ],
@@ -585,7 +582,24 @@ class _DefaultMicroSlotFallback extends StatelessWidget {
       ),
     );
 
-    if (hasDirectionality) return body;
-    return Directionality(textDirection: TextDirection.ltr, child: body);
+    if (!hasMaterial) {
+      body = Material(type: MaterialType.transparency, child: body);
+    }
+    if (!hasFocusActions) {
+      body = Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: WidgetsApp.defaultActions,
+          child: FocusScope(
+            autofocus: true,
+            child: FocusTraversalGroup(child: body),
+          ),
+        ),
+      );
+    }
+    if (!hasDirectionality) {
+      body = Directionality(textDirection: TextDirection.ltr, child: body);
+    }
+    return body;
   }
 }
