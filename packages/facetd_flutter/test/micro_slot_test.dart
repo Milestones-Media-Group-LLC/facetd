@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:facetd_flutter/facetd_flutter.dart';
 import 'package:facetd_runtime/facetd_runtime.dart' show FakeFacetdClock;
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _LiveStatefulCanvas extends StatefulWidget {
   final String label;
@@ -937,6 +938,105 @@ void main() {
         expect(captured[1].isDisposed, isTrue);
         expect(captured[1].disposeCalls, 1);
         expect(parent.disposeCalls, 0);
+      },
+    );
+
+    testWidgets(
+      'default fallback retry button is keyboard-focusable and activates on Enter and Space inside MaterialApp',
+      (tester) async {
+        var attempts = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MicroSlot(
+              mfeId: 'retry_mfe',
+              maxAttempts: 1,
+              load: () async {
+                attempts++;
+                if (attempts < 3) {
+                  throw StateError('load-failed-$attempts');
+                }
+              },
+              builder: (context, _) => const Text('retry-recovered'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(attempts, 1);
+        final retryButtonFinder = find.byType(FilledButton);
+        expect(retryButtonFinder, findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+
+        final buttonSize = tester.getSize(retryButtonFinder);
+        expect(buttonSize.width, greaterThanOrEqualTo(48));
+        expect(buttonSize.height, greaterThanOrEqualTo(48));
+
+        // Tab to focus the retry button and activate with Enter.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focusElement = tester.element(find.text('Retry'));
+        expect(Focus.of(focusElement).hasFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(attempts, 2);
+
+        // Activate again with Space to recover.
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(attempts, 3);
+        expect(find.text('retry-recovered'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'default fallback retry button is keyboard-focusable and activates on Enter and Space without MaterialApp',
+      (tester) async {
+        var attempts = 0;
+
+        await tester.pumpWidget(
+          MicroSlot(
+            mfeId: 'standalone_retry_mfe',
+            maxAttempts: 1,
+            load: () async {
+              attempts++;
+              if (attempts < 3) {
+                throw StateError('standalone-load-failed-$attempts');
+              }
+            },
+            builder: (context, _) => const Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text('standalone-recovered'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(attempts, 1);
+        final retryButtonFinder = find.byType(FilledButton);
+        expect(retryButtonFinder, findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+
+        final buttonSize = tester.getSize(retryButtonFinder);
+        expect(buttonSize.width, greaterThanOrEqualTo(48));
+        expect(buttonSize.height, greaterThanOrEqualTo(48));
+
+        // Tab to focus the retry button and activate with Enter.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focusElement = tester.element(find.text('Retry'));
+        expect(Focus.of(focusElement).hasFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(attempts, 2);
+
+        // Activate again with Space to recover.
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(attempts, 3);
+        expect(find.text('standalone-recovered'), findsOneWidget);
       },
     );
   });

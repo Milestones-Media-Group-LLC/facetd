@@ -605,4 +605,56 @@ void main() {
       expect(autoAudio.autoplay, isTrue);
     },
   );
+
+  testComponents(
+    'clickable FacetdListTile without href renders native button[type=button] with no div descendants',
+    (tester) async {
+      var taps = 0;
+
+      tester.pumpComponent(
+        Builder(
+          builder: (context) => renderFacetdNodeToJaspr(
+            context,
+            FacetdListTile(
+              title: 'Account settings',
+              subtitle: 'Manage profile and notifications',
+              leadingIcon: FacetdIcon.info,
+              trailing: const FacetdBadge(label: 'New'),
+              testId: 'clickable-tile',
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final tileFinder = find.byKey(const ValueKey<String>('clickable-tile'));
+      expect(tileFinder, findsOneComponent);
+      final tileComponent = tileFinder.evaluate().single.component;
+      expect(tileComponent, isA<button>());
+      final tileButton = tileComponent as button;
+      expect(tileButton.type, ButtonType.button);
+      expect(
+        tileButton.classes,
+        'facetd-list-tile facetd-list-tile-clickable',
+      );
+      expect(tileButton.attributes?['data-testid'], 'clickable-tile');
+      expect(tileButton.attributes?['role'], isNull);
+      expect(tileButton.attributes?['tabindex'], isNull);
+
+      // No <div> descendants inside the native <button>.
+      expect(
+        find.descendant(of: tileFinder, matching: find.tag('div')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: tileFinder, matching: find.tag('span')),
+        findsComponents,
+      );
+
+      await tester.click(tileFinder);
+      await tester.pump();
+      expect(taps, 1);
+    },
+  );
 }

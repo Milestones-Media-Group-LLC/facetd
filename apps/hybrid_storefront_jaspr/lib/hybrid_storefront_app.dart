@@ -341,13 +341,13 @@ class _StorefrontHomeView extends StatelessComponent {
           div(<Component>[
             button(
               const <Component>[Component.text('Browse Catalog MFE')],
-              classes: 'facetd-btn facetd-btn-primary',
+              classes: 'facetd-btn facetd-btn-filled',
               attributes: const <String, String>{'type': 'button'},
               onClick: () => nav?.push(CatalogRoutes.catalog),
             ),
             button(
               const <Component>[Component.text('Open Checkout Island')],
-              classes: 'facetd-btn facetd-btn-secondary',
+              classes: 'facetd-btn facetd-btn-outlined',
               attributes: const <String, String>{'type': 'button'},
               onClick: () =>
                   nav?.push(CheckoutRoutes.cart(session.activeCartId)),
@@ -440,7 +440,7 @@ class _FlutterIslandSlotState extends State<FlutterIslandSlot> {
           div(<Component>[
             button(
               const <Component>[Component.text('Launch Flutter Island')],
-              classes: 'facetd-btn facetd-btn-primary',
+              classes: 'facetd-btn facetd-btn-filled',
               attributes: const <String, String>{
                 'type': 'button',
                 'data-activate-island': 'true',
