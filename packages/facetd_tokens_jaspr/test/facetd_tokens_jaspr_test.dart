@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:jaspr/server.dart' show Jaspr, renderComponent;
 import 'package:jaspr_test/jaspr_test.dart';
 import 'package:facetd_tokens_jaspr/facetd_tokens_jaspr.dart';
 
@@ -212,5 +214,52 @@ void main() {
       await tester.pump();
       expect(find.tag('style'), findsOneComponent);
     });
+
+    test(
+      'fromRemoteJson rejects malicious fontFaces and facetdUiStyleElement prevents </style> breakout',
+      () async {
+        Jaspr.initializeApp();
+        final tokens = FacetdCssDesignTokens.fromRemoteJson(<String, dynamic>{
+          r'$extensions': <String, dynamic>{
+            'facetd': <String, dynamic>{
+              'fontFaces': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'family': 'TestFont</style><!--INERT_MARKER--><style>',
+                  'src': '/fonts/a.woff2</style><!--INERT_MARKER--><style>',
+                  'display': 'swap; } </style><!--INERT_MARKER--><style>',
+                },
+                <String, dynamic>{
+                  'family': 'SafeFont</STYLE><!--INERT_MARKER--><STYLE>',
+                  'src': '/fonts/safe.woff2',
+                  'format': 'woff2',
+                  'weight': '400 700',
+                  'style': 'normal',
+                  'display': 'swap',
+                },
+              ],
+            },
+          },
+          'semantic.typography.bodyMd': <String, dynamic>{
+            'fontFamily': <String>[
+              'Body</StYlE><!--INERT_MARKER--><style>',
+              'sans-serif',
+            ],
+          },
+        });
+
+        // Malformed entry with invalid src/display is ignored; valid entry is kept.
+        expect(tokens.fontFaces, hasLength(1));
+        expect(tokens.fontFaces.single.src, '/fonts/safe.woff2');
+
+        final html = utf8.decode(
+          (await renderComponent(facetdUiStyleElement(light: tokens))).body,
+        );
+        expect(html, isNot(contains('</style><!--INERT_MARKER-->')));
+        expect(
+          RegExp(r'</style', caseSensitive: false).allMatches(html),
+          hasLength(1),
+        );
+      },
+    );
   });
 }
