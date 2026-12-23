@@ -27,7 +27,7 @@ Flutter hosts use these types through [`facetd_flutter`](https://pub.dev/package
 
 ```yaml
 dependencies:
-  facetd_runtime: ^0.2.0
+  facetd_runtime: ^0.3.0
 ```
 
 ## Usage
