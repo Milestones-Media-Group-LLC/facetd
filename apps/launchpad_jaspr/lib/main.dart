@@ -7,6 +7,7 @@ void main() {
   Jaspr.initializeApp();
   runApp(
     Document(
+      lang: 'en',
       title: 'Launchpad',
       head: <Component>[facetdUiStyleElement()],
       body: const LaunchpadJasprApp(),

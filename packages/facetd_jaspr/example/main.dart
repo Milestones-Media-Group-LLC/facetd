@@ -6,7 +6,9 @@ import 'package:jaspr/server.dart';
 
 void main() {
   Jaspr.initializeApp();
-  runApp(const Document(title: 'Facetd Jaspr', body: NotesJasprApp()));
+  runApp(
+    const Document(lang: 'en', title: 'Facetd Jaspr', body: NotesJasprApp()),
+  );
 }
 
 class NotesJasprApp extends StatefulComponent {
