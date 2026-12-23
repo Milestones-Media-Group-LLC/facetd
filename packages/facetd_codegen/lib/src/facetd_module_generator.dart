@@ -21,15 +21,10 @@ const _moduleTargetChecker = TypeChecker.any([
   ),
 ]);
 
-/// Generates `$<Class>Federation` (a [MicroAppModule]) for every
-/// `@MicroFrontend` or `@MicroFrontendTarget` class: regex route matching for
-/// `@MicroRoute` methods, path/query parameter extraction, transition-aware
-/// `Route`s and a `MicroBoundary` (with a per-route child scope) around every
-/// mounted route.
-class MicroModuleGenerator extends Generator {
-  const MicroModuleGenerator();
-
-  static const _emitter = FacetdFederationEmitter();
+/// Base generator that scans `@MicroFrontend` and `@MicroFrontendTarget`
+/// declarations and delegates federation emission to [emitModule].
+abstract class FacetdModuleGeneratorBase extends Generator {
+  const FacetdModuleGeneratorBase();
 
   @override
   Future<String?> generate(LibraryReader library, BuildStep buildStep) async {
@@ -58,7 +53,7 @@ class MicroModuleGenerator extends Generator {
         annotated.annotation,
         buildStep,
       );
-      outputs.add(_emit(model));
+      outputs.add(emitModule(model));
     }
 
     if (outputs.isEmpty) return null;
@@ -71,10 +66,25 @@ class MicroModuleGenerator extends Generator {
     BuildStep buildStep,
   ) async {
     final model = await readFacetdModule(element, annotation, buildStep);
-    return _emit(model);
+    return emitModule(model);
   }
 
-  String _emit(FacetdModuleModel model) {
+  /// Emits the target-specific `$<Class>Federation` source for [model].
+  String emitModule(FacetdModuleModel model);
+}
+
+/// Generates `$<Class>Federation` (a `MicroAppModule`) for every
+/// `@MicroFrontend` or `@MicroFrontendTarget` class: regex route matching for
+/// `@MicroRoute` methods, path/query parameter extraction, transition-aware
+/// `Route`s and a `MicroBoundary` (with a per-route child scope) around every
+/// mounted route.
+class MicroModuleGenerator extends FacetdModuleGeneratorBase {
+  const MicroModuleGenerator();
+
+  static const _emitter = FacetdFederationEmitter();
+
+  @override
+  String emitModule(FacetdModuleModel model) {
     return _emitter.emit(
       className: model.className,
       sourceClassName: model.sourceClassName,
