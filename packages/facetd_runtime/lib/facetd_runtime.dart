@@ -7,5 +7,6 @@ export 'src/micro_fault_reporter.dart';
 export 'src/micro_telemetry.dart';
 export 'src/runtime_value.dart';
 export 'src/capability_grants.dart';
+export 'src/composition_helpers.dart';
 export 'src/facetd_load_errors.dart';
 export 'src/facetd_loader.dart';

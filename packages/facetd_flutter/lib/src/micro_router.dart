@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:facetd_core/facetd_core.dart';
+import 'package:facetd_runtime/facetd_runtime.dart'
+    show collectDagScopeNodes, findNodeSpecByKey;
 
 import 'capability_grant_controller.dart';
 import 'dag_scope_pool.dart';
@@ -829,45 +831,12 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     MatchedChain chain,
     MicroComposition composition,
   ) {
-    final nodes = <DagScopeNode>[];
-    final seen = <NodeKey>{};
-    for (final key in chain.visited) {
-      if (!seen.add(key)) continue;
-      final spec = _findNodeSpec(key, composition);
-      if (spec is ShellNodeSpec) {
-        nodes.add(
-          DagScopeNode(key: key, configurator: composition.shellScopes[key]),
-        );
-      } else if (spec is MountNodeSpec &&
-          composition.mountScopes.containsKey(key)) {
-        nodes.add(
-          DagScopeNode(key: key, configurator: composition.mountScopes[key]),
-        );
-      }
-    }
-    return nodes;
-  }
-
-  MicroNodeSpec? _findNodeSpec(NodeKey key, MicroComposition composition) {
-    final descriptors = composition.descriptors;
-    if (descriptors.isEmpty) return null;
-    if (key.mountPath.isEmpty) {
-      for (final node in descriptors.first.nodes) {
-        if (node.id == key.nodeId) return node;
-      }
-    } else {
-      for (final descriptor in descriptors.skip(1)) {
-        for (final node in descriptor.nodes) {
-          if (node.id == key.nodeId) return node;
-        }
-      }
-    }
-    for (final descriptor in descriptors) {
-      for (final node in descriptor.nodes) {
-        if (node.id == key.nodeId) return node;
-      }
-    }
-    return null;
+    return collectDagScopeNodes(
+      chain: chain,
+      descriptors: composition.descriptors,
+      shellScopes: composition.shellScopes,
+      mountScopes: composition.mountScopes,
+    );
   }
 
   /// First shell in the visited path, if any.
@@ -893,7 +862,7 @@ class MicroRouterDelegate extends RouterDelegate<MicroRouteConfiguration>
     final prefixVisited = chain.visited.sublist(0, idx + 1);
     final caps = <String>{};
     for (final key in prefixVisited) {
-      final spec = _findNodeSpec(key, composition);
+      final spec = findNodeSpecByKey(composition.descriptors, key);
       if (spec != null && spec.requiredCaps.isNotEmpty) {
         caps.addAll(spec.requiredCaps);
       }
