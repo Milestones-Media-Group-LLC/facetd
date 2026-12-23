@@ -6,6 +6,7 @@ void main() {
   Jaspr.initializeApp();
   runApp(
     Document(
+      lang: 'en',
       title: 'Facetd Tokens (Jaspr)',
       head: <Component>[facetdUiStyleElement()],
       body: FacetdJasprThemeProvider(

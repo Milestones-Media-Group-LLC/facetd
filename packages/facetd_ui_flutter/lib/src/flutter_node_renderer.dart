@@ -200,15 +200,23 @@ Widget renderFacetdNodeToFlutter(
       :final testId,
       :final semanticsLabel,
     ) =>
-      Text(
-        text,
-        key: testId != null ? Key(testId) : null,
-        semanticsLabel: semanticsLabel,
-        style: resolveFlutterTypography(
-          tokens,
-          typography,
-        ).copyWith(color: resolveFlutterSurface(tokens, color)),
-      ),
+      () {
+        final textWidget = Text(
+          text,
+          key: testId != null ? Key(testId) : null,
+          semanticsLabel: semanticsLabel,
+          style: resolveFlutterTypography(
+            tokens,
+            typography,
+          ).copyWith(color: resolveFlutterSurface(tokens, color)),
+        );
+        final isHeading =
+            typography == FacetdTypographyRole.headingLg ||
+            typography == FacetdTypographyRole.headingMd;
+        return isHeading
+            ? Semantics(header: true, child: textWidget)
+            : textWidget;
+      }(),
 
     FacetdTextField(
       :final fieldKey,

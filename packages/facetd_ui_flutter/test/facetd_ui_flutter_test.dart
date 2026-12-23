@@ -647,6 +647,62 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'FacetdText wraps headingLg and headingMd in Semantics(header: true) and leaves body/caption non-header',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          _wrapWithBaselineTokens(
+            const FacetdColumn(
+              children: <FacetdNode>[
+                FacetdText(
+                  'Large Heading',
+                  typography: FacetdTypographyRole.headingLg,
+                  testId: 'h-lg',
+                ),
+                FacetdText(
+                  'Medium Heading',
+                  typography: FacetdTypographyRole.headingMd,
+                  testId: 'h-md',
+                ),
+                FacetdText(
+                  'Body Text',
+                  typography: FacetdTypographyRole.bodyMd,
+                  testId: 'body',
+                ),
+                FacetdText(
+                  'Caption Text',
+                  typography: FacetdTypographyRole.caption,
+                  testId: 'caption',
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(
+          tester.getSemantics(find.byKey(const Key('h-lg'))),
+          matchesSemantics(label: 'Large Heading', isHeader: true),
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('h-md'))),
+          matchesSemantics(label: 'Medium Heading', isHeader: true),
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('body'))),
+          matchesSemantics(label: 'Body Text', isHeader: false),
+        );
+        expect(
+          tester.getSemantics(find.byKey(const Key('caption'))),
+          matchesSemantics(label: 'Caption Text', isHeader: false),
+        );
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
 }
 
 Widget _wrapWithBaselineTokens(FacetdNode node, {MicroScope? scope}) {
