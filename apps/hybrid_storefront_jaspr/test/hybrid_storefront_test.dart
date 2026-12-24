@@ -26,7 +26,7 @@ void main() {
         expect(homeHtml, contains('name="description"'));
         expect(homeHtml, contains('Fast-TTFB Jaspr SSR Storefront'));
         expect(homeHtml, contains('Facetd Studio Deck'));
-        expect(homeHtml, contains('--facetd-surface-primary: #2196f3'));
+        expect(homeHtml, contains('--facetd-surface-primary: #1565c0'));
         expect(homeHtml, contains('/island_loader.js'));
 
         // Strictly zero eager Flutter Web engine or deferred chunk references.
