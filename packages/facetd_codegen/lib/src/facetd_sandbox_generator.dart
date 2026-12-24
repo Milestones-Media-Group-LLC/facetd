@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'facetd_federation_emitter.dart';
-import 'facetd_module_reader.dart';
 
 const _sandboxFrontendChecker = TypeChecker.any([
   TypeChecker.fromUrl('package:facetd_core/src/annotations.dart#MicroFrontend'),

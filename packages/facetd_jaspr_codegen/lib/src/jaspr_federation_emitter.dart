@@ -1,16 +1,16 @@
-import 'package:facetd_codegen/facetd_codegen.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 
 /// Emits the body of a `$<Class>Federation` part implementing
 /// `JasprMicroModule` (imported by the parent library).
 ///
 /// Route builders wrap the user method (or `FacetdJasprViewHost` for controller
 /// routes) in `JasprMicroBoundary` and a per-route child scope. Node ids match
-/// `facetd_codegen` descriptors so the shared graph dispatches identically.
+/// `facetd_codegen_core` descriptors so the shared graph dispatches identically.
 class JasprFederationEmitter {
   const JasprFederationEmitter();
 
-  static const onRegisterHook = FacetdFederationEmitter.onRegisterHook;
-  static final segmentToken = FacetdFederationEmitter.segmentToken;
+  static const onRegisterHook = facetdOnRegisterHook;
+  static final segmentToken = facetdSegmentToken;
 
   String emit({
     required String className,
@@ -60,7 +60,8 @@ class JasprFederationEmitter {
       targetClassName: targetClassName,
       hasOnRegisterHook: hasOnRegisterHook,
       onRegisterTakesScope: onRegisterTakesScope,
-      onRegisterHook: onRegisterHook,
+      noHookComment:
+          'No `static void $onRegisterHook(MicroContractBus bus)` hook on $targetClassName.',
     );
     buffer.writeln('}');
     return buffer.toString();
@@ -93,7 +94,7 @@ class JasprFederationEmitter {
   }) {
     final pad = ' ' * indent;
     if (route.isViewController) {
-      final factoryCall = buildRouteCallExpression(
+      final factoryCall = routeCallExpression(
         className,
         route,
         contextVar: 'viewContext',
@@ -112,7 +113,7 @@ class JasprFederationEmitter {
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
         "$pad  routeName: '${route.path}',\n"
-        '$pad  builder: (context) => ${buildRouteCallExpression(className, route)},\n'
+        '$pad  builder: (context) => ${routeCallExpression(className, route)},\n'
         '$pad)';
   }
 }
