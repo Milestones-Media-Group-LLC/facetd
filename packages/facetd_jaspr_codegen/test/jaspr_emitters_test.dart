@@ -1,3 +1,4 @@
+import 'package:build/build.dart';
 import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_codegen/facetd_codegen.dart';
 import 'package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart';
@@ -190,5 +191,45 @@ void main() {
       source,
       contains('JasprFederationRegistry get registry => app.registry;'),
     );
+  });
+
+  test('host emitter reports validation warnings via onWarning callback', () {
+    final warnings = <String>[];
+    final source = emitJasprHostLibrary(
+      const HostProgram(
+        className: 'ShopHost',
+        libraryUri: 'package:host_shell/host.dart',
+        hostNodes: [
+          PageNodeSpec(id: 'home', segments: []),
+          GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
+        ],
+      ),
+      onWarning: warnings.add,
+    );
+
+    expect(warnings, contains('ChildlessGroup(emptyGroup)'));
+    expect(source, contains('class \$ShopHostJasprMicroApp'));
+  });
+
+  test('host emitter falls back to log.warning when onWarning is omitted', () {
+    final records = <String>[];
+    final sub = log.onRecord.listen((record) {
+      records.add('${record.level.name}:${record.message}');
+    });
+    addTearDown(sub.cancel);
+
+    final source = emitJasprHostLibrary(
+      const HostProgram(
+        className: 'ShopHost',
+        libraryUri: 'package:host_shell/host.dart',
+        hostNodes: [
+          PageNodeSpec(id: 'home', segments: []),
+          GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
+        ],
+      ),
+    );
+
+    expect(records, contains('WARNING:ChildlessGroup(emptyGroup)'));
+    expect(source, contains('class \$ShopHostJasprMicroApp'));
   });
 }
