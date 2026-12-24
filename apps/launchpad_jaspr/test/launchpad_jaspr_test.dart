@@ -125,7 +125,7 @@ void main() {
     expect(actual.requiredCaps, expected.requiredCaps);
 
     final css = facetdUiStylesheet();
-    expect(css, contains('--facetd-surface-primary: #2196f3'));
+    expect(css, contains('--facetd-surface-primary: #1565c0'));
     expect(css, contains('.facetd-scaffold'));
     expect(css, contains('.facetd-app-bar'));
     expect(css, contains('.facetd-card'));
