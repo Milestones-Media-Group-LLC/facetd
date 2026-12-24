@@ -257,7 +257,6 @@ html, body {
   font-family: var(--facetd-typography-body-md-font-family);
   font-size: var(--facetd-typography-body-md-font-size);
   line-height: var(--facetd-typography-body-md-line-height);
-  outline: none;
   transition: border-color var(--facetd-motion-fast) ease;
 }
 
@@ -337,6 +336,14 @@ html, body {
   padding: var(--facetd-spacing-sm) var(--facetd-spacing-md);
   color: inherit;
   text-decoration: none;
+}
+
+button.facetd-list-tile {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
 }
 
 .facetd-list-tile:hover {
@@ -434,6 +441,28 @@ html, body {
   background-color: var(--facetd-surface-primary);
   color: var(--facetd-surface-on-primary);
   border-color: var(--facetd-surface-primary);
+}
+
+.facetd-btn:focus-visible,
+.facetd-link:focus-visible,
+.facetd-chip:focus-visible,
+.facetd-list-tile-clickable:focus-visible,
+.facetd-app-bar-back:focus-visible,
+.facetd-field-input:focus-visible {
+  outline: 2px solid var(--facetd-surface-primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .facetd-btn:focus-visible,
+  .facetd-link:focus-visible,
+  .facetd-chip:focus-visible,
+  .facetd-list-tile-clickable:focus-visible,
+  .facetd-app-bar-back:focus-visible,
+  .facetd-field-input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .facetd-image {
