@@ -60,6 +60,16 @@ String facetdUiStylesheet({
   return buffer.toString();
 }
 
+final RegExp _closingStyleTagPattern = RegExp(
+  r'</(?=style)',
+  caseSensitive: false,
+);
+
+/// Defense-in-depth neutralization of any case-insensitive `</style` sequence
+/// so no stylesheet payload can break out of an inline `<style>` element.
+String _neutralizeInlineStyleBreakout(String css) =>
+    css.replaceAll(_closingStyleTagPattern, r'<\/');
+
 /// Renders an inline `<style>` element containing [facetdUiStylesheet].
 Component facetdUiStyleElement({
   FacetdCssDesignTokens? light,
@@ -70,7 +80,11 @@ Component facetdUiStyleElement({
     tag: 'style',
     key: key,
     children: <Component>[
-      RawText(facetdUiStylesheet(light: light, dark: dark)),
+      RawText(
+        _neutralizeInlineStyleBreakout(
+          facetdUiStylesheet(light: light, dark: dark),
+        ),
+      ),
     ],
   );
 }
@@ -90,6 +104,24 @@ html, body {
   font-weight: var(--facetd-typography-body-md-font-weight);
   line-height: var(--facetd-typography-body-md-line-height);
   -webkit-font-smoothing: antialiased;
+}
+
+.facetd-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  padding: var(--facetd-spacing-sm) var(--facetd-spacing-md);
+  background-color: var(--facetd-surface-primary);
+  color: var(--facetd-surface-on-primary);
+  text-decoration: none;
+  border-radius: var(--facetd-radius-small);
+}
+
+.facetd-skip-link:focus,
+.facetd-skip-link:focus-visible {
+  left: var(--facetd-spacing-sm);
+  top: var(--facetd-spacing-sm);
 }
 
 .facetd-scaffold {
@@ -197,6 +229,7 @@ html, body {
 }
 
 .facetd-type-heading-lg {
+  margin: 0;
   font-family: var(--facetd-typography-heading-lg-font-family);
   font-size: var(--facetd-typography-heading-lg-font-size);
   font-weight: var(--facetd-typography-heading-lg-font-weight);
@@ -205,6 +238,7 @@ html, body {
 }
 
 .facetd-type-heading-md {
+  margin: 0;
   font-family: var(--facetd-typography-heading-md-font-family);
   font-size: var(--facetd-typography-heading-md-font-size);
   font-weight: var(--facetd-typography-heading-md-font-weight);
@@ -257,7 +291,6 @@ html, body {
   font-family: var(--facetd-typography-body-md-font-family);
   font-size: var(--facetd-typography-body-md-font-size);
   line-height: var(--facetd-typography-body-md-line-height);
-  outline: none;
   transition: border-color var(--facetd-motion-fast) ease;
 }
 
@@ -339,6 +372,14 @@ html, body {
   text-decoration: none;
 }
 
+button.facetd-list-tile {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+}
+
 .facetd-list-tile:hover {
   text-decoration: none;
 }
@@ -400,7 +441,8 @@ html, body {
 
 .facetd-link {
   color: var(--facetd-surface-primary);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
@@ -434,6 +476,28 @@ html, body {
   background-color: var(--facetd-surface-primary);
   color: var(--facetd-surface-on-primary);
   border-color: var(--facetd-surface-primary);
+}
+
+.facetd-btn:focus-visible,
+.facetd-link:focus-visible,
+.facetd-chip:focus-visible,
+.facetd-list-tile-clickable:focus-visible,
+.facetd-app-bar-back:focus-visible,
+.facetd-field-input:focus-visible {
+  outline: 2px solid var(--facetd-surface-primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .facetd-btn:focus-visible,
+  .facetd-link:focus-visible,
+  .facetd-chip:focus-visible,
+  .facetd-list-tile-clickable:focus-visible,
+  .facetd-app-bar-back:focus-visible,
+  .facetd-field-input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .facetd-image {

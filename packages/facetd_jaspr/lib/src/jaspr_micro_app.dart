@@ -118,78 +118,21 @@ class JasprMicroApp implements JasprMicroComposition {
 
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
-    final scopedFromScope = registry.rootScope
-        .maybeGet<graph.CapabilityGrants>();
-    final scopedFromController = grantController?.value;
-    final graph.CapabilityGrants? scopedGrants;
-    if (scopedFromController != null && scopedFromScope != null) {
-      scopedGrants = graph.CapabilityGrants(
-        <String>{...scopedFromController.caps, ...scopedFromScope.caps},
-        denied: <String>{
-          ...scopedFromController.denied,
-          ...scopedFromScope.denied,
-        },
-      );
-    } else {
-      scopedGrants = scopedFromController ?? scopedFromScope;
-    }
-
-    var effectiveMasks = mountMaskCaps;
-    var effectiveDenies = mountDeniedCaps;
-    for (final key in chain.visited) {
-      final spec = _findNodeSpec(key.nodeId);
-      if (spec is graph.MountNodeSpec) {
-        if (spec.maskCaps.isNotEmpty) {
-          if (identical(effectiveMasks, mountMaskCaps)) {
-            effectiveMasks = <graph.NodeKey, Set<String>>{...mountMaskCaps};
-          }
-          effectiveMasks[key] = <String>{
-            ...?effectiveMasks[key],
-            ...spec.maskCaps,
-          };
-        }
-        if (spec.deniedCaps.isNotEmpty) {
-          if (identical(effectiveDenies, mountDeniedCaps)) {
-            effectiveDenies = <graph.NodeKey, Set<String>>{...mountDeniedCaps};
-          }
-          effectiveDenies[key] = <String>{
-            ...?effectiveDenies[key],
-            ...spec.deniedCaps,
-          };
-        }
-      }
-    }
-
-    return graph.evaluateAcl(
+    return evaluateCompositionAcl(
       chain: chain,
+      descriptors: descriptors,
+      rootScope: registry.rootScope,
+      grantSource: grantController,
       rootGrants: rootGrants,
-      scopedGrants: scopedGrants,
       mountGrants: mountGrants,
-      mountMaskCaps: effectiveMasks,
-      mountDeniedCaps: effectiveDenies,
+      mountMaskCaps: mountMaskCaps,
+      mountDeniedCaps: mountDeniedCaps,
     );
-  }
-
-  graph.MicroNodeSpec? _findNodeSpec(String nodeId) {
-    for (final descriptor in descriptors) {
-      for (final node in descriptor.nodes) {
-        if (node.id == nodeId) return node;
-      }
-    }
-    return null;
   }
 
   @override
   String? mfeIdOf(graph.NodeKey node) {
-    if (host.nodes.any((candidate) => candidate.id == node.nodeId)) {
-      return null;
-    }
-    for (final module in modules) {
-      if (module.nodes.any((candidate) => candidate.id == node.nodeId)) {
-        return module.mfeId;
-      }
-    }
-    return null;
+    return resolveMfeIdOf(host: host, modules: modules, node: node);
   }
 
   @override

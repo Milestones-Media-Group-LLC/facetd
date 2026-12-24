@@ -59,6 +59,7 @@ final class FacetdTemplates {
         'facetd_core',
         'facetd_runtime',
         'facetd_flutter',
+        'facetd_codegen_core',
         'facetd_codegen',
         'facetd_jaspr',
         'facetd_jaspr_codegen',

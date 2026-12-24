@@ -25,7 +25,7 @@ class $HybridCheckoutIslandHostMicroApp {
     String initialLocation = '/',
     CapabilityGrantController? grantController,
     CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),
-    WidgetBuilder? fallbackBuilder,
+    MicroBoundaryErrorBuilder? errorBuilder,
     MicroCapabilityDeniedBuilder? deniedBuilder,
     Locale? localeOverride,
   }) : app = MicroApp(
@@ -54,7 +54,7 @@ class $HybridCheckoutIslandHostMicroApp {
          initialLocation: initialLocation,
          grantController: grantController,
          revocationStrategy: revocationStrategy,
-         fallbackBuilder: fallbackBuilder,
+         errorBuilder: errorBuilder,
          deniedBuilder: deniedBuilder,
          localeOverride: localeOverride,
        );

@@ -5,6 +5,7 @@ import 'package:facetd_runtime/facetd_runtime.dart';
 import 'package:hybrid_island_bridge/hybrid_island_bridge.dart';
 import 'package:hybrid_storefront_jaspr/hybrid_storefront_app.dart';
 import 'package:hybrid_storefront_jaspr/ssr_renderer.dart';
+import 'package:jaspr/dom.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
 void main() {
@@ -15,11 +16,17 @@ void main() {
       'renders indexable HTML on / and /catalog without Flutter Web engine',
       () async {
         final homeHtml = await renderStorefrontSsr(route: '/');
+        expect(homeHtml, contains('<html lang="en">'));
         expect(homeHtml, contains('<title>'));
+        expect(homeHtml, contains('href="#main-content"'));
+        expect(homeHtml, contains('class="facetd-skip-link"'));
+        expect(homeHtml, contains('id="main-content"'));
+        expect(homeHtml, contains('tabindex="-1"'));
+        expect(homeHtml, contains('aria-current="page"'));
         expect(homeHtml, contains('name="description"'));
         expect(homeHtml, contains('Fast-TTFB Jaspr SSR Storefront'));
         expect(homeHtml, contains('Facetd Studio Deck'));
-        expect(homeHtml, contains('--facetd-surface-primary: #2196f3'));
+        expect(homeHtml, contains('--facetd-surface-primary: #1565c0'));
         expect(homeHtml, contains('/island_loader.js'));
 
         // Strictly zero eager Flutter Web engine or deferred chunk references.
@@ -34,6 +41,19 @@ void main() {
         expect(catalogHtml, isNot(contains('flutter_bootstrap.js')));
         expect(catalogHtml, isNot(contains('main.dart.js')));
         expect(catalogHtml, isNot(contains('canvaskit')));
+
+        // Valid button classes, nav target size rules, and focus rings.
+        for (final html in <String>[homeHtml, catalogHtml]) {
+          expect(html, isNot(contains('facetd-btn-primary')));
+          expect(html, isNot(contains('facetd-btn-secondary')));
+          expect(html, isNot(contains('--facetd-spacing-xs')));
+          expect(html, contains('facetd-btn-filled'));
+          expect(html, contains('facetd-btn-outlined'));
+          expect(html, contains('min-height: 24px;'));
+          expect(html, contains('min-width: 24px;'));
+          expect(html, contains('.hybrid-nav a:focus-visible'));
+          expect(html, contains('outline: 2px solid var(--facetd-surface-on-primary);'));
+        }
       },
     );
 
@@ -211,5 +231,54 @@ void main() {
       expect(first.hasCheckoutAccess, isTrue);
       expect(second.hasCheckoutAccess, isFalse);
     });
+
+    testComponents(
+      'HybridStorefrontApp updates aria-current="page" across route transitions',
+      (tester) async {
+        final session = HybridStorefrontSession(
+          initialGrants: const CapabilityGrants(<String>{
+            checkoutAccessCapability,
+          }),
+        );
+        addTearDown(session.dispose);
+
+        tester.pumpComponent(HybridStorefrontApp(session: session));
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+
+        a navLink(String label) => find
+            .ancestor(of: find.text(label), matching: find.byType(a))
+            .evaluate()
+            .single
+            .component as a;
+
+        expect(navLink('Home').attributes?['aria-current'], 'page');
+        expect(navLink('Catalog MFE').attributes?['aria-current'], isNull);
+        expect(navLink('Checkout Island').attributes?['aria-current'], isNull);
+
+        await tester.click(
+          find.ancestor(of: find.text('Catalog MFE'), matching: find.tag('a')),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+
+        expect(navLink('Home').attributes?['aria-current'], isNull);
+        expect(navLink('Catalog MFE').attributes?['aria-current'], 'page');
+        expect(navLink('Checkout Island').attributes?['aria-current'], isNull);
+
+        await tester.click(
+          find.ancestor(
+            of: find.text('Checkout Island'),
+            matching: find.tag('a'),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+
+        expect(navLink('Home').attributes?['aria-current'], isNull);
+        expect(navLink('Catalog MFE').attributes?['aria-current'], isNull);
+        expect(navLink('Checkout Island').attributes?['aria-current'], 'page');
+      },
+    );
   });
 }

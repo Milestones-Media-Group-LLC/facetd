@@ -175,14 +175,20 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
     if (mounted) setState(() {});
   }
 
+  void _onLocationChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
     _session.addListener(_onSessionChanged);
+    _locationController.addListener(_onLocationChanged);
   }
 
   @override
   void dispose() {
+    _locationController.removeListener(_onLocationChanged);
     _session.removeListener(_onSessionChanged);
     if (component.session == null) {
       unawaited(_session.dispose());
@@ -193,6 +199,12 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
   @override
   Component build(BuildContext context) {
     final granted = _session.hasCheckoutAccess;
+    final currentPath = Uri.parse(_locationController.location).path;
+    final isHome = currentPath.isEmpty || currentPath == '/';
+    final isCatalog =
+        currentPath == CatalogRoutes.catalog ||
+        currentPath.startsWith('${CatalogRoutes.catalog}/');
+    final isCheckout = currentPath.startsWith('/checkout');
     return FacetdJasprThemeProvider(
       tokens: FacetdCssDesignTokens.baseline(),
       darkTokens: FacetdCssDesignTokens.dark(),
@@ -200,6 +212,11 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
       child: div(
         <Component>[
           raw('<style>${hybridStorefrontStylesheet()}</style>'),
+          const a(
+            <Component>[Component.text('Skip to main content')],
+            href: '#main-content',
+            classes: 'facetd-skip-link',
+          ),
           header(<Component>[
             const div(<Component>[
               Component.text('Facetd Hybrid Storefront (Jaspr SSR)'),
@@ -209,6 +226,9 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
                 a(
                   const <Component>[Component.text('Home')],
                   href: '/',
+                  attributes: isHome
+                      ? const <String, String>{'aria-current': 'page'}
+                      : null,
                   events: <String, EventCallback>{
                     'click': (_) => _locationController.go('/'),
                   },
@@ -216,6 +236,9 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
                 a(
                   const <Component>[Component.text('Catalog MFE')],
                   href: CatalogRoutes.catalog,
+                  attributes: isCatalog
+                      ? const <String, String>{'aria-current': 'page'}
+                      : null,
                   events: <String, EventCallback>{
                     'click': (_) =>
                         _locationController.go(CatalogRoutes.catalog),
@@ -224,6 +247,9 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
                 a(
                   const <Component>[Component.text('Checkout Island')],
                   href: CheckoutRoutes.cart(_session.activeCartId),
+                  attributes: isCheckout
+                      ? const <String, String>{'aria-current': 'page'}
+                      : null,
                   events: <String, EventCallback>{
                     'click': (_) => _locationController.go(
                       CheckoutRoutes.cart(_session.activeCartId),
@@ -257,8 +283,9 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
               },
             ),
           ], classes: 'hybrid-topbar'),
-          main_(<Component>[
-            div(<Component>[
+          main_(
+            <Component>[
+              div(<Component>[
               span(
                 <Component>[
                   Component.text('Cart items: ${_session.cartItemCount}'),
@@ -306,7 +333,11 @@ class _HybridStorefrontAppState extends State<HybridStorefrontApp> {
                 <Component>[],
                 attributes: <String, String>{'data-payment-log': ''},
               ),
-          ], classes: 'hybrid-main'),
+            ],
+            id: 'main-content',
+            classes: 'hybrid-main',
+            attributes: const <String, String>{'tabindex': '-1'},
+          ),
         ],
         classes: 'hybrid-shell',
         attributes: component.dark
@@ -341,13 +372,13 @@ class _StorefrontHomeView extends StatelessComponent {
           div(<Component>[
             button(
               const <Component>[Component.text('Browse Catalog MFE')],
-              classes: 'facetd-btn facetd-btn-primary',
+              classes: 'facetd-btn facetd-btn-filled',
               attributes: const <String, String>{'type': 'button'},
               onClick: () => nav?.push(CatalogRoutes.catalog),
             ),
             button(
               const <Component>[Component.text('Open Checkout Island')],
-              classes: 'facetd-btn facetd-btn-secondary',
+              classes: 'facetd-btn facetd-btn-outlined',
               attributes: const <String, String>{'type': 'button'},
               onClick: () =>
                   nav?.push(CheckoutRoutes.cart(session.activeCartId)),
@@ -440,7 +471,7 @@ class _FlutterIslandSlotState extends State<FlutterIslandSlot> {
           div(<Component>[
             button(
               const <Component>[Component.text('Launch Flutter Island')],
-              classes: 'facetd-btn facetd-btn-primary',
+              classes: 'facetd-btn facetd-btn-filled',
               attributes: const <String, String>{
                 'type': 'button',
                 'data-activate-island': 'true',

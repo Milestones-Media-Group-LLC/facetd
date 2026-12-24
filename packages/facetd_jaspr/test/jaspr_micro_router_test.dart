@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
@@ -331,6 +333,182 @@ void main() {
       expect(find.text('home'), findsOneComponent);
     },
   );
+
+  group('WCAG 4.1.3 live regions and alert roles on router fallbacks', () {
+    testComponents(
+      'default loading fallback exposes role=status and aria-live=polite',
+      (tester) async {
+        final loadCompleter = Completer<void>();
+        final app = JasprMicroApp(
+          bus: MicroContractBus(),
+          host: _host,
+          modules: const [_catalog],
+          addressBindings: const {'catalog': 'catalog'},
+          rootGrants: const {'admin'},
+          hostBuilders: {
+            'home': (context, params) => const div([Component.text('home')]),
+          },
+          loaders: {'catalog': () => loadCompleter.future},
+          moduleBuilders: {'catalog': (scope) => _CatalogModule(scope)},
+        );
+        addTearDown(app.registry.dispose);
+
+        tester.pumpComponent(
+          JasprMicroRouter(app: app, initialLocation: '/app/product'),
+        );
+        await tester.pump();
+
+        final loadingDiv = find
+            .ancestor(
+              of: find.text('Loading catalog'),
+              matching: find.byType(div),
+            )
+            .evaluate()
+            .single
+            .component as div;
+        expect(loadingDiv.attributes?['data-facetd-loading'], 'true');
+        expect(loadingDiv.attributes?['role'], 'status');
+        expect(loadingDiv.attributes?['aria-live'], 'polite');
+
+        loadCompleter.complete();
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+        expect(find.text('catalog product'), findsOneComponent);
+      },
+    );
+
+    testComponents(
+      'denied, not-found, failed, rejected, and missing-host-builder fallbacks expose role=alert',
+      (tester) async {
+        // Denied fallback
+        final deniedApp = _app(rootGrants: const {});
+        addTearDown(deniedApp.registry.dispose);
+        tester.pumpComponent(
+          JasprMicroRouter(
+            key: const ValueKey<String>('denied'),
+            app: deniedApp,
+            initialLocation: '/app/product',
+          ),
+        );
+        await tester.pump();
+        final deniedDiv = find
+            .ancestor(of: find.text('Access denied'), matching: find.byType(div))
+            .evaluate()
+            .single
+            .component as div;
+        expect(deniedDiv.attributes?['role'], 'alert');
+
+        // Not-found fallback
+        final notFoundApp = _app(rootGrants: const {'admin'});
+        addTearDown(notFoundApp.registry.dispose);
+        tester.pumpComponent(
+          JasprMicroRouter(
+            key: const ValueKey<String>('not-found'),
+            app: notFoundApp,
+            initialLocation: '/does-not-exist',
+          ),
+        );
+        await tester.pump();
+        final notFoundDiv = find
+            .ancestor(
+              of: find.text('Not found: /does-not-exist'),
+              matching: find.byType(div),
+            )
+            .evaluate()
+            .single
+            .component as div;
+        expect(notFoundDiv.attributes?['role'], 'alert');
+
+        // Missing host builder fallback
+        final missingHostApp = JasprMicroApp(
+          bus: MicroContractBus(),
+          host: _host,
+          modules: const [_catalog],
+          addressBindings: const {'catalog': 'catalog'},
+          rootGrants: const {'admin'},
+          hostBuilders: const {},
+          loaders: {'catalog': () async {}},
+          moduleBuilders: {'catalog': (scope) => _CatalogModule(scope)},
+        );
+        addTearDown(missingHostApp.registry.dispose);
+        tester.pumpComponent(
+          JasprMicroRouter(
+            key: const ValueKey<String>('missing-host'),
+            app: missingHostApp,
+            initialLocation: '/home',
+          ),
+        );
+        await tester.pump();
+        final missingHostDiv = find
+            .ancestor(
+              of: find.text('Not found: /home'),
+              matching: find.byType(div),
+            )
+            .evaluate()
+            .single
+            .component as div;
+        expect(missingHostDiv.attributes?['role'], 'alert');
+
+        // Failed chunk load fallback
+        final failedApp = JasprMicroApp(
+          bus: MicroContractBus(),
+          host: _host,
+          modules: const [_catalog],
+          addressBindings: const {'catalog': 'catalog'},
+          rootGrants: const {'admin'},
+          hostBuilders: {
+            'home': (context, params) => const div([Component.text('home')]),
+          },
+          loaders: {'catalog': () async => throw StateError('chunk offline')},
+          moduleBuilders: {'catalog': (scope) => _CatalogModule(scope)},
+        );
+        addTearDown(failedApp.registry.dispose);
+        tester.pumpComponent(
+          JasprMicroRouter(
+            key: const ValueKey<String>('failed'),
+            app: failedApp,
+            initialLocation: '/app/product',
+          ),
+        );
+        try {
+          await failedApp.chunks.load('catalog');
+        } catch (_) {}
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+        final failedDiv = find
+            .ancestor(
+              of: find.text('Failed to load MFE: Bad state: chunk offline'),
+              matching: find.byType(div),
+            )
+            .evaluate()
+            .single
+            .component as div;
+        expect(failedDiv.attributes?['role'], 'alert');
+
+        // Rejected guard fallback
+        final rejectedApp = _app(
+          rootGrants: const {'admin'},
+          guards: [CallbackJasprRouteGuard((location) => false)],
+        );
+        addTearDown(rejectedApp.registry.dispose);
+        tester.pumpComponent(
+          JasprMicroRouter(
+            key: const ValueKey<String>('rejected'),
+            app: rejectedApp,
+            initialLocation: '/app/product',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await tester.pump();
+        final rejectedDiv = find
+            .ancestor(of: find.text('Route blocked'), matching: find.byType(div))
+            .evaluate()
+            .single
+            .component as div;
+        expect(rejectedDiv.attributes?['role'], 'alert');
+      },
+    );
+  });
 }
 
 JasprMicroApp _app({

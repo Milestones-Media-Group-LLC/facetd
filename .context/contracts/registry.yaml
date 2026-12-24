@@ -83,7 +83,8 @@ contracts:
       - packages/facetd_core/lib/src/host.dart
       - packages/facetd_core/lib/src/mermaid.dart
     implementation:
-      - packages/facetd_codegen/lib/src/facetd_descriptor_emitter.dart
+      - packages/facetd_codegen_core/lib/src/facetd_descriptor_emitter.dart
+      - packages/facetd_codegen_core/lib/src/facetd_host_emitter_core.dart
       - packages/facetd_codegen/lib/src/facetd_host_emitter.dart
       - packages/facetd_jaspr_codegen/lib/src/jaspr_host_emitter.dart
       - packages/facetd_flutter/lib/src/micro_app.dart
@@ -101,6 +102,7 @@ contracts:
       - apps/launchpad_jaspr/lib/app.jaspr_host.g.dart
     consumers:
       - facetd_core
+      - facetd_codegen_core
       - facetd_codegen
       - facetd_jaspr_codegen
       - facetd_flutter
@@ -117,6 +119,7 @@ contracts:
     verification:
       - packages/facetd_core/test/graph_test.dart
       - packages/facetd_core/test/mermaid_test.dart
+      - packages/facetd_codegen_core/test/facetd_codegen_core_test.dart
       - packages/facetd_codegen/test/facetd_descriptor_test.dart
       - packages/facetd_codegen/test/facetd_host_test.dart
       - packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart

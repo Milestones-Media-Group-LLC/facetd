@@ -86,7 +86,6 @@ Future<MicroScope> pumpFacetdRoute(
   MicroScope? scope,
   ThemeData? theme,
   Locale? locale,
-  @Deprecated('Use errorBuilder instead.') WidgetBuilder? fallbackBuilder,
   MicroBoundaryErrorBuilder? errorBuilder,
   int maxRetries = 3,
   bool resetScopeOnRetry = false,
@@ -106,7 +105,6 @@ Future<MicroScope> pumpFacetdRoute(
       localizationsDelegates: const [FacetdLocalizations.delegate],
       home: MicroBoundary(
         scope: effectiveScope,
-        fallbackBuilder: fallbackBuilder,
         errorBuilder: errorBuilder,
         maxRetries: maxRetries,
         resetScopeOnRetry: resetScopeOnRetry,

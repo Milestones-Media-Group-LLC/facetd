@@ -34,6 +34,7 @@ Future<String> renderStorefrontSsr({
     }
     final result = await renderComponent(
       Document(
+        lang: 'en',
         title: title,
         meta: <String, String>{
           'description': description,
