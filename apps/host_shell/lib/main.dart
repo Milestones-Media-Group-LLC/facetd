@@ -319,6 +319,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     text: 'cart_premium_99',
   );
   bool _isProcessingConcurrency = false;
+  bool _isAnimationPaused = false;
   String _concurrencyResult = '';
   late final AnimationController _animController;
   StreamSubscription<MicroEvent>? _eventSubscription;
@@ -333,7 +334,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat();
+    );
 
     final rootScope = widget.registry.rootScope;
     _traceSink = rootScope.maybeGet<InMemoryTelemetrySink>()
@@ -346,6 +347,30 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _receiptSubscription = widget.bus.on<ReceiptGeneratedEvent>().listen(
       _onReceiptGenerated,
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimationState();
+  }
+
+  void _syncAnimationState() {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations || _isAnimationPaused) {
+      if (_animController.isAnimating) {
+        _animController.stop();
+      }
+    } else if (!_animController.isAnimating) {
+      _animController.repeat();
+    }
+  }
+
+  void _toggleAnimation() {
+    setState(() {
+      _isAnimationPaused = !_isAnimationPaused;
+    });
+    _syncAnimationState();
   }
 
   @override
@@ -759,6 +784,34 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                               ),
                         ),
                       ),
+                      Builder(
+                        builder: (context) {
+                          final disableAnimations =
+                              MediaQuery.disableAnimationsOf(context);
+                          final isPaused =
+                              disableAnimations || _isAnimationPaused;
+                          return IconButton(
+                            key: const Key('toggle_sync_animation'),
+                            onPressed: disableAnimations
+                                ? null
+                                : _toggleAnimation,
+                            icon: Icon(
+                              isPaused ? Icons.play_arrow : Icons.pause,
+                              color: tokens.resolveSurface(
+                                disableAnimations
+                                    ? tokens.surfaceTextSecondary
+                                    : tokens.surfacePrimary,
+                              ),
+                            ),
+                            tooltip: disableAnimations
+                                ? 'Sync animation paused (reduced motion)'
+                                : isPaused
+                                ? 'Resume sync animation'
+                                : 'Pause sync animation',
+                          );
+                        },
+                      ),
+                      SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
                       ElevatedButton(
                         onPressed: _isProcessingConcurrency
                             ? null

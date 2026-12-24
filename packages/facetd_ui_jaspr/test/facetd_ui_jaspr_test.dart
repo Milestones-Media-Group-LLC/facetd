@@ -605,4 +605,146 @@ void main() {
       expect(autoAudio.autoplay, isTrue);
     },
   );
+
+  testComponents(
+    'WCAG 2.2 semantics: headings, skip link, aria-describedby, aria-busy, and stylesheet resets',
+    (tester) async {
+      tester.pumpComponent(
+        Builder(
+          builder: (context) => renderFacetdNodeToJaspr(
+            context,
+            const FacetdScaffold(
+              title: 'Storefront',
+              body: FacetdColumn(
+                children: <FacetdNode>[
+                  FacetdText(
+                    'Section Title',
+                    typography: FacetdTypographyRole.headingLg,
+                    testId: 'heading-lg',
+                  ),
+                  FacetdText(
+                    'Subsection Title',
+                    typography: FacetdTypographyRole.headingMd,
+                    testId: 'heading-md',
+                  ),
+                  FacetdText(
+                    'Body copy',
+                    typography: FacetdTypographyRole.bodyMd,
+                    testId: 'body-md',
+                  ),
+                  FacetdText(
+                    'Caption copy',
+                    typography: FacetdTypographyRole.caption,
+                    testId: 'caption',
+                  ),
+                  FacetdTextField(
+                    fieldKey: 'email',
+                    label: 'Email',
+                    errorText: 'Invalid email address',
+                  ),
+                  FacetdTextField(fieldKey: 'notes', label: 'Notes'),
+                  FacetdButton(
+                    label: 'Submitting',
+                    loading: true,
+                    testId: 'busy-btn',
+                  ),
+                  FacetdButton(label: 'Idle', testId: 'idle-btn'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Skip link and main landmark target.
+      final skipLink = find
+          .byElementPredicate(
+            (el) =>
+                el.component is a &&
+                (el.component as a).classes == 'facetd-skip-link',
+          )
+          .evaluate()
+          .single
+          .component as a;
+      expect(skipLink.href, '#main-content');
+
+      final mainLandmark = find.byType(main_).evaluate().single.component as main_;
+      expect(mainLandmark.id, 'main-content');
+      expect(mainLandmark.attributes?['tabindex'], '-1');
+
+      // Semantic headings: h1 for scaffold title, h2 for headingLg, h3 for headingMd, span for body/caption.
+      expect(
+        find.ancestor(of: find.text('Storefront'), matching: find.tag('h1')),
+        findsOneComponent,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('heading-lg')).evaluate().single.component,
+        isA<h2>(),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('heading-md')).evaluate().single.component,
+        isA<h3>(),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('body-md')).evaluate().single.component,
+        isA<span>(),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('caption')).evaluate().single.component,
+        isA<span>(),
+      );
+
+      // FacetdTextField links error message via id and aria-describedby.
+      final emailInput = find
+          .byKey(const ValueKey<String>('field:email'))
+          .evaluate()
+          .single
+          .component as input<String>;
+      expect(emailInput.attributes?['aria-invalid'], 'true');
+      expect(emailInput.attributes?['aria-describedby'], 'email-error');
+
+      final errorSpan = find
+          .ancestor(
+            of: find.text('Invalid email address'),
+            matching: find.byType(span),
+          )
+          .evaluate()
+          .single
+          .component as span;
+      expect(errorSpan.id, 'email-error');
+      expect(errorSpan.attributes?['role'], 'alert');
+
+      final notesInput = find
+          .byKey(const ValueKey<String>('field:notes'))
+          .evaluate()
+          .single
+          .component as input<String>;
+      expect(notesInput.attributes?['aria-invalid'], isNull);
+      expect(notesInput.attributes?['aria-describedby'], isNull);
+
+      // Loading FacetdButton exposes aria-busy="true".
+      final busyBtn = find
+          .byKey(const ValueKey<String>('busy-btn'))
+          .evaluate()
+          .single
+          .component as button;
+      expect(busyBtn.disabled, isTrue);
+      expect(busyBtn.attributes?['aria-busy'], 'true');
+
+      final idleBtn = find
+          .byKey(const ValueKey<String>('idle-btn'))
+          .evaluate()
+          .single
+          .component as button;
+      expect(idleBtn.attributes?['aria-busy'], isNull);
+
+      // Stylesheet includes skip-link rules and heading margin resets.
+      final css = facetdUiStylesheet();
+      expect(css, contains('.facetd-skip-link'));
+      expect(css, contains('.facetd-skip-link:focus'));
+      expect(css, contains('.facetd-type-heading-lg {\n  margin: 0;'));
+      expect(css, contains('.facetd-type-heading-md {\n  margin: 0;'));
+    },
+  );
 }

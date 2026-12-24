@@ -52,6 +52,11 @@ Component _renderFacetdNodeToJaspr(
     ) =>
       div(
         <Component>[
+          const a(
+            <Component>[Component.text('Skip to main content')],
+            href: '#main-content',
+            classes: 'facetd-skip-link',
+          ),
           if (title != null || showBackButton || actions.isNotEmpty)
             header(<Component>[
               if (showBackButton)
@@ -66,7 +71,7 @@ Component _renderFacetdNodeToJaspr(
                   },
                 ),
               if (title != null)
-                span(
+                h1(
                   <Component>[Component.text(title)],
                   classes:
                       'facetd-app-bar-title ${FacetdTypographyRole.headingMd.cssClass}',
@@ -76,7 +81,12 @@ Component _renderFacetdNodeToJaspr(
                   for (final action in actions) render(action),
                 ], classes: 'facetd-app-bar-actions'),
             ], classes: 'facetd-app-bar'),
-          main_(<Component>[render(body)], classes: 'facetd-scaffold-body'),
+          main_(
+            <Component>[render(body)],
+            id: 'main-content',
+            classes: 'facetd-scaffold-body',
+            attributes: const <String, String>{'tabindex': '-1'},
+          ),
         ],
         classes: 'facetd-scaffold',
         styles: Styles(
@@ -170,16 +180,39 @@ Component _renderFacetdNodeToJaspr(
       :final testId,
       :final semanticsLabel,
     ) =>
-      span(
-        <Component>[Component.text(text)],
-        key: testId != null ? ValueKey<String>(testId) : null,
-        classes: typography.cssClass,
-        styles: Styles(raw: <String, String>{'color': color.cssVar}),
-        attributes: <String, String>{
+      () {
+        final children = <Component>[Component.text(text)];
+        final key = testId != null ? ValueKey<String>(testId) : null;
+        final classes = typography.cssClass;
+        final styles = Styles(raw: <String, String>{'color': color.cssVar});
+        final attributes = <String, String>{
           'data-testid': ?testId,
           'aria-label': ?semanticsLabel,
-        },
-      ),
+        };
+        return switch (typography) {
+          FacetdTypographyRole.headingLg => h2(
+            children,
+            key: key,
+            classes: classes,
+            styles: styles,
+            attributes: attributes,
+          ),
+          FacetdTypographyRole.headingMd => h3(
+            children,
+            key: key,
+            classes: classes,
+            styles: styles,
+            attributes: attributes,
+          ),
+          FacetdTypographyRole.bodyMd || FacetdTypographyRole.caption => span(
+            children,
+            key: key,
+            classes: classes,
+            styles: styles,
+            attributes: attributes,
+          ),
+        };
+      }(),
 
     FacetdTextField(
       :final fieldKey,
@@ -192,6 +225,7 @@ Component _renderFacetdNodeToJaspr(
       :final onSubmitted,
     ) =>
       () {
+        final errorId = '$fieldKey-error';
         final inputComponent = input<String>(
           key: ValueKey<String>('field:$fieldKey'),
           id: fieldKey,
@@ -205,6 +239,7 @@ Component _renderFacetdNodeToJaspr(
             'data-testid': fieldKey,
             'placeholder': ?placeholder,
             if (errorText != null) 'aria-invalid': 'true',
+            if (errorText != null) 'aria-describedby': errorId,
           },
         );
         return div(
@@ -233,6 +268,7 @@ Component _renderFacetdNodeToJaspr(
             if (errorText != null)
               span(
                 <Component>[Component.text(errorText)],
+                id: errorId,
                 classes: 'facetd-field-error',
                 attributes: const <String, String>{'role': 'alert'},
               ),
@@ -282,6 +318,10 @@ Component _renderFacetdNodeToJaspr(
                 : null,
           );
         }
+        final buttonAttributes = <String, String>{
+          'data-testid': ?testId,
+          if (loading) 'aria-busy': 'true',
+        };
         return button(
           children,
           key: key,
@@ -289,7 +329,7 @@ Component _renderFacetdNodeToJaspr(
           classes: classes,
           disabled: !enabled || loading,
           onClick: (enabled && !loading) ? onPressed : null,
-          attributes: attributes,
+          attributes: buttonAttributes.isEmpty ? null : buttonAttributes,
         );
       }(),
 

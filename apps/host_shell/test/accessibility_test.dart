@@ -231,4 +231,92 @@ void main() {
       }
     });
   });
+
+  group('WCAG 2.2.2 reduced-motion and pause/resume controls', () {
+    testWidgets(
+      'sync animation halts when MediaQuery.disableAnimations is true',
+      (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+
+        final bus = MicroContractBus();
+        final registry = buildHostRegistry(bus);
+        addTearDown(() async {
+          await registry.dispose();
+          bus.dispose();
+        });
+
+        await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+        await tester.pump();
+
+        final rotation = tester.widget<RotationTransition>(
+          find.ancestor(
+            of: find.byIcon(Icons.sync),
+            matching: find.byType(RotationTransition),
+          ),
+        );
+        final initialTurns = rotation.turns.value;
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(rotation.turns.value, equals(initialTurns));
+
+        final toggle = tester.widget<IconButton>(
+          find.byKey(const Key('toggle_sync_animation')),
+        );
+        expect(toggle.onPressed, isNull);
+        expect(toggle.tooltip, 'Sync animation paused (reduced motion)');
+      },
+    );
+
+    testWidgets(
+      'pause and resume button stops and restarts the sync animation',
+      (tester) async {
+        final bus = MicroContractBus();
+        final registry = buildHostRegistry(bus);
+        addTearDown(() async {
+          await registry.dispose();
+          bus.dispose();
+        });
+
+        await tester.pumpWidget(ShowcaseHostApp(registry: registry));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final rotation = tester.widget<RotationTransition>(
+          find.ancestor(
+            of: find.byIcon(Icons.sync),
+            matching: find.byType(RotationTransition),
+          ),
+        );
+        final runningStart = rotation.turns.value;
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(rotation.turns.value, isNot(equals(runningStart)));
+
+        // Pause the sync animation.
+        final toggleFinder = find.byKey(const Key('toggle_sync_animation'));
+        await tester.ensureVisible(toggleFinder);
+        await tester.tap(toggleFinder);
+        await tester.pump();
+
+        final pausedValue = rotation.turns.value;
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(rotation.turns.value, equals(pausedValue));
+        expect(
+          tester.widget<IconButton>(toggleFinder).tooltip,
+          'Resume sync animation',
+        );
+
+        // Resume the sync animation.
+        await tester.tap(toggleFinder);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(rotation.turns.value, isNot(equals(pausedValue)));
+        expect(
+          tester.widget<IconButton>(toggleFinder).tooltip,
+          'Pause sync animation',
+        );
+      },
+    );
+  });
 }
