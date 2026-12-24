@@ -308,7 +308,7 @@ String _emit(PreparedHostProgram prepared) {
     ..writeln(
       '    CapabilityRevocationStrategy revocationStrategy = const PreserveInPlace(),',
     )
-    ..writeln('    WidgetBuilder? fallbackBuilder,')
+    ..writeln('    MicroBoundaryErrorBuilder? errorBuilder,')
     ..writeln('    MicroCapabilityDeniedBuilder? deniedBuilder,')
     ..writeln('    Locale? localeOverride,')
     ..writeln('  }) : app = MicroApp(')
@@ -433,7 +433,7 @@ String _emit(PreparedHostProgram prepared) {
     ..writeln('         initialLocation: initialLocation,')
     ..writeln('         grantController: grantController,')
     ..writeln('         revocationStrategy: revocationStrategy,')
-    ..writeln('         fallbackBuilder: fallbackBuilder,')
+    ..writeln('         errorBuilder: errorBuilder,')
     ..writeln('         deniedBuilder: deniedBuilder,')
     ..writeln('         localeOverride: localeOverride,')
     ..writeln('       );')

@@ -41,6 +41,19 @@ void main() {
         expect(catalogHtml, isNot(contains('flutter_bootstrap.js')));
         expect(catalogHtml, isNot(contains('main.dart.js')));
         expect(catalogHtml, isNot(contains('canvaskit')));
+
+        // Valid button classes, nav target size rules, and focus rings.
+        for (final html in <String>[homeHtml, catalogHtml]) {
+          expect(html, isNot(contains('facetd-btn-primary')));
+          expect(html, isNot(contains('facetd-btn-secondary')));
+          expect(html, isNot(contains('--facetd-spacing-xs')));
+          expect(html, contains('facetd-btn-filled'));
+          expect(html, contains('facetd-btn-outlined'));
+          expect(html, contains('min-height: 24px;'));
+          expect(html, contains('min-width: 24px;'));
+          expect(html, contains('.hybrid-nav a:focus-visible'));
+          expect(html, contains('outline: 2px solid var(--facetd-surface-on-primary);'));
+        }
       },
     );
 
