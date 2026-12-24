@@ -26,6 +26,10 @@
           "$value": "#9E9E9E",
           "$type": "color"
         },
+        "600": {
+          "$value": "#757575",
+          "$type": "color"
+        },
         "700": {
           "$value": "#616161",
           "$type": "color"
@@ -50,6 +54,10 @@
         },
         "500": {
           "$value": "#2196F3",
+          "$type": "color"
+        },
+        "800": {
+          "$value": "#1565C0",
           "$type": "color"
         }
       },
@@ -188,11 +196,11 @@
         "$type": "color"
       },
       "primary": {
-        "$value": "{primitive.color.blue.500}",
+        "$value": "{primitive.color.blue.800}",
         "$type": "color"
       },
       "onPrimary": {
-        "$value": "{primitive.color.gray.900}",
+        "$value": "{primitive.color.white}",
         "$type": "color",
         "$description": "Text and icons drawn on surface.primary (WCAG AA ≥ 4.5:1)."
       },
@@ -215,7 +223,7 @@
         "$type": "color"
       },
       "border": {
-        "$value": "{primitive.color.gray.300}",
+        "$value": "{primitive.color.gray.600}",
         "$type": "color"
       }
     },
@@ -358,7 +366,7 @@
           "$type": "color"
         },
         "border": {
-          "$value": "{primitive.color.gray.700}",
+          "$value": "{primitive.color.gray.600}",
           "$type": "color"
         }
       }
