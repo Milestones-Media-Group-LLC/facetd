@@ -330,6 +330,7 @@ class _FileContext {
     'facetd_ui',
     'facetd_ui_jaspr',
     'facetd_jaspr',
+    'facetd_codegen_core',
     'facetd_jaspr_codegen',
   };
 
