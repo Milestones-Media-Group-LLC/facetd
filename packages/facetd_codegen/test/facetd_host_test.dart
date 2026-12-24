@@ -274,6 +274,9 @@ void main() {
         expect(source, contains('initialLocation: initialLocation,'));
         expect(source, contains('grantController: grantController,'));
         expect(source, contains('revocationStrategy: revocationStrategy,'));
+        expect(source, contains('MicroBoundaryErrorBuilder? errorBuilder,'));
+        expect(source, contains('errorBuilder: errorBuilder,'));
+        expect(source, isNot(contains('fallbackBuilder')));
         expect(source, isNot(contains('shellBuilders:')));
       },
     );
