@@ -13,10 +13,10 @@ dependencies:
   catalog_contract: any
   checkout_contract: any
   checkout_mfe: any
-  facetd_core: any
-  facetd_flutter: any
-  facetd_runtime: any
-  facetd_tokens_flutter: any
+  facetd_core: ^0.3.0
+  facetd_flutter: ^0.3.0
+  facetd_runtime: ^0.3.0
+  facetd_tokens_flutter: ^0.3.0
   flutter:
     sdk: flutter
   hybrid_island_bridge: any
@@ -25,7 +25,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.4.0
-  facetd_codegen: any
+  facetd_codegen: ^0.3.0
   flutter_test:
     sdk: flutter
 
