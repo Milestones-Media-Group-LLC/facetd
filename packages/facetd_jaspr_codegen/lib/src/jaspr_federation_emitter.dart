@@ -1,16 +1,16 @@
-import 'package:facetd_codegen/facetd_codegen.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 
 /// Emits the body of a `$<Class>Federation` part implementing
 /// `JasprMicroModule` (imported by the parent library).
 ///
 /// Route builders wrap the user method (or `FacetdJasprViewHost` for controller
 /// routes) in `JasprMicroBoundary` and a per-route child scope. Node ids match
-/// `facetd_codegen` descriptors so the shared graph dispatches identically.
+/// `facetd_codegen_core` descriptors so the shared graph dispatches identically.
 class JasprFederationEmitter {
   const JasprFederationEmitter();
 
-  static const onRegisterHook = FacetdFederationEmitter.onRegisterHook;
-  static final segmentToken = FacetdFederationEmitter.segmentToken;
+  static const onRegisterHook = facetdOnRegisterHook;
+  static final segmentToken = facetdSegmentToken;
 
   String emit({
     required String className,
@@ -55,17 +55,14 @@ class JasprFederationEmitter {
     buffer.writeln();
     _writeBuilders(buffer, targetClassName, mfeId, routes);
     buffer.writeln();
-    buffer.writeln('  @override');
-    buffer.writeln('  void registerOnBus(MicroContractBus bus) {');
-    if (hasOnRegisterHook) {
-      final args = onRegisterTakesScope ? 'bus, scope' : 'bus';
-      buffer.writeln('    $targetClassName.$onRegisterHook($args);');
-    } else {
-      buffer.writeln(
-        '    // No `static void $onRegisterHook(MicroContractBus bus)` hook on $targetClassName.',
-      );
-    }
-    buffer.writeln('  }');
+    writeRegisterOnBusMethod(
+      buffer,
+      targetClassName: targetClassName,
+      hasOnRegisterHook: hasOnRegisterHook,
+      onRegisterTakesScope: onRegisterTakesScope,
+      noHookComment:
+          'No `static void $onRegisterHook(MicroContractBus bus)` hook on $targetClassName.',
+    );
     buffer.writeln('}');
     return buffer.toString();
   }
@@ -80,59 +77,13 @@ class JasprFederationEmitter {
     buffer.writeln('  late final Map<String, JasprRouteBuilder> builders = {');
     for (final route in routes) {
       buffer.writeln("    '${route.resolvedId}': (context, params) {");
-      _writeBuilderParamExtraction(buffer, route);
+      writeBuilderParamExtraction(buffer, route);
       buffer.writeln(
         '      return ${_page(className, mfeId, route, indent: 6)};',
       );
       buffer.writeln('    },');
     }
     buffer.writeln('  };');
-  }
-
-  void _writeBuilderParamExtraction(
-    StringBuffer buffer,
-    FacetdRouteSpec route,
-  ) {
-    var rawIndex = 0;
-    for (final param in route.parameters) {
-      if (param.isContext) continue;
-      final rawName = 'raw${rawIndex++}';
-      buffer.writeln(
-        "      final $rawName = params['${param.extractedName}'];",
-      );
-      buffer.writeln(
-        '      final ${param.name} = ${_coerceParam(param, rawName)};',
-      );
-    }
-  }
-
-  String _coerceParam(FacetdParamSpec param, String raw) {
-    final bare = param.typeName.replaceAll('?', '');
-    final isNullable = param.isNullable || param.typeName.endsWith('?');
-    final fallback = param.defaultValueCode;
-    if (bare == 'int') {
-      final parsed = "$raw is int ? $raw : int.tryParse('\$$raw')";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? 0';
-    }
-    if (bare == 'double') {
-      final parsed = "$raw is double ? $raw : double.tryParse('\$$raw')";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? 0.0';
-    }
-    if (bare == 'bool') {
-      final parsed =
-          "$raw is bool ? $raw : switch ($raw?.toString().toLowerCase()) { 'true' => true, 'false' => false, _ => null }";
-      if (fallback != null) return '($parsed) ?? $fallback';
-      return isNullable ? parsed : '($parsed) ?? false';
-    }
-    if (bare == 'String') {
-      final parsed = '$raw?.toString()';
-      if (fallback != null) return '$parsed ?? $fallback';
-      return isNullable ? parsed : "$parsed ?? ''";
-    }
-    if (fallback != null) return '($raw as $bare?) ?? $fallback';
-    return '$raw as ${param.typeName}';
   }
 
   String _page(
@@ -143,7 +94,7 @@ class JasprFederationEmitter {
   }) {
     final pad = ' ' * indent;
     if (route.isViewController) {
-      final factoryCall = _callExpression(
+      final factoryCall = routeCallExpression(
         className,
         route,
         contextVar: 'viewContext',
@@ -162,27 +113,7 @@ class JasprFederationEmitter {
         '$pad  scope: scope.createChildScope(),\n'
         '$pad  mfeId: mfeId,\n'
         "$pad  routeName: '${route.path}',\n"
-        '$pad  builder: (context) => ${_callExpression(className, route)},\n'
+        '$pad  builder: (context) => ${routeCallExpression(className, route)},\n'
         '$pad)';
-  }
-
-  String _callExpression(
-    String className,
-    FacetdRouteSpec route, {
-    String contextVar = 'context',
-  }) {
-    final callTarget = route.isStatic
-        ? '$className.${route.methodName}'
-        : '$className().${route.methodName}';
-    final callArgs = route.parameters
-        .map((param) {
-          if (param.isContext) {
-            return param.isNamed ? '${param.name}: $contextVar' : contextVar;
-          }
-          if (param.isNamed) return '${param.name}: ${param.name}';
-          return param.name;
-        })
-        .join(', ');
-    return '$callTarget($callArgs)';
   }
 }

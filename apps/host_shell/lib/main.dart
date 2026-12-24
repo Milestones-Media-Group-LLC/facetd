@@ -110,6 +110,54 @@ enum ThemePreset {
   bool get isDark => this == dark || this == midnightGold || this == cyberpunk;
 }
 
+/// Resolves [FacetdDesignTokens] for each showcase [ThemePreset].
+FacetdDesignTokens resolveShowcaseDesignTokens(ThemePreset preset) {
+  switch (preset) {
+    case ThemePreset.baseline:
+      return FacetdDesignTokens.baseline();
+    case ThemePreset.dark:
+      return FacetdDesignTokens.dark();
+    case ThemePreset.midnightGold:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#FFD700',
+        'semantic.surface.onPrimary': '#12121A',
+        'semantic.surface.surface': '#2D2D44',
+        'semantic.surface.background': '#12121A',
+        'semantic.surface.text.primary': '#FFD700',
+        'semantic.surface.text.secondary': '#C0C0C0',
+        'semantic.surface.border': '#8E8EA8',
+        'semantic.spacing.md': '18px',
+        'semantic.radius.medium': '14px',
+        'semantic.motion.normal': '400ms',
+      }, parseDark: true);
+    case ThemePreset.cyberpunk:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#FF5CA8',
+        'semantic.surface.onPrimary': '#0D0221',
+        'semantic.surface.surface': '#1B0A3C',
+        'semantic.surface.background': '#0D0221',
+        'semantic.surface.text.primary': '#FFFFFF',
+        'semantic.surface.text.secondary': '#67E8F9',
+        'semantic.surface.border': '#8B7AA8',
+        'semantic.spacing.md': '20px',
+        'semantic.radius.medium': '4px',
+        'semantic.elevation.medium': 12,
+      }, parseDark: true);
+    case ThemePreset.emeraldForest:
+      return FacetdDesignTokens.fromRemoteJson({
+        'semantic.surface.primary': '#2E7D32',
+        'semantic.surface.onPrimary': '#FFFFFF',
+        'semantic.surface.surface': '#E8F5E9',
+        'semantic.surface.background': '#F1F8E9',
+        'semantic.surface.text.primary': '#1B5E20',
+        'semantic.surface.text.secondary': '#256029',
+        'semantic.surface.border': '#4E7A51',
+        'semantic.spacing.md': '16px',
+        'semantic.radius.medium': '16px',
+      });
+  }
+}
+
 class ShowcaseHostApp extends StatefulWidget {
   final MicroFederationRegistry registry;
 
@@ -173,46 +221,8 @@ class _ShowcaseHostAppState extends State<ShowcaseHostApp> {
     ),
   );
 
-  FacetdDesignTokens _resolveDesignTokens(ThemePreset preset) {
-    switch (preset) {
-      case ThemePreset.baseline:
-        return FacetdDesignTokens.baseline();
-      case ThemePreset.dark:
-        return FacetdDesignTokens.dark();
-      case ThemePreset.midnightGold:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#1E1E2E',
-          'semantic.surface.surface': '#2D2D44',
-          'semantic.surface.background': '#12121A',
-          'semantic.surface.text.primary': '#FFD700',
-          'semantic.surface.text.secondary': '#C0C0C0',
-          'semantic.spacing.md': '18px',
-          'semantic.radius.medium': '14px',
-          'semantic.motion.normal': '400ms',
-        });
-      case ThemePreset.cyberpunk:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#FF007F',
-          'semantic.surface.surface': '#00F0FF',
-          'semantic.surface.background': '#0D0221',
-          'semantic.surface.text.primary': '#FFFFFF',
-          'semantic.surface.text.secondary': '#00F0FF',
-          'semantic.spacing.md': '20px',
-          'semantic.radius.medium': '4px',
-          'semantic.elevation.medium': 12,
-        });
-      case ThemePreset.emeraldForest:
-        return FacetdDesignTokens.fromRemoteJson({
-          'semantic.surface.primary': '#2E7D32',
-          'semantic.surface.surface': '#E8F5E9',
-          'semantic.surface.background': '#F1F8E9',
-          'semantic.surface.text.primary': '#1B5E20',
-          'semantic.surface.text.secondary': '#388E3C',
-          'semantic.spacing.md': '16px',
-          'semantic.radius.medium': '16px',
-        });
-    }
-  }
+  FacetdDesignTokens _resolveDesignTokens(ThemePreset preset) =>
+      resolveShowcaseDesignTokens(preset);
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +329,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     text: 'cart_premium_99',
   );
   bool _isProcessingConcurrency = false;
+  bool _isAnimationPaused = false;
   String _concurrencyResult = '';
   late final AnimationController _animController;
   StreamSubscription<MicroEvent>? _eventSubscription;
@@ -333,7 +344,7 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat();
+    );
 
     final rootScope = widget.registry.rootScope;
     _traceSink = rootScope.maybeGet<InMemoryTelemetrySink>()
@@ -346,6 +357,30 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
     _receiptSubscription = widget.bus.on<ReceiptGeneratedEvent>().listen(
       _onReceiptGenerated,
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimationState();
+  }
+
+  void _syncAnimationState() {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations || _isAnimationPaused) {
+      if (_animController.isAnimating) {
+        _animController.stop();
+      }
+    } else if (!_animController.isAnimating) {
+      _animController.repeat();
+    }
+  }
+
+  void _toggleAnimation() {
+    setState(() {
+      _isAnimationPaused = !_isAnimationPaused;
+    });
+    _syncAnimationState();
   }
 
   @override
@@ -759,6 +794,34 @@ class _ShowcaseDashboardState extends State<ShowcaseDashboard>
                               ),
                         ),
                       ),
+                      Builder(
+                        builder: (context) {
+                          final disableAnimations =
+                              MediaQuery.disableAnimationsOf(context);
+                          final isPaused =
+                              disableAnimations || _isAnimationPaused;
+                          return IconButton(
+                            key: const Key('toggle_sync_animation'),
+                            onPressed: disableAnimations
+                                ? null
+                                : _toggleAnimation,
+                            icon: Icon(
+                              isPaused ? Icons.play_arrow : Icons.pause,
+                              color: tokens.resolveSurface(
+                                disableAnimations
+                                    ? tokens.surfaceTextSecondary
+                                    : tokens.surfacePrimary,
+                              ),
+                            ),
+                            tooltip: disableAnimations
+                                ? 'Sync animation paused (reduced motion)'
+                                : isPaused
+                                ? 'Resume sync animation'
+                                : 'Pause sync animation',
+                          );
+                        },
+                      ),
+                      SizedBox(width: tokens.resolveSpacing(tokens.spacingSm)),
                       ElevatedButton(
                         onPressed: _isProcessingConcurrency
                             ? null

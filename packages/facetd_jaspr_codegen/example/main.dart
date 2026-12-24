@@ -1,5 +1,5 @@
 import 'package:build/build.dart';
-import 'package:facetd_codegen/facetd_codegen.dart';
+import 'package:facetd_codegen_core/facetd_codegen_core.dart';
 import 'package:facetd_jaspr_codegen/facetd_jaspr_codegen.dart';
 
 void main() {

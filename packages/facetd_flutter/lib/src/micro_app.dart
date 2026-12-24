@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:facetd_core/facetd_core.dart';
 import 'package:facetd_core/facetd_core.dart' as graph;
+import 'package:facetd_runtime/facetd_runtime.dart'
+    show evaluateCompositionAcl, formatLocationUri, resolveMfeIdOf;
 
 import 'capability_grant_controller.dart';
 import 'facetd_chunk_installer.dart';
@@ -49,7 +51,6 @@ class MicroApp implements MicroComposition {
     this.initialLocation = '/',
     MicroScope? rootScope,
     FacetdChunkInstaller? chunkInstaller,
-    @Deprecated('Use errorBuilder instead.') this.fallbackBuilder,
     this.errorBuilder,
     this.deniedBuilder,
     this.localeOverride,
@@ -73,13 +74,9 @@ class MicroApp implements MicroComposition {
       providedContracts: providedContracts,
       deniedBuilder: deniedBuilder,
     );
-    if (fallbackBuilder != null ||
-        errorBuilder != null ||
-        localeOverride != null) {
+    if (errorBuilder != null || localeOverride != null) {
       registry.rootScope.registerSingleton<MicroBoundaryDefaults>(
         MicroBoundaryDefaults(
-          // ignore: deprecated_member_use_from_same_package
-          fallbackBuilder: fallbackBuilder,
           errorBuilder: errorBuilder,
           localeOverride: localeOverride,
         ),
@@ -150,8 +147,6 @@ class MicroApp implements MicroComposition {
   final CapabilityRevocationStrategy revocationStrategy;
   final Map<String, Set<String>> addressParams;
   final String initialLocation;
-  @Deprecated('Use errorBuilder instead.')
-  final WidgetBuilder? fallbackBuilder;
   final MicroBoundaryErrorBuilder? errorBuilder;
   final MicroCapabilityDeniedBuilder? deniedBuilder;
   final Locale? localeOverride;
@@ -180,7 +175,7 @@ class MicroApp implements MicroComposition {
       uri = result.location;
     }
     if (result is! graph.MatchedChain || result.frames.isEmpty) {
-      final target = _locationString(uri);
+      final target = formatLocationUri(uri);
       if (target == initialLocation) return <String>[initialLocation];
       return <String>[initialLocation, target];
     }
@@ -189,7 +184,7 @@ class MicroApp implements MicroComposition {
     for (var i = 0; i < chain.frames.length; i++) {
       final isLeaf = i == chain.frames.length - 1;
       final rendered = isLeaf
-          ? _locationString(uri)
+          ? formatLocationUri(uri)
           : (i < chain.resolvedFrames.length
                 ? chain.resolvedFrames[i].concreteLocation
                 : graph.pathFor(
@@ -208,78 +203,21 @@ class MicroApp implements MicroComposition {
 
   @override
   graph.AclDecision evaluate(graph.MatchedChain chain) {
-    final scopedFromScope = registry.rootScope
-        .maybeGet<graph.CapabilityGrants>();
-    final scopedFromController = grantController?.value;
-    final graph.CapabilityGrants? scopedGrants;
-    if (scopedFromController != null && scopedFromScope != null) {
-      scopedGrants = graph.CapabilityGrants(
-        <String>{...scopedFromController.caps, ...scopedFromScope.caps},
-        denied: <String>{
-          ...scopedFromController.denied,
-          ...scopedFromScope.denied,
-        },
-      );
-    } else {
-      scopedGrants = scopedFromController ?? scopedFromScope;
-    }
-
-    var effectiveMasks = mountMaskCaps;
-    var effectiveDenies = mountDeniedCaps;
-    for (final key in chain.visited) {
-      final spec = _findNodeSpec(key.nodeId);
-      if (spec is MountNodeSpec) {
-        if (spec.maskCaps.isNotEmpty) {
-          if (identical(effectiveMasks, mountMaskCaps)) {
-            effectiveMasks = <NodeKey, Set<String>>{...mountMaskCaps};
-          }
-          effectiveMasks[key] = <String>{
-            ...?effectiveMasks[key],
-            ...spec.maskCaps,
-          };
-        }
-        if (spec.deniedCaps.isNotEmpty) {
-          if (identical(effectiveDenies, mountDeniedCaps)) {
-            effectiveDenies = <NodeKey, Set<String>>{...mountDeniedCaps};
-          }
-          effectiveDenies[key] = <String>{
-            ...?effectiveDenies[key],
-            ...spec.deniedCaps,
-          };
-        }
-      }
-    }
-
-    return graph.evaluateAcl(
+    return evaluateCompositionAcl(
       chain: chain,
+      descriptors: descriptors,
+      rootScope: registry.rootScope,
+      grantSource: grantController,
       rootGrants: rootGrants,
-      scopedGrants: scopedGrants,
       mountGrants: mountGrants,
-      mountMaskCaps: effectiveMasks,
-      mountDeniedCaps: effectiveDenies,
+      mountMaskCaps: mountMaskCaps,
+      mountDeniedCaps: mountDeniedCaps,
     );
-  }
-
-  MicroNodeSpec? _findNodeSpec(String nodeId) {
-    for (final descriptor in descriptors) {
-      for (final node in descriptor.nodes) {
-        if (node.id == nodeId) return node;
-      }
-    }
-    return null;
   }
 
   @override
   String? mfeIdOf(NodeKey node) {
-    if (host.nodes.any((candidate) => candidate.id == node.nodeId)) {
-      return null;
-    }
-    for (final module in modules) {
-      if (module.nodes.any((candidate) => candidate.id == node.nodeId)) {
-        return module.mfeId;
-      }
-    }
-    return null;
+    return resolveMfeIdOf(host: host, modules: modules, node: node);
   }
 
   /// Canonical mount, else the single param-satisfiable mount.
@@ -291,14 +229,5 @@ class MicroApp implements MicroComposition {
       addressBindings: addressBindings,
       canonicalMounts: canonicalMounts,
     );
-  }
-
-  static String _locationString(Uri uri) {
-    final rawPath = uri.path;
-    final path = rawPath.isEmpty
-        ? '/'
-        : (rawPath.startsWith('/') ? rawPath : '/$rawPath');
-    if (!uri.hasQuery) return path;
-    return '$path?${uri.query}';
   }
 }

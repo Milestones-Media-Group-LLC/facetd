@@ -10,6 +10,7 @@ void main() {
   Jaspr.initializeApp();
   runApp(
     Document(
+      lang: 'en',
       title: 'Facetd UI (Jaspr)',
       head: <Component>[facetdUiStyleElement()],
       body: const CounterJasprApp(),

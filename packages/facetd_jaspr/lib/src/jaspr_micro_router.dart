@@ -416,7 +416,10 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
         if (resolution is JasprRouteDenied || _phase == _Phase.denied) {
           final denied = resolution is JasprRouteDenied ? resolution : null;
           return denied == null
-              ? const div([Component.text('Access denied')])
+              ? const div(
+                  [Component.text('Access denied')],
+                  attributes: {'role': 'alert'},
+                )
               : (component.deniedBuilder?.call(innerContext, denied) ??
                     _defaultDenied(denied));
         } else if (resolution is JasprRouteNotFound ||
@@ -432,13 +435,20 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
           return component.loadingBuilder?.call(innerContext, mfeId) ??
               div(
                 [Component.text('Loading $mfeId')],
-                attributes: const {'data-facetd-loading': 'true'},
+                attributes: const {
+                  'data-facetd-loading': 'true',
+                  'role': 'status',
+                  'aria-live': 'polite',
+                },
               );
         } else if (_phase == _Phase.rejected &&
             resolution is JasprRouteMatched) {
           final guard = _rejector;
           return guard == null
-              ? const div([Component.text('Route blocked')])
+              ? const div(
+                  [Component.text('Route blocked')],
+                  attributes: {'role': 'alert'},
+                )
               : guard.buildRejected(innerContext, resolution.location);
         } else if (_phase == _Phase.failed) {
           return div(
@@ -448,7 +458,10 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
         } else if (resolution is JasprRouteMatched) {
           return _ready(innerContext, resolution);
         } else {
-          return const div([Component.text('Not found')]);
+          return const div(
+            [Component.text('Not found')],
+            attributes: {'role': 'alert'},
+          );
         }
       },
     );
@@ -475,7 +488,10 @@ class _JasprMicroRouterState extends State<JasprMicroRouter> {
       final builder = component.app.hostBuilders[resolution.leaf.nodeId];
       final scope = _hostScope;
       if (builder == null || scope == null) {
-        built = div([Component.text('Not found: ${resolution.location}')]);
+        built = div(
+          [Component.text('Not found: ${resolution.location}')],
+          attributes: const {'role': 'alert'},
+        );
       } else {
         built = JasprMicroBoundary(
           key: ValueKey<String>('host:${resolution.location}:$_generation'),

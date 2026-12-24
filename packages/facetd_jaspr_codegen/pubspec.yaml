@@ -5,16 +5,18 @@ repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
   - microfrontends
-  - jaspr
   - codegen
+  - jaspr
 resolution: "workspace"
+
 environment:
   sdk: "^3.14.0"
+
 dependencies:
   analyzer: ">=13.3.0 <15.0.0"
   build: ^4.0.7
+  facetd_codegen_core: ^0.3.0
   facetd_core: ^0.3.0
-  facetd_codegen: ^0.3.0
   source_gen: ^4.2.4
 dev_dependencies:
   test: ^1.25.0

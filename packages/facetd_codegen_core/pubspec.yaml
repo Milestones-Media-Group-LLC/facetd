@@ -1,0 +1,23 @@
+name: facetd_codegen_core
+description: Target-agnostic codegen models, readers, descriptors, and shared emitter infrastructure for Facetd.
+version: 0.3.0
+repository: https://github.com/Milestones-Media-Group-LLC/facetd
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+topics:
+  - microfrontends
+  - codegen
+  - build-runner
+resolution: "workspace"
+
+environment:
+  sdk: "^3.14.0"
+
+dependencies:
+  analyzer: ">=13.3.0 <15.0.0"
+  build: ^4.0.7
+  facetd_core: ^0.3.0
+  source_gen: ^4.2.4
+
+dev_dependencies:
+  facetd_lints: ^0.3.0
+  test: ^1.25.0

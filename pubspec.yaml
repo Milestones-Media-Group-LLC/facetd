@@ -13,6 +13,7 @@ workspace:
   - packages/facetd_core
   - packages/facetd_flutter
   - packages/facetd_runtime
+  - packages/facetd_codegen_core
   - packages/facetd_codegen
   - packages/facetd_jaspr
   - packages/facetd_jaspr_codegen
