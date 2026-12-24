@@ -15,7 +15,14 @@ export 'package:facetd_tokens_core/ir.dart'
         FacetdRadiusRole,
         FacetdSpacingRole,
         FacetdSurfaceRole,
-        FacetdTypographyRole;
+        FacetdTypographyRole,
+        WcagContrastViolation,
+        validateDtcgDocumentContrast,
+        validateSurfacePaletteContrast,
+        wcagAaLargeTextContrast,
+        wcagAaNonTextContrast,
+        wcagAaNormalTextContrast,
+        wcagContrastRatio;
 
 export 'src/css_token_emitter.dart';
 export 'src/jaspr_theme.dart';

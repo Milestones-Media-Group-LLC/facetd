@@ -4,6 +4,7 @@ import 'dart:math' as math;
 part 'dtcg_roles.dart';
 part 'dtcg_values.dart';
 part 'dtcg_parsing.dart';
+part 'dtcg_contrast.dart';
 
 /// Raised when a W3C DTCG `.tokens.json` document has invalid structure,
 /// unresolved/cyclic aliases, or unsupported values.
