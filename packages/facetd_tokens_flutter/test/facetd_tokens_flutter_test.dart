@@ -9,7 +9,8 @@ void main() {
       final tokens = FacetdDesignTokens.baseline();
 
       expect(tokens.surfaceBackground.color, const Color(0xFFFFFFFF));
-      expect(tokens.surfacePrimary.color, const Color(0xFF2196F3));
+      expect(tokens.surfacePrimary.color, const Color(0xFF1565C0));
+      expect(tokens.surfaceOnPrimary.color, const Color(0xFFFFFFFF));
       expect(tokens.surfaceTextPrimary.color, const Color(0xFF212121));
 
       expect(tokens.spacingNone.value, 0.0);
@@ -27,8 +28,8 @@ void main() {
         const Color(0xFFFFFFFF),
       );
       expect(
-        tokens.resolveSurface(const SurfacePrimary(Color(0xFF2196F3))),
-        const Color(0xFF2196F3),
+        tokens.resolveSurface(const SurfacePrimary(Color(0xFF1565C0))),
+        const Color(0xFF1565C0),
       );
       expect(tokens.resolveSpacing(const SpacingMd(16.0)), 16.0);
       expect(tokens.resolveRadius(const RadiusLarge(16.0)), 16.0);
@@ -74,7 +75,7 @@ void main() {
       expect(updated.surfaceBackground.color, const Color(0xFF000000));
       expect(updated.spacingMd.value, 20.0);
       // Other fields should remain the same
-      expect(updated.surfacePrimary.color, const Color(0xFF2196F3));
+      expect(updated.surfacePrimary.color, const Color(0xFF1565C0));
     });
 
     test('lerp interpolates values', () {
@@ -254,7 +255,7 @@ void main() {
       );
       expect(
         mid.surfacePrimary.color,
-        Color.lerp(const Color(0xFF2196F3), const Color(0xFF90CAF9), 0.5)!,
+        Color.lerp(const Color(0xFF1565C0), const Color(0xFF90CAF9), 0.5)!,
       );
       // Values identical in both presets are unchanged by lerp.
       expect(mid.typographyHeadingLg.style.fontSize, 28);
@@ -291,7 +292,7 @@ void main() {
       expect(tokens.motionNormal.duration, const Duration(milliseconds: 250));
       expect(tokens.elevationMedium.value, 6);
       expect(tokens.typographyHeadingLg.style.fontSize, 28);
-      expect(tokens.surfacePrimary.color, const Color(0xFF2196F3));
+      expect(tokens.surfacePrimary.color, const Color(0xFF1565C0));
     });
 
     test('accepts alternate motion, weight and size encodings', () {
@@ -367,11 +368,11 @@ void main() {
 
       expect(light.surfaceError.color, const Color(0xFFC62828));
       expect(light.surfaceOnError.color, const Color(0xFFFFFFFF));
-      expect(light.surfaceBorder.color, const Color(0xFFE0E0E0));
+      expect(light.surfaceBorder.color, const Color(0xFF757575));
 
       expect(dark.surfaceError.color, const Color(0xFFEF9A9A));
       expect(dark.surfaceOnError.color, const Color(0xFF212121));
-      expect(dark.surfaceBorder.color, const Color(0xFF616161));
+      expect(dark.surfaceBorder.color, const Color(0xFF757575));
 
       expect(
         light.resolveSurface(const SurfaceError(Color(0x00000000))),
@@ -608,6 +609,35 @@ void main() {
         () => emitFlutterThemeTokensDart(badDoc, prefix: 'brand'),
         throwsA(isA<DtcgParseException>()),
       );
+    });
+  });
+
+  group('WCAG 2.2 default token contrast', () {
+    test('baseline() and dark() satisfy WCAG 2.2 SC 1.4.3 and SC 1.4.11', () {
+      DtcgColorValue toDtcg(Color c) => DtcgColorValue(c.toARGB32());
+
+      for (final (mode, tokens) in [
+        ('light', FacetdDesignTokens.baseline()),
+        ('dark', FacetdDesignTokens.dark()),
+      ]) {
+        final violations = validateSurfacePaletteContrast(
+          mode: mode,
+          background: toDtcg(tokens.surfaceBackground.color),
+          surface: toDtcg(tokens.surfaceSurface.color),
+          primary: toDtcg(tokens.surfacePrimary.color),
+          onPrimary: toDtcg(tokens.surfaceOnPrimary.color),
+          textPrimary: toDtcg(tokens.surfaceTextPrimary.color),
+          textSecondary: toDtcg(tokens.surfaceTextSecondary.color),
+          error: toDtcg(tokens.surfaceError.color),
+          onError: toDtcg(tokens.surfaceOnError.color),
+          border: toDtcg(tokens.surfaceBorder.color),
+        );
+        expect(
+          violations,
+          isEmpty,
+          reason: 'WCAG contrast violations in $mode:\n${violations.join('\n')}',
+        );
+      }
     });
   });
 }

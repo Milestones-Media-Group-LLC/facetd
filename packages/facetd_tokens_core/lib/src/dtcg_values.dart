@@ -40,7 +40,7 @@ final class DtcgColorValue {
   }
 
   static double _linearize(double c) {
-    if (c < 0.03928) return c / 12.92;
+    if (c <= 0.04045) return c / 12.92;
     return math.pow((c + 0.055) / 1.055, 2.4).toDouble();
   }
 

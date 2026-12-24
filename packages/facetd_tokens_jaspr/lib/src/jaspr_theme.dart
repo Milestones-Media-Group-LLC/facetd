@@ -441,7 +441,8 @@ button.facetd-list-tile {
 
 .facetd-link {
   color: var(--facetd-surface-primary);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
