@@ -106,10 +106,16 @@ String dartIdentifierFromTokenFile(String filePath) {
   return identifier;
 }
 
-/// Escapes a string literal for safe embedding inside single-quoted CSS strings.
+/// Escapes a string literal for safe embedding inside single-quoted CSS strings,
+/// including HTML-sensitive characters that could close an inline `<style>` tag.
 String escapeCssString(String value) => value
     .replaceAll('\\', '\\\\')
+    .replaceAll('\u0000', '')
     .replaceAll("'", "\\'")
+    .replaceAll('/', r'\/')
+    .replaceAll('<', r'\3c ')
+    .replaceAll('>', r'\3e ')
+    .replaceAll('\f', r'\c ')
     .replaceAll('\r', '')
     .replaceAll('\n', ' ');
 
