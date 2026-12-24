@@ -232,11 +232,21 @@ nodes:
     contracts: [facetd_tokens]
     invariants: [INV-02]
 
+  - id: facetd_codegen_core
+    path: packages/facetd_codegen_core
+    layer: build-codegen
+    depends_on: [facetd_core]
+    related: [facetd_core, facetd_codegen, facetd_jaspr_codegen]
+    tests:
+      - packages/facetd_codegen_core/test/facetd_codegen_core_test.dart
+    contracts: [navigation_graph]
+    invariants: [INV-02]
+
   - id: facetd_codegen
     path: packages/facetd_codegen
     layer: build-codegen
-    depends_on: [facetd_core, facetd_flutter]
-    related: [facetd_core, facetd_flutter, facetd_jaspr_codegen, checkout_mfe, catalog_mfe, host_shell, launchpad_tasks_flutter_mfe, launchpad_flutter]
+    depends_on: [facetd_core, facetd_codegen_core, facetd_flutter]
+    related: [facetd_core, facetd_codegen_core, facetd_flutter, facetd_jaspr_codegen, checkout_mfe, catalog_mfe, host_shell, launchpad_tasks_flutter_mfe, launchpad_flutter]
     tests:
       - packages/facetd_codegen/test/facetd_codegen_test.dart
       - packages/facetd_codegen/test/facetd_descriptor_test.dart
@@ -246,8 +256,8 @@ nodes:
   - id: facetd_jaspr_codegen
     path: packages/facetd_jaspr_codegen
     layer: build-codegen
-    depends_on: [facetd_core, facetd_codegen, facetd_jaspr]
-    related: [facetd_codegen, facetd_jaspr, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
+    depends_on: [facetd_core, facetd_codegen_core, facetd_jaspr]
+    related: [facetd_codegen_core, facetd_codegen, facetd_jaspr, launchpad_tasks_jaspr_mfe, launchpad_jaspr]
     tests:
       - packages/facetd_jaspr_codegen/test/jaspr_emitters_test.dart
     contracts: [navigation_graph]
