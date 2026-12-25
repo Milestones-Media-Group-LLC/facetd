@@ -1,6 +1,6 @@
 name: facetd_flutter
 description: Flutter host runtime for Facetd microfrontends with crash boundaries, graph routing, and deferred loading.
-version: 0.2.0
+version: 0.4.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -25,8 +25,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  facetd_core: ^0.2.0
-  facetd_runtime: ^0.2.0
+  facetd_core: ^0.4.0
+  facetd_runtime: ^0.4.0
   pub_semver: ^2.1.4
 
 dev_dependencies:

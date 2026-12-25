@@ -3,6 +3,423 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-25
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`facetd_cli` - `v0.4.0`](#facetd_cli---v040)
+ - [`facetd_codegen` - `v0.4.0`](#facetd_codegen---v040)
+ - [`facetd_codegen_core` - `v0.4.0`](#facetd_codegen_core---v040)
+ - [`facetd_core` - `v0.4.0`](#facetd_core---v040)
+ - [`facetd_flutter` - `v0.4.0`](#facetd_flutter---v040)
+ - [`facetd_jaspr` - `v0.4.0`](#facetd_jaspr---v040)
+ - [`facetd_jaspr_codegen` - `v0.4.0`](#facetd_jaspr_codegen---v040)
+ - [`facetd_lints` - `v0.4.0`](#facetd_lints---v040)
+ - [`facetd_runtime` - `v0.4.0`](#facetd_runtime---v040)
+ - [`facetd_test` - `v0.4.0`](#facetd_test---v040)
+ - [`facetd_tokens_core` - `v0.4.0`](#facetd_tokens_core---v040)
+ - [`facetd_tokens_flutter` - `v0.4.0`](#facetd_tokens_flutter---v040)
+ - [`facetd_tokens_jaspr` - `v0.4.0`](#facetd_tokens_jaspr---v040)
+ - [`facetd_ui` - `v0.4.0`](#facetd_ui---v040)
+ - [`facetd_ui_flutter` - `v0.4.0`](#facetd_ui_flutter---v040)
+ - [`facetd_ui_jaspr` - `v0.4.0`](#facetd_ui_jaspr---v040)
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `facetd_concurrency` - `v0.4.0`
+
+---
+
+#### `facetd_cli` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **facetd_cli**: include facetd_codegen_core in local SDK dependency overrides. ([aedeff7c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/aedeff7cdc75a4a7e2ba2c7c4b2af090f6946604))
+
+#### `facetd_codegen` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+ - **codegen**: share host preparation, serialization, coercion, and module generator helpers. ([f1733cde](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f1733cde44c95dca38877e52d287587c32681666))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_codegen_core` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+
+#### `facetd_core` - `v0.4.0`
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_flutter` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+
+##### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Code Refactoring
+
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_jaspr_codegen` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+ - **codegen**: share host preparation, serialization, coercion, and module generator helpers. ([f1733cde](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f1733cde44c95dca38877e52d287587c32681666))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_lints` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_runtime` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_test` - `v0.4.0`
+
+##### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_core` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+ - **tokens**: validate DTCG font fields and neutralize inline style breakouts. ([87b164f3](https://github.com/Milestones-Media-Group-LLC/facetd/commit/87b164f3578140b3cb91055d0cd5a0d442de0a2c))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_flutter` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+ - **tokens**: validate DTCG font fields and neutralize inline style breakouts. ([87b164f3](https://github.com/Milestones-Media-Group-LLC/facetd/commit/87b164f3578140b3cb91055d0cd5a0d442de0a2c))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui_flutter` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Bug Fixes
+
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`facetd_tokens_jaspr` - `v0.3.0`](#facetd_tokens_jaspr---v030)
+ - [`facetd_ui` - `v0.3.0`](#facetd_ui---v030)
+ - [`facetd_ui_flutter` - `v0.3.0`](#facetd_ui_flutter---v030)
+ - [`facetd_ui_jaspr` - `v0.3.0`](#facetd_ui_jaspr---v030)
+
+Packages graduated to a stable release (see pre-releases prior to the stable version for changelog entries):
+
+ - `facetd_cli` - `v0.3.0`
+ - `facetd_codegen` - `v0.3.0`
+ - `facetd_concurrency` - `v0.3.0`
+ - `facetd_core` - `v0.3.0`
+ - `facetd_flutter` - `v0.3.0`
+ - `facetd_jaspr` - `v0.3.0`
+ - `facetd_jaspr_codegen` - `v0.3.0`
+ - `facetd_lints` - `v0.3.0`
+ - `facetd_runtime` - `v0.3.0`
+ - `facetd_test` - `v0.3.0`
+ - `facetd_tokens_core` - `v0.3.0`
+ - `facetd_tokens_flutter` - `v0.3.0`
+
+---
+
+#### `facetd_tokens_jaspr` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui_flutter` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+#### `facetd_ui_jaspr` - `v0.3.0`
+
+##### Features
+
+ - **facetd_ui**: add 7-node core bundle with MicroScope media delegates. ([ccb30f1d](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccb30f1d6a2d4858c36ef5e933042e236433ede2))
+
+
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - [`facetd_codegen` - `v0.3.0-dev.0`](#facetd_codegen---v030-dev0)
+ - [`facetd_flutter` - `v0.3.0-dev.0`](#facetd_flutter---v030-dev0)
+ - [`facetd_lints` - `v0.3.0-dev.0`](#facetd_lints---v030-dev0)
+ - [`facetd_runtime` - `v0.3.0-dev.0`](#facetd_runtime---v030-dev0)
+ - [`facetd_test` - `v0.3.0-dev.0`](#facetd_test---v030-dev0)
+
+Packages with other changes:
+
+ - There are no other changes in this release.
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `facetd_cli` - `v0.3.0-dev.0`
+ - `facetd_concurrency` - `v0.3.0-dev.0`
+ - `facetd_core` - `v0.3.0-dev.0`
+ - `facetd_jaspr` - `v0.3.0-dev.0`
+ - `facetd_jaspr_codegen` - `v0.3.0-dev.0`
+ - `facetd_tokens_core` - `v0.3.0-dev.0`
+ - `facetd_tokens_flutter` - `v0.3.0-dev.0`
+ - `facetd_tokens_jaspr` - `v0.3.0-dev.0`
+ - `facetd_ui` - `v0.3.0-dev.0`
+ - `facetd_ui_flutter` - `v0.3.0-dev.0`
+ - `facetd_ui_jaspr` - `v0.3.0-dev.0`
+
+---
+
+#### `facetd_codegen` - `v0.3.0-dev.0`
+
+##### Bug Fixes
+
+ - **facetd_codegen**: resolve Dart SDK path under flutter_tester in test. ([340cac18](https://github.com/Milestones-Media-Group-LLC/facetd/commit/340cac18f02b2e8bbb4d3924dc823e2925503999))
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+#### `facetd_flutter` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+ - **BREAKING** **facetd_flutter**: remove unused generics from MicroBoundary. ([fa9aba2f](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fa9aba2f4fd92442df77016c4d8ef1203eee373a))
+
+    MicroBoundary<I extends MicroIntent, R extends MicroResult> never used
+    I or R internally, and production/host callers erased them to the base
+    types. Contract typing belongs on MicroContractBus.registerIntentHandler
+    and MicroContractBus.dispatch.
+    
+    - Drop <I, R> from MicroBoundary, _MicroBoundaryState, createState,
+      and didUpdateWidget, and remove the unused facetd_core import.
+    - Update all call sites in packages/facetd_flutter and features/*_mfe
+      tests (zero sibling repos pass type arguments to MicroBoundary).
+    - Document that MicroBusInterceptor callbacks are unguarded and must
+      not throw.
+
+
+##### Documentation
+
+ - **media**: add WebP screenshots and animated clips for pub.dev and README. ([bf4bf3da](https://github.com/Milestones-Media-Group-LLC/facetd/commit/bf4bf3da17f29d6a3d7b3756a4ac4d26fc97118d))
+
+#### `facetd_lints` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+#### `facetd_runtime` - `v0.3.0-dev.0`
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd_flutter**: remove unused generics from MicroBoundary. ([fa9aba2f](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fa9aba2f4fd92442df77016c4d8ef1203eee373a))
+
+    MicroBoundary<I extends MicroIntent, R extends MicroResult> never used
+    I or R internally, and production/host callers erased them to the base
+    types. Contract typing belongs on MicroContractBus.registerIntentHandler
+    and MicroContractBus.dispatch.
+    
+    - Drop <I, R> from MicroBoundary, _MicroBoundaryState, createState,
+      and didUpdateWidget, and remove the unused facetd_core import.
+    - Update all call sites in packages/facetd_flutter and features/*_mfe
+      tests (zero sibling repos pass type arguments to MicroBoundary).
+    - Document that MicroBusInterceptor callbacks are unguarded and must
+      not throw.
+
+
+#### `facetd_test` - `v0.3.0-dev.0`
+
+##### Bug Fixes
+
+ - **docs**: implement MicroEvent interface in facetd_test example. ([145abe4b](https://github.com/Milestones-Media-Group-LLC/facetd/commit/145abe4bdc2869761dcdff1fc03a1bab141e3143))
+
+##### Code Refactoring
+
+ - **BREAKING** **facetd**: trim dead APIs, simplify codegen, and document trade-offs. ([f41a2e53](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f41a2e53646ae64917827660529903a0b0192c14))
+
+    - facetd_flutter: remove zero-caller MicroBoundary.scopeFactory and drop
+      the deprecated FakeFacetdClock production re-export from facetd_loader.
+    - facetd_codegen: stop emitting redundant fallbackBuilder/localeOverride
+      lookups in MicroBoundary (already resolved from scope at runtime) and
+      follow same-library helper calls when collecting owned intents in
+      onRegister (fixing the silent helper-extraction footgun).
+    - Regenerate affected *.mfe.g.dart outputs and clean stale lint comment.
+    - docs/comparisons.md: add Objective Criticisms and Limitations section.
+
+
+
 ## Unreleased
 
 ### Added
