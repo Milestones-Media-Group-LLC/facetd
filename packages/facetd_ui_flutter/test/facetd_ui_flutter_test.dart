@@ -318,7 +318,9 @@ void main() {
       await tester.pump();
       expect(linkPressed, 1);
 
-      final chip = tester.widget<FilterChip>(find.byKey(const Key('test-chip')));
+      final chip = tester.widget<FilterChip>(
+        find.byKey(const Key('test-chip')),
+      );
       expect(chip.selected, isTrue);
       await tester.tap(find.byKey(const Key('test-chip')));
       await tester.pump();
@@ -553,10 +555,7 @@ void main() {
 
       final posterVideoFinder = find.byKey(const Key('poster-video'));
       final posterImage = tester.widget<Image>(
-        find.descendant(
-          of: posterVideoFinder,
-          matching: find.byType(Image),
-        ),
+        find.descendant(of: posterVideoFinder, matching: find.byType(Image)),
       );
       expect(posterImage.image, isA<AssetImage>());
       expect(posterImage.excludeFromSemantics, isTrue);
@@ -570,7 +569,8 @@ void main() {
           )
           .where((c) => c.decoration is BoxDecoration);
       expect(scrimContainers, isNotEmpty);
-      final scrimDecoration = scrimContainers.first.decoration! as BoxDecoration;
+      final scrimDecoration =
+          scrimContainers.first.decoration! as BoxDecoration;
       expect(scrimDecoration.color, surface.withValues(alpha: 0.85));
 
       await tester.pumpWidget(
@@ -703,11 +703,202 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'FacetdSegmentedControl, FacetdSelect, and FacetdSwitch support sealed unions, controlled updates, disabled states, and empty options',
+    (tester) async {
+      _DisplayMode? pickedMode;
+      _DisplayMode? pickedSelect;
+      bool? pickedSwitch;
+
+      Widget buildControls({
+        _DisplayMode? mode = const _CompactMode(),
+        _DisplayMode? selected = const _DetailedMode(),
+        bool switchValue = false,
+        bool enabled = true,
+      }) {
+        return _wrapWithBaselineTokens(
+          FacetdColumn(
+            children: <FacetdNode>[
+              FacetdSegmentedControl<_DisplayMode>(
+                options: const <FacetdOption<_DisplayMode>>[
+                  FacetdOption(
+                    value: _CompactMode(),
+                    label: 'Compact',
+                    icon: FacetdIcon.info,
+                  ),
+                  FacetdOption(value: _DetailedMode(), label: 'Detailed'),
+                  FacetdOption(
+                    value: _ArchivedMode(),
+                    label: 'Archived',
+                    enabled: false,
+                  ),
+                ],
+                selected: mode,
+                enabled: enabled,
+                semanticsLabel: 'Display mode',
+                testId: 'seg-ctrl',
+                onChanged: (v) => pickedMode = v,
+              ),
+              const FacetdSegmentedControl<_DisplayMode>(
+                options: <FacetdOption<_DisplayMode>>[],
+                testId: 'seg-empty',
+              ),
+              FacetdSelect<_DisplayMode>(
+                options: const <FacetdOption<_DisplayMode>>[
+                  FacetdOption(
+                    value: _CompactMode(),
+                    label: 'Compact',
+                    icon: FacetdIcon.info,
+                  ),
+                  FacetdOption(value: _DetailedMode(), label: 'Detailed'),
+                  FacetdOption(
+                    value: _ArchivedMode(),
+                    label: 'Archived',
+                    enabled: false,
+                  ),
+                ],
+                selected: selected,
+                label: 'Density',
+                placeholder: 'Pick density',
+                fieldKey: 'density',
+                enabled: enabled,
+                testId: 'sel-ctrl',
+                onChanged: (v) => pickedSelect = v,
+              ),
+              FacetdSwitch(
+                label: 'Notifications',
+                value: switchValue,
+                enabled: enabled,
+                fieldKey: 'notify',
+                testId: 'sw-ctrl',
+                onChanged: (v) => pickedSwitch = v,
+              ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildControls());
+
+      // Empty options guard renders SizedBox.shrink without throwing.
+      expect(find.byKey(const Key('seg-empty')), findsNothing);
+
+      // Segmented control renders with semantics label, showSelectedIcon: false, and responds with sealed union.
+      final segWidget = tester.widget<SegmentedButton<int>>(
+        find.byKey(const Key('seg-ctrl')),
+      );
+      expect(segWidget.showSelectedIcon, isFalse);
+      expect(segWidget.selected, <int>{0});
+      final segSemantics = tester.widget<Semantics>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('seg-ctrl')),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      expect(segSemantics.properties.label, 'Display mode');
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('seg-ctrl')),
+          matching: find.text('Detailed'),
+        ),
+      );
+      await tester.pump();
+      expect(pickedMode, isA<_DetailedMode>());
+
+      // Disabled segment does not trigger onChanged.
+      pickedMode = null;
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('seg-ctrl')),
+          matching: find.text('Archived'),
+        ),
+      );
+      await tester.pump();
+      expect(pickedMode, isNull);
+
+      // Strictly controlled DropdownButton<int> updates when rebuilt with new selected value.
+      final selectFinder = find.byKey(const Key('sel-ctrl'));
+      var dropdown = tester.widget<DropdownButton<int>>(selectFinder);
+      expect(dropdown.value, 1);
+      await tester.tap(selectFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Compact').last);
+      await tester.pumpAndSettle();
+      expect(pickedSelect, isA<_CompactMode>());
+      // Still reflects parent-controlled value until rebuilt.
+      expect(tester.widget<DropdownButton<int>>(selectFinder).value, 1);
+
+      // Switch toggles via callback.
+      await tester.tap(find.byKey(const Key('sw-ctrl')));
+      await tester.pump();
+      expect(pickedSwitch, isTrue);
+
+      // Rebuild with updated controlled state.
+      await tester.pumpWidget(
+        buildControls(
+          mode: const _DetailedMode(),
+          selected: null,
+          switchValue: true,
+        ),
+      );
+      expect(
+        tester
+            .widget<SegmentedButton<int>>(find.byKey(const Key('seg-ctrl')))
+            .selected,
+        <int>{1},
+      );
+      dropdown = tester.widget<DropdownButton<int>>(selectFinder);
+      expect(dropdown.value, isNull);
+      expect(find.text('Pick density'), findsOneWidget);
+      expect(
+        tester.widget<Switch>(find.byKey(const Key('sw-ctrl'))).value,
+        isTrue,
+      );
+
+      // Disabled state disables all three controls.
+      await tester.pumpWidget(buildControls(enabled: false));
+      expect(
+        tester
+            .widget<SegmentedButton<int>>(find.byKey(const Key('seg-ctrl')))
+            .onSelectionChanged,
+        isNull,
+      );
+      expect(
+        tester.widget<DropdownButton<int>>(selectFinder).onChanged,
+        isNull,
+      );
+      expect(
+        tester.widget<Switch>(find.byKey(const Key('sw-ctrl'))).onChanged,
+        isNull,
+      );
+    },
+  );
+}
+
+sealed class _DisplayMode {
+  const _DisplayMode();
+}
+
+final class _CompactMode extends _DisplayMode {
+  const _CompactMode();
+}
+
+final class _DetailedMode extends _DisplayMode {
+  const _DetailedMode();
+}
+
+final class _ArchivedMode extends _DisplayMode {
+  const _ArchivedMode();
 }
 
 Widget _wrapWithBaselineTokens(FacetdNode node, {MicroScope? scope}) {
   Widget body = Builder(
-    builder: (context) => Scaffold(body: renderFacetdNodeToFlutter(context, node)),
+    builder: (context) =>
+        Scaffold(body: renderFacetdNodeToFlutter(context, node)),
   );
   if (scope != null) {
     body = MicroScopeProvider(scope: scope, child: body);
