@@ -65,17 +65,57 @@ void main() {
       expect(_describeViewport(landscape), 'tablet-landscape');
     });
 
+    test('classifies short landscape phones as phone-landscape while keeping tablets and desktops', () {
+      expect(
+        _describeViewport(breakpoints.classify(width: 844, height: 390)),
+        'phone-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 932, height: 430)),
+        'phone-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 844, height: 500)),
+        'phone-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 844, height: 501)),
+        'tablet-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 1024, height: 768)),
+        'tablet-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 1133, height: 744)),
+        'tablet-landscape',
+      );
+      expect(
+        _describeViewport(breakpoints.classify(width: 1440, height: 450)),
+        'desktop-landscape',
+      );
+    });
+
     test('supports custom breakpoint thresholds', () {
       const custom = FacetdViewportBreakpoints(
         phoneMinWidth: 320,
         tabletMinWidth: 768,
         desktopMinWidth: 1024,
         wideMinWidth: 1440,
+        phoneLandscapeMaxHeight: 600,
       );
       expect(custom.classify(width: 319, height: 320), isA<WatchViewport>());
       expect(custom.classify(width: 320, height: 640), isA<PhoneViewport>());
       expect(custom.classify(width: 767, height: 640), isA<PhoneViewport>());
       expect(custom.classify(width: 768, height: 1024), isA<TabletViewport>());
+      expect(
+        _describeViewport(custom.classify(width: 900, height: 600)),
+        'phone-landscape',
+      );
+      expect(
+        _describeViewport(custom.classify(width: 900, height: 601)),
+        'tablet-landscape',
+      );
       expect(custom.classify(width: 1023, height: 768), isA<TabletViewport>());
       expect(custom.classify(width: 1024, height: 768), isA<DesktopViewport>());
       expect(custom.classify(width: 1439, height: 900), isA<DesktopViewport>());
@@ -106,6 +146,10 @@ void main() {
         ),
         throwsA(isA<AssertionError>()),
       );
+      expect(
+        () => FacetdViewportBreakpoints(phoneLandscapeMaxHeight: 0),
+        throwsA(isA<AssertionError>()),
+      );
     });
 
     test('implements value equality and hashCode', () {
@@ -122,10 +166,19 @@ void main() {
         wideMinWidth: 1440,
       );
       const c = FacetdViewportBreakpoints();
+      const d = FacetdViewportBreakpoints(
+        phoneMinWidth: 320,
+        tabletMinWidth: 768,
+        desktopMinWidth: 1024,
+        wideMinWidth: 1440,
+        phoneLandscapeMaxHeight: 420,
+      );
 
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
       expect(a, isNot(equals(c)));
+      expect(a, isNot(equals(d)));
+      expect(a.hashCode, isNot(equals(d.hashCode)));
     });
   });
 
