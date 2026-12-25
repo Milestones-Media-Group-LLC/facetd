@@ -434,26 +434,32 @@ void main() {
       await tester.pump();
       expect(chipClicks, 1);
 
-      final chipLink = find
-          .byKey(const ValueKey<String>('ssr-chip-link'))
-          .evaluate()
-          .single
-          .component as a;
+      final chipLink =
+          find
+                  .byKey(const ValueKey<String>('ssr-chip-link'))
+                  .evaluate()
+                  .single
+                  .component
+              as a;
       expect(chipLink.href, '/tags/hope');
       expect(chipLink.attributes?['aria-current'], 'true');
 
-      final chipDisabled = find
-          .byKey(const ValueKey<String>('ssr-chip-disabled'))
-          .evaluate()
-          .single
-          .component as button;
+      final chipDisabled =
+          find
+                  .byKey(const ValueKey<String>('ssr-chip-disabled'))
+                  .evaluate()
+                  .single
+                  .component
+              as button;
       expect(chipDisabled.disabled, isTrue);
 
-      final imageComp = find
-          .byKey(const ValueKey<String>('ssr-img'))
-          .evaluate()
-          .single
-          .component as img;
+      final imageComp =
+          find
+                  .byKey(const ValueKey<String>('ssr-img'))
+                  .evaluate()
+                  .single
+                  .component
+              as img;
       expect(imageComp.src, 'https://example.com/photo.jpg');
       expect(imageComp.alt, 'Stadium lights');
       expect(imageComp.classes, 'facetd-image');
@@ -461,20 +467,23 @@ void main() {
       expect(imageComp.styles?.properties['aspect-ratio'], '1.5');
       expect(imageComp.attributes?['data-testid'], 'ssr-img');
 
-      final formComp = find
-          .byKey(const ValueKey<String>('ssr-form'))
-          .evaluate()
-          .single
-          .component as form;
+      final formComp =
+          find
+                  .byKey(const ValueKey<String>('ssr-form'))
+                  .evaluate()
+                  .single
+                  .component
+              as form;
       expect(formComp.action, '/search');
       expect(formComp.method, FormMethod.post);
       expect(formComp.classes, 'facetd-form');
       expect(formComp.attributes?['data-testid'], 'ssr-form');
       expect(formComp.events?['submit'], isNotNull);
 
-      final wrapEl = find.byType(div).evaluate().firstWhere(
-        (el) => (el.component as div).classes == 'facetd-wrap',
-      );
+      final wrapEl = find
+          .byType(div)
+          .evaluate()
+          .firstWhere((el) => (el.component as div).classes == 'facetd-wrap');
       final wrapComp = wrapEl.component as div;
       expect(
         wrapComp.styles?.properties['column-gap'],
@@ -486,11 +495,13 @@ void main() {
       );
       expect(wrapComp.styles?.properties['justify-content'], 'space-between');
 
-      final videoComp = find
-          .byKey(const ValueKey<String>('ssr-video'))
-          .evaluate()
-          .single
-          .component as video;
+      final videoComp =
+          find
+                  .byKey(const ValueKey<String>('ssr-video'))
+                  .evaluate()
+                  .single
+                  .component
+              as video;
       expect(videoComp.src, 'https://example.com/clip.mp4');
       expect(videoComp.poster, 'https://example.com/poster.jpg');
       expect(videoComp.controls, isTrue);
@@ -501,11 +512,13 @@ void main() {
       expect(videoComp.attributes?['data-testid'], 'ssr-video');
       expect(find.text('No video'), findsOneComponent);
 
-      final audioComp = find
-          .byKey(const ValueKey<String>('ssr-audio'))
-          .evaluate()
-          .single
-          .component as audio;
+      final audioComp =
+          find
+                  .byKey(const ValueKey<String>('ssr-audio'))
+                  .evaluate()
+                  .single
+                  .component
+              as audio;
       expect(audioComp.src, 'https://example.com/talk.mp3');
       expect(audioComp.controls, isTrue);
       expect(audioComp.loop, isTrue);
@@ -576,11 +589,13 @@ void main() {
       expect(searchForm.method, FormMethod.get);
       expect(searchForm.action, '/search');
 
-      final searchInput = find
-          .byKey(const ValueKey<String>('field:q'))
-          .evaluate()
-          .single
-          .component as input<String>;
+      final searchInput =
+          find
+                  .byKey(const ValueKey<String>('field:q'))
+                  .evaluate()
+                  .single
+                  .component
+              as input<String>;
       expect(searchInput.name, 'q');
 
       final chipLinkFinder = find.byKey(
@@ -590,18 +605,22 @@ void main() {
       await tester.pump();
       expect(chipLinkClicks, 1);
 
-      final autoVideo = find
-          .byKey(const ValueKey<String>('video-auto'))
-          .evaluate()
-          .single
-          .component as video;
+      final autoVideo =
+          find
+                  .byKey(const ValueKey<String>('video-auto'))
+                  .evaluate()
+                  .single
+                  .component
+              as video;
       expect(autoVideo.autoplay, isTrue);
 
-      final autoAudio = find
-          .byKey(const ValueKey<String>('audio-auto'))
-          .evaluate()
-          .single
-          .component as audio;
+      final autoAudio =
+          find
+                  .byKey(const ValueKey<String>('audio-auto'))
+                  .evaluate()
+                  .single
+                  .component
+              as audio;
       expect(autoAudio.autoplay, isTrue);
     },
   );
@@ -658,18 +677,21 @@ void main() {
       await tester.pump();
 
       // Skip link and main landmark target.
-      final skipLink = find
-          .byElementPredicate(
-            (el) =>
-                el.component is a &&
-                (el.component as a).classes == 'facetd-skip-link',
-          )
-          .evaluate()
-          .single
-          .component as a;
+      final skipLink =
+          find
+                  .byElementPredicate(
+                    (el) =>
+                        el.component is a &&
+                        (el.component as a).classes == 'facetd-skip-link',
+                  )
+                  .evaluate()
+                  .single
+                  .component
+              as a;
       expect(skipLink.href, '#main-content');
 
-      final mainLandmark = find.byType(main_).evaluate().single.component as main_;
+      final mainLandmark =
+          find.byType(main_).evaluate().single.component as main_;
       expect(mainLandmark.id, 'main-content');
       expect(mainLandmark.attributes?['tabindex'], '-1');
 
@@ -679,64 +701,90 @@ void main() {
         findsOneComponent,
       );
       expect(
-        find.byKey(const ValueKey<String>('heading-lg')).evaluate().single.component,
+        find
+            .byKey(const ValueKey<String>('heading-lg'))
+            .evaluate()
+            .single
+            .component,
         isA<h2>(),
       );
       expect(
-        find.byKey(const ValueKey<String>('heading-md')).evaluate().single.component,
+        find
+            .byKey(const ValueKey<String>('heading-md'))
+            .evaluate()
+            .single
+            .component,
         isA<h3>(),
       );
       expect(
-        find.byKey(const ValueKey<String>('body-md')).evaluate().single.component,
+        find
+            .byKey(const ValueKey<String>('body-md'))
+            .evaluate()
+            .single
+            .component,
         isA<span>(),
       );
       expect(
-        find.byKey(const ValueKey<String>('caption')).evaluate().single.component,
+        find
+            .byKey(const ValueKey<String>('caption'))
+            .evaluate()
+            .single
+            .component,
         isA<span>(),
       );
 
       // FacetdTextField links error message via id and aria-describedby.
-      final emailInput = find
-          .byKey(const ValueKey<String>('field:email'))
-          .evaluate()
-          .single
-          .component as input<String>;
+      final emailInput =
+          find
+                  .byKey(const ValueKey<String>('field:email'))
+                  .evaluate()
+                  .single
+                  .component
+              as input<String>;
       expect(emailInput.attributes?['aria-invalid'], 'true');
       expect(emailInput.attributes?['aria-describedby'], 'email-error');
 
-      final errorSpan = find
-          .ancestor(
-            of: find.text('Invalid email address'),
-            matching: find.byType(span),
-          )
-          .evaluate()
-          .single
-          .component as span;
+      final errorSpan =
+          find
+                  .ancestor(
+                    of: find.text('Invalid email address'),
+                    matching: find.byType(span),
+                  )
+                  .evaluate()
+                  .single
+                  .component
+              as span;
       expect(errorSpan.id, 'email-error');
       expect(errorSpan.attributes?['role'], 'alert');
 
-      final notesInput = find
-          .byKey(const ValueKey<String>('field:notes'))
-          .evaluate()
-          .single
-          .component as input<String>;
+      final notesInput =
+          find
+                  .byKey(const ValueKey<String>('field:notes'))
+                  .evaluate()
+                  .single
+                  .component
+              as input<String>;
       expect(notesInput.attributes?['aria-invalid'], isNull);
       expect(notesInput.attributes?['aria-describedby'], isNull);
 
       // Loading FacetdButton exposes aria-busy="true".
-      final busyBtn = find
-          .byKey(const ValueKey<String>('busy-btn'))
-          .evaluate()
-          .single
-          .component as button;
+      final busyBtn =
+          find
+                  .byKey(const ValueKey<String>('busy-btn'))
+                  .evaluate()
+                  .single
+                  .component
+              as button;
       expect(busyBtn.disabled, isTrue);
       expect(busyBtn.attributes?['aria-busy'], 'true');
 
-      final idleBtn = find
-          .byKey(const ValueKey<String>('idle-btn'))
-          .evaluate()
-          .single
-          .component as button;
+      final idleBtn =
+          find
+                  .byKey(const ValueKey<String>('idle-btn'))
+                  .evaluate()
+                  .single
+                  .component
+              as button;
       expect(idleBtn.attributes?['aria-busy'], isNull);
 
       // Stylesheet includes skip-link rules and heading margin resets.
@@ -776,10 +824,7 @@ void main() {
       expect(tileComponent, isA<button>());
       final tileButton = tileComponent as button;
       expect(tileButton.type, ButtonType.button);
-      expect(
-        tileButton.classes,
-        'facetd-list-tile facetd-list-tile-clickable',
-      );
+      expect(tileButton.classes, 'facetd-list-tile facetd-list-tile-clickable');
       expect(tileButton.attributes?['data-testid'], 'clickable-tile');
       expect(tileButton.attributes?['role'], isNull);
       expect(tileButton.attributes?['tabindex'], isNull);
@@ -799,4 +844,221 @@ void main() {
       expect(taps, 1);
     },
   );
+
+  testComponents(
+    'FacetdSegmentedControl, FacetdSelect, and FacetdSwitch emit accessible DOM, handle sealed union callbacks, and ship CSS',
+    (tester) async {
+      _DensityMode? segPicked;
+      _DensityMode? selectPicked;
+      bool? switchPicked;
+
+      tester.pumpComponent(
+        Builder(
+          builder: (context) => renderFacetdNodeToJaspr(
+            context,
+            FacetdColumn(
+              children: <FacetdNode>[
+                FacetdSegmentedControl<_DensityMode>(
+                  options: const <FacetdOption<_DensityMode>>[
+                    FacetdOption(
+                      value: _CompactDensity(),
+                      label: 'Compact',
+                      icon: FacetdIcon.info,
+                      testId: 'seg-opt-compact',
+                    ),
+                    FacetdOption(
+                      value: _RoomyDensity(),
+                      label: 'Roomy',
+                      testId: 'seg-opt-roomy',
+                    ),
+                    FacetdOption(
+                      value: _DisabledDensity(),
+                      label: 'Locked',
+                      enabled: false,
+                      testId: 'seg-opt-locked',
+                    ),
+                  ],
+                  selected: const _CompactDensity(),
+                  semanticsLabel: 'Density',
+                  testId: 'jaspr-seg',
+                  onChanged: (v) => segPicked = v,
+                ),
+                const FacetdSegmentedControl<_DensityMode>(
+                  options: <FacetdOption<_DensityMode>>[],
+                  testId: 'jaspr-seg-empty',
+                ),
+                FacetdSelect<_DensityMode>(
+                  options: const <FacetdOption<_DensityMode>>[
+                    FacetdOption(value: _CompactDensity(), label: 'Compact'),
+                    FacetdOption(value: _RoomyDensity(), label: 'Roomy'),
+                    FacetdOption(
+                      value: _DisabledDensity(),
+                      label: 'Locked',
+                      enabled: false,
+                    ),
+                  ],
+                  selected: null,
+                  label: 'Layout density',
+                  placeholder: 'Choose density',
+                  fieldKey: 'density',
+                  testId: 'jaspr-select',
+                  onChanged: (v) => selectPicked = v,
+                ),
+                FacetdSwitch(
+                  label: 'Auto refresh',
+                  value: true,
+                  fieldKey: 'auto_refresh',
+                  testId: 'jaspr-switch',
+                  onChanged: (v) => switchPicked = v,
+                ),
+                const FacetdSwitch(
+                  label: 'Disabled switch',
+                  value: false,
+                  enabled: false,
+                  testId: 'jaspr-switch-disabled',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Empty segmented control renders nothing.
+      expect(
+        find.byKey(const ValueKey<String>('jaspr-seg-empty')),
+        findsNothing,
+      );
+
+      // Segmented control DOM & ARIA attributes.
+      final segGroup =
+          find
+                  .byKey(const ValueKey<String>('jaspr-seg'))
+                  .evaluate()
+                  .single
+                  .component
+              as div;
+      expect(segGroup.classes, 'facetd-segmented');
+      expect(segGroup.attributes?['role'], 'radiogroup');
+      expect(segGroup.attributes?['aria-label'], 'Density');
+
+      final compactBtn =
+          find
+                  .byKey(const ValueKey<String>('seg-opt-compact'))
+                  .evaluate()
+                  .single
+                  .component
+              as button;
+      expect(
+        compactBtn.classes,
+        'facetd-segmented-item facetd-segmented-item--selected',
+      );
+      expect(compactBtn.attributes?['role'], 'radio');
+      expect(compactBtn.attributes?['aria-checked'], 'true');
+
+      final roomyFinder = find.byKey(const ValueKey<String>('seg-opt-roomy'));
+      final roomyBtn = roomyFinder.evaluate().single.component as button;
+      expect(roomyBtn.classes, 'facetd-segmented-item');
+      expect(roomyBtn.attributes?['aria-checked'], 'false');
+      await tester.click(roomyFinder);
+      await tester.pump();
+      expect(segPicked, isA<_RoomyDensity>());
+
+      final lockedBtn =
+          find
+                  .byKey(const ValueKey<String>('seg-opt-locked'))
+                  .evaluate()
+                  .single
+                  .component
+              as button;
+      expect(lockedBtn.disabled, isTrue);
+
+      // Select DOM, placeholder, options & onChange.
+      final selectLabel =
+          find.byType(label).evaluate().first.component as label;
+      expect(selectLabel.htmlFor, 'density');
+      expect(selectLabel.classes, 'facetd-field-label');
+
+      final selectComp =
+          find
+                  .byKey(const ValueKey<String>('jaspr-select'))
+                  .evaluate()
+                  .single
+                  .component
+              as select;
+      expect(selectComp.name, 'density');
+      expect(selectComp.classes, 'facetd-select');
+      expect(selectComp.disabled, isFalse);
+      final options = find
+          .descendant(
+            of: find.byKey(const ValueKey<String>('jaspr-select')),
+            matching: find.byType(option),
+          )
+          .evaluate()
+          .map((e) => e.component as option)
+          .toList();
+      expect(options, hasLength(4));
+      expect(options[0].value, '');
+      expect(options[0].disabled, isTrue);
+      expect(options[0].selected, isTrue);
+      expect(options[2].value, '1');
+      expect(options[3].disabled, isTrue);
+      selectComp.onChange?.call(const <String>['1']);
+      expect(selectPicked, isA<_RoomyDensity>());
+
+      // Disabled option is ignored by selectIndex.
+      selectPicked = null;
+      selectComp.onChange?.call(const <String>['2']);
+      expect(selectPicked, isNull);
+
+      // Switch DOM & onChange.
+      final switchInput =
+          find
+                  .byKey(const ValueKey<String>('jaspr-switch'))
+                  .evaluate()
+                  .single
+                  .component
+              as input<bool>;
+      expect(switchInput.type, InputType.checkbox);
+      expect(switchInput.name, 'auto_refresh');
+      expect(switchInput.checked, isTrue);
+      expect(switchInput.disabled, isFalse);
+      expect(switchInput.attributes?['role'], 'switch');
+      switchInput.onChange?.call(false);
+      expect(switchPicked, isFalse);
+
+      final disabledSwitch =
+          find
+                  .byKey(const ValueKey<String>('jaspr-switch-disabled'))
+                  .evaluate()
+                  .single
+                  .component
+              as input<bool>;
+      expect(disabledSwitch.disabled, isTrue);
+      expect(disabledSwitch.onChange, isNull);
+
+      // Emitted stylesheet includes new selectors.
+      final css = facetdUiStylesheet();
+      expect(css, contains('.facetd-segmented'));
+      expect(css, contains('.facetd-segmented-item--selected'));
+      expect(css, contains('.facetd-select'));
+      expect(css, contains('.facetd-switch'));
+    },
+  );
+}
+
+sealed class _DensityMode {
+  const _DensityMode();
+}
+
+final class _CompactDensity extends _DensityMode {
+  const _CompactDensity();
+}
+
+final class _RoomyDensity extends _DensityMode {
+  const _RoomyDensity();
+}
+
+final class _DisabledDensity extends _DensityMode {
+  const _DisabledDensity();
 }

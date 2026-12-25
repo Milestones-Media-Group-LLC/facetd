@@ -533,6 +533,252 @@ Widget renderFacetdNodeToFlutter(
         );
       }(),
 
+    FacetdSegmentedControl() => () {
+      if (node.options.isEmpty) return const SizedBox.shrink();
+      final idx = node.selectedIndex;
+      final primary = resolveFlutterSurface(tokens, FacetdSurfaceRole.primary);
+      final onPrimary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.onPrimary,
+      );
+      final surface = resolveFlutterSurface(tokens, FacetdSurfaceRole.surface);
+      final textPrimary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.textPrimary,
+      );
+      final textSecondary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.textSecondary,
+      );
+      final border = resolveFlutterSurface(tokens, FacetdSurfaceRole.border);
+      final radius = resolveFlutterRadius(tokens, FacetdRadiusRole.medium);
+      final textStyle = resolveFlutterTypography(
+        tokens,
+        FacetdTypographyRole.bodyMd,
+      );
+      final control = SegmentedButton<int>(
+        key: node.testId != null ? Key(node.testId!) : null,
+        showSelectedIcon: false,
+        emptySelectionAllowed: node.emptySelectionAllowed || idx == null,
+        selected: idx != null ? <int>{idx} : const <int>{},
+        style: ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          textStyle: WidgetStatePropertyAll<TextStyle>(textStyle),
+          side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: border)),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith<Color>(
+            (states) =>
+                states.contains(WidgetState.selected) ? primary : surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+            if (states.contains(WidgetState.disabled)) return textSecondary;
+            return states.contains(WidgetState.selected)
+                ? onPrimary
+                : textPrimary;
+          }),
+        ),
+        segments: <ButtonSegment<int>>[
+          for (var i = 0; i < node.options.length; i++)
+            ButtonSegment<int>(
+              value: i,
+              icon: node.options[i].icon != null
+                  ? Icon(resolveFlutterIcon(node.options[i].icon!), size: 18)
+                  : null,
+              label: Text(node.options[i].label),
+              enabled: node.enabled && node.options[i].enabled,
+            ),
+        ],
+        onSelectionChanged: node.isInteractive
+            ? (Set<int> next) {
+                if (next.isNotEmpty) node.selectIndex(next.first);
+              }
+            : null,
+      );
+      if (node.semanticsLabel != null) {
+        return Semantics(label: node.semanticsLabel, child: control);
+      }
+      return control;
+    }(),
+
+    FacetdSelect() => () {
+      final radius = resolveFlutterRadius(tokens, FacetdRadiusRole.small);
+      final borderColor = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.border,
+      );
+      final primaryColor = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.primary,
+      );
+      final surfaceColor = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.surface,
+      );
+      final textPrimary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.textPrimary,
+      );
+      final textSecondary = resolveFlutterSurface(
+        tokens,
+        FacetdSurfaceRole.textSecondary,
+      );
+      final bodyStyle = resolveFlutterTypography(
+        tokens,
+        FacetdTypographyRole.bodyMd,
+      );
+      final labelStyle = resolveFlutterTypography(
+        tokens,
+        FacetdTypographyRole.caption,
+      ).copyWith(color: textSecondary);
+      final selectedIdx = node.selectedIndex;
+      return InputDecorator(
+        isEmpty: selectedIdx == null && node.placeholder == null,
+        decoration: InputDecoration(
+          labelText: node.label,
+          labelStyle: labelStyle,
+          isDense: true,
+          enabled: node.enabled,
+          filled: true,
+          fillColor: surfaceColor,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide(color: primaryColor, width: 2),
+          ),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide(color: borderColor),
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<int>(
+            key: node.testId != null ? Key(node.testId!) : null,
+            value: selectedIdx,
+            isExpanded: true,
+            isDense: true,
+            dropdownColor: surfaceColor,
+            style: bodyStyle.copyWith(
+              color: node.enabled ? textPrimary : textSecondary,
+            ),
+            hint: node.placeholder != null
+                ? Text(
+                    node.placeholder!,
+                    style: bodyStyle.copyWith(color: textSecondary),
+                  )
+                : null,
+            items: <DropdownMenuItem<int>>[
+              for (var i = 0; i < node.options.length; i++)
+                DropdownMenuItem<int>(
+                  value: i,
+                  enabled: node.options[i].enabled,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (node.options[i].icon != null) ...<Widget>[
+                        Icon(
+                          resolveFlutterIcon(node.options[i].icon!),
+                          size: 18,
+                          color: node.enabled && node.options[i].enabled
+                              ? textPrimary
+                              : textSecondary,
+                        ),
+                        SizedBox(
+                          width: resolveFlutterSpacing(
+                            tokens,
+                            FacetdSpacingRole.sm,
+                          ),
+                        ),
+                      ],
+                      Flexible(
+                        child: Text(
+                          node.options[i].label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            onChanged: node.isInteractive
+                ? (int? idx) {
+                    if (idx != null) node.selectIndex(idx);
+                  }
+                : null,
+          ),
+        ),
+      );
+    }(),
+
+    FacetdSwitch(
+      :final label,
+      :final value,
+      :final enabled,
+      :final testId,
+      :final onChanged,
+    ) =>
+      () {
+        final primary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.primary,
+        );
+        final onPrimary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.onPrimary,
+        );
+        final surface = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.surface,
+        );
+        final border = resolveFlutterSurface(tokens, FacetdSurfaceRole.border);
+        final textPrimary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.textPrimary,
+        );
+        final textSecondary = resolveFlutterSurface(
+          tokens,
+          FacetdSurfaceRole.textSecondary,
+        );
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Switch(
+              key: testId != null ? Key(testId) : null,
+              value: value,
+              onChanged: enabled ? onChanged : null,
+              activeThumbColor: onPrimary,
+              activeTrackColor: primary,
+              inactiveThumbColor: textSecondary,
+              inactiveTrackColor: surface,
+              trackOutlineColor: WidgetStateProperty.resolveWith<Color>(
+                (states) =>
+                    states.contains(WidgetState.selected) ? primary : border,
+              ),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            SizedBox(
+              width: resolveFlutterSpacing(tokens, FacetdSpacingRole.sm),
+            ),
+            Flexible(
+              child: Text(
+                label,
+                style: resolveFlutterTypography(
+                  tokens,
+                  FacetdTypographyRole.bodyMd,
+                ).copyWith(color: enabled ? textPrimary : textSecondary),
+              ),
+            ),
+          ],
+        );
+      }(),
+
     FacetdImage(
       :final src,
       :final alt,
@@ -567,17 +813,15 @@ Widget renderFacetdNodeToFlutter(
       ),
 
     FacetdVideo() =>
-      _maybeResolveDelegate<FacetdFlutterVideoDelegate>(
-        context,
-      )?.buildVideo(context, node) ??
+      _maybeResolveDelegate<FacetdFlutterVideoDelegate>(context)
+              ?.buildVideo(context, node) ??
           (node.fallback != null
               ? render(node.fallback!)
               : _buildVideoPlaceholder(tokens, node)),
 
     FacetdAudio() =>
-      _maybeResolveDelegate<FacetdFlutterAudioDelegate>(
-        context,
-      )?.buildAudio(context, node) ??
+      _maybeResolveDelegate<FacetdFlutterAudioDelegate>(context)
+              ?.buildAudio(context, node) ??
           (node.fallback != null
               ? render(node.fallback!)
               : _buildAudioPlaceholder(tokens, node)),
@@ -704,13 +948,13 @@ Widget _buildVideoPlaceholder(FacetdDesignTokens tokens, FacetdVideo node) {
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
       Icon(Icons.play_circle_outline, size: 40, color: textPrimary),
-      SizedBox(
-        height: resolveFlutterSpacing(tokens, FacetdSpacingRole.sm),
-      ),
+      SizedBox(height: resolveFlutterSpacing(tokens, FacetdSpacingRole.sm)),
       Text(
         label,
-        style: resolveFlutterTypography(tokens, FacetdTypographyRole.bodyMd)
-            .copyWith(color: textSecondary),
+        style: resolveFlutterTypography(
+          tokens,
+          FacetdTypographyRole.bodyMd,
+        ).copyWith(color: textSecondary),
         textAlign: TextAlign.center,
       ),
     ],
@@ -806,11 +1050,10 @@ Widget _buildAudioPlaceholder(FacetdDesignTokens tokens, FacetdAudio node) {
             Flexible(
               child: Text(
                 label,
-                style:
-                    resolveFlutterTypography(
-                      tokens,
-                      FacetdTypographyRole.bodyMd,
-                    ).copyWith(color: textSecondary),
+                style: resolveFlutterTypography(
+                  tokens,
+                  FacetdTypographyRole.bodyMd,
+                ).copyWith(color: textSecondary),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
