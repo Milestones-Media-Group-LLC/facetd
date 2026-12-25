@@ -594,6 +594,11 @@ button.facetd-list-tile {
   }
 }
 
+@media (min-width: 600px) and (max-width: 1199.98px) and (max-height: 500px) and (orientation: landscape) {
+  .facetd-vp-tablet { display: none; }
+  .facetd-vp-phone { display: contents; }
+}
+
 @media (min-width: 1200px) and (max-width: 1599.98px) {
   .facetd-vp-desktop {
     display: contents;

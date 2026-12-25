@@ -835,16 +835,22 @@ Component _renderViewportNode(
   return div(branches, classes: 'facetd-viewport');
 }
 
-String _bpSlug(FacetdViewportBreakpoints bp) =>
-    '${_fmtPx(bp.phoneMinWidth)}-${_fmtPx(bp.tabletMinWidth)}'
-            '-${_fmtPx(bp.desktopMinWidth)}-${_fmtPx(bp.wideMinWidth)}'
-        .replaceAll('.', '_');
+String _bpSlug(FacetdViewportBreakpoints bp) {
+  final base =
+      '${_fmtPx(bp.phoneMinWidth)}-${_fmtPx(bp.tabletMinWidth)}'
+      '-${_fmtPx(bp.desktopMinWidth)}-${_fmtPx(bp.wideMinWidth)}';
+  final full = bp.phoneLandscapeMaxHeight != 500
+      ? '$base-${_fmtPx(bp.phoneLandscapeMaxHeight)}'
+      : base;
+  return full.replaceAll('.', '_');
+}
 
 String _customViewportCss(String prefix, FacetdViewportBreakpoints bp) {
   final p = _fmtPx(bp.phoneMinWidth);
   final t = _fmtPx(bp.tabletMinWidth);
   final d = _fmtPx(bp.desktopMinWidth);
   final w = _fmtPx(bp.wideMinWidth);
+  final ph = _fmtPx(bp.phoneLandscapeMaxHeight);
   final wMax = _fmtMaxPx(bp.phoneMinWidth);
   final pMax = _fmtMaxPx(bp.tabletMinWidth);
   final tMax = _fmtMaxPx(bp.desktopMinWidth);
@@ -854,6 +860,7 @@ String _customViewportCss(String prefix, FacetdViewportBreakpoints bp) {
 @media (max-width: ${wMax}px) { .$prefix-watch { display: contents; } }
 @media (min-width: ${p}px) and (max-width: ${pMax}px) { .$prefix-phone { display: contents; } }
 @media (min-width: ${t}px) and (max-width: ${tMax}px) { .$prefix-tablet { display: contents; } }
+@media (min-width: ${t}px) and (max-width: ${tMax}px) and (max-height: ${ph}px) and (orientation: landscape) { .$prefix-tablet { display: none; } .$prefix-phone { display: contents; } }
 @media (min-width: ${d}px) and (max-width: ${dMax}px) { .$prefix-desktop { display: contents; } }
 @media (min-width: ${w}px) { .$prefix-wide { display: contents; } }''';
 }
