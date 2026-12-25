@@ -524,6 +524,128 @@ Component _renderFacetdNodeToJaspr(
         );
       }(),
 
+    FacetdSegmentedControl() => () {
+      if (node.options.isEmpty) return const Component.empty();
+      final selectedIdx = node.selectedIndex;
+      return div(
+        <Component>[
+          for (var i = 0; i < node.options.length; i++)
+            () {
+              final opt = node.options[i];
+              final isSelected = selectedIdx == i;
+              final isDisabled = !node.enabled || !opt.enabled;
+              return button(
+                <Component>[
+                  if (opt.icon != null) renderJasprIcon(opt.icon!, size: 16),
+                  Component.text(opt.label),
+                ],
+                key: opt.testId != null ? ValueKey<String>(opt.testId!) : null,
+                type: ButtonType.button,
+                classes: isSelected
+                    ? 'facetd-segmented-item facetd-segmented-item--selected'
+                    : 'facetd-segmented-item',
+                disabled: isDisabled,
+                onClick: (node.isInteractive && opt.enabled)
+                    ? () => node.selectIndex(i)
+                    : null,
+                attributes: <String, String>{
+                  'role': 'radio',
+                  'aria-checked': isSelected ? 'true' : 'false',
+                  'data-testid': ?opt.testId,
+                },
+              );
+            }(),
+        ],
+        key: node.testId != null ? ValueKey<String>(node.testId!) : null,
+        classes: 'facetd-segmented',
+        attributes: <String, String>{
+          'role': 'radiogroup',
+          'aria-label': ?node.semanticsLabel,
+          'data-testid': ?node.testId,
+        },
+      );
+    }(),
+
+    FacetdSelect() => () {
+      final selectedIdx = node.selectedIndex;
+      final selectId = node.fieldKey ?? node.testId;
+      return div(<Component>[
+        if (node.label != null)
+          label(
+            <Component>[Component.text(node.label!)],
+            htmlFor: selectId,
+            classes: 'facetd-field-label',
+          ),
+        select(
+          <Component>[
+            if (node.placeholder != null)
+              option(
+                <Component>[Component.text(node.placeholder!)],
+                value: '',
+                selected: selectedIdx == null,
+                disabled: true,
+              ),
+            for (var i = 0; i < node.options.length; i++)
+              option(
+                <Component>[Component.text(node.options[i].label)],
+                key: node.options[i].testId != null
+                    ? ValueKey<String>(node.options[i].testId!)
+                    : null,
+                value: '$i',
+                selected: selectedIdx == i,
+                disabled: !node.options[i].enabled,
+                attributes: <String, String>{
+                  'data-testid': ?node.options[i].testId,
+                },
+              ),
+          ],
+          key: node.testId != null ? ValueKey<String>(node.testId!) : null,
+          id: selectId,
+          name: node.fieldKey,
+          value: selectedIdx != null ? '$selectedIdx' : '',
+          classes: 'facetd-select',
+          disabled: !node.enabled,
+          onChange: node.isInteractive
+              ? (List<String> values) {
+                  if (values.isEmpty) return;
+                  final parsed = int.tryParse(values.first);
+                  if (parsed != null) node.selectIndex(parsed);
+                }
+              : null,
+          attributes: <String, String>{'data-testid': ?node.testId},
+        ),
+      ], classes: 'facetd-select-field');
+    }(),
+
+    FacetdSwitch() => label(
+      <Component>[
+        input<bool>(
+          key: node.testId != null ? ValueKey<String>(node.testId!) : null,
+          type: InputType.checkbox,
+          name: node.fieldKey,
+          classes: 'facetd-switch-input',
+          checked: node.value,
+          disabled: !node.enabled,
+          onChange: node.enabled ? node.onChanged : null,
+          attributes: <String, String>{
+            'role': 'switch',
+            'data-testid': ?node.testId,
+          },
+        ),
+        const span(
+          <Component>[],
+          classes: 'facetd-switch-track',
+          attributes: <String, String>{'aria-hidden': 'true'},
+        ),
+        span(<Component>[
+          Component.text(node.label),
+        ], classes: 'facetd-switch-label'),
+      ],
+      classes: node.enabled
+          ? 'facetd-switch'
+          : 'facetd-switch facetd-switch--disabled',
+    ),
+
     FacetdImage(
       :final src,
       :final alt,
@@ -542,10 +664,7 @@ Component _renderFacetdNodeToJaspr(
             'object-fit': _objectFit(fit),
           },
         ),
-        attributes: <String, String>{
-          'data-testid': ?testId,
-          'loading': 'lazy',
-        },
+        attributes: <String, String>{'data-testid': ?testId, 'loading': 'lazy'},
       ),
 
     FacetdForm(

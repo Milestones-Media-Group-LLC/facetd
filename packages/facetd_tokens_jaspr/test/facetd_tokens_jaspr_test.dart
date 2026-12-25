@@ -217,52 +217,49 @@ void main() {
       expect(find.tag('style'), findsOneComponent);
     });
 
-    test(
-      'fromRemoteJson rejects malicious fontFaces and facetdUiStyleElement prevents </style> breakout',
-      () async {
-        Jaspr.initializeApp();
-        final tokens = FacetdCssDesignTokens.fromRemoteJson(<String, dynamic>{
-          r'$extensions': <String, dynamic>{
-            'facetd': <String, dynamic>{
-              'fontFaces': <Map<String, dynamic>>[
-                <String, dynamic>{
-                  'family': 'TestFont</style><!--INERT_MARKER--><style>',
-                  'src': '/fonts/a.woff2</style><!--INERT_MARKER--><style>',
-                  'display': 'swap; } </style><!--INERT_MARKER--><style>',
-                },
-                <String, dynamic>{
-                  'family': 'SafeFont</STYLE><!--INERT_MARKER--><STYLE>',
-                  'src': '/fonts/safe.woff2',
-                  'format': 'woff2',
-                  'weight': '400 700',
-                  'style': 'normal',
-                  'display': 'swap',
-                },
-              ],
-            },
-          },
-          'semantic.typography.bodyMd': <String, dynamic>{
-            'fontFamily': <String>[
-              'Body</StYlE><!--INERT_MARKER--><style>',
-              'sans-serif',
+    test('fromRemoteJson rejects malicious fontFaces and facetdUiStyleElement prevents </style> breakout', () async {
+      Jaspr.initializeApp();
+      final tokens = FacetdCssDesignTokens.fromRemoteJson(<String, dynamic>{
+        r'$extensions': <String, dynamic>{
+          'facetd': <String, dynamic>{
+            'fontFaces': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'family': 'TestFont</style><!--INERT_MARKER--><style>',
+                'src': '/fonts/a.woff2</style><!--INERT_MARKER--><style>',
+                'display': 'swap; } </style><!--INERT_MARKER--><style>',
+              },
+              <String, dynamic>{
+                'family': 'SafeFont</STYLE><!--INERT_MARKER--><STYLE>',
+                'src': '/fonts/safe.woff2',
+                'format': 'woff2',
+                'weight': '400 700',
+                'style': 'normal',
+                'display': 'swap',
+              },
             ],
           },
-        });
+        },
+        'semantic.typography.bodyMd': <String, dynamic>{
+          'fontFamily': <String>[
+            'Body</StYlE><!--INERT_MARKER--><style>',
+            'sans-serif',
+          ],
+        },
+      });
 
-        // Malformed entry with invalid src/display is ignored; valid entry is kept.
-        expect(tokens.fontFaces, hasLength(1));
-        expect(tokens.fontFaces.single.src, '/fonts/safe.woff2');
+      // Malformed entry with invalid src/display is ignored; valid entry is kept.
+      expect(tokens.fontFaces, hasLength(1));
+      expect(tokens.fontFaces.single.src, '/fonts/safe.woff2');
 
-        final html = utf8.decode(
-          (await renderComponent(facetdUiStyleElement(light: tokens))).body,
-        );
-        expect(html, isNot(contains('</style><!--INERT_MARKER-->')));
-        expect(
-          RegExp(r'</style', caseSensitive: false).allMatches(html),
-          hasLength(1),
-        );
-      },
-    );
+      final html = utf8.decode(
+        (await renderComponent(facetdUiStyleElement(light: tokens))).body,
+      );
+      expect(html, isNot(contains('</style><!--INERT_MARKER-->')));
+      expect(
+        RegExp(r'</style', caseSensitive: false).allMatches(html),
+        hasLength(1),
+      );
+    });
 
     test('stylesheet underlines .facetd-link at rest', () {
       final css = facetdUiStylesheet();
@@ -309,47 +306,66 @@ void main() {
         expect(
           violations,
           isEmpty,
-          reason: 'WCAG contrast violations in $mode:\n${violations.join('\n')}',
+          reason:
+              'WCAG contrast violations in $mode:\n${violations.join('\n')}',
         );
       }
     });
 
-    test(
-      'facetdUiStylesheet resets button.facetd-list-tile and emits :focus-visible and forced-colors rules',
-      () {
-        final css = facetdUiStylesheet();
+    test('facetdUiStylesheet resets button.facetd-list-tile and emits :focus-visible and forced-colors rules', () {
+      final css = facetdUiStylesheet();
 
-        // .facetd-field-input must not unconditionally suppress outline.
-        final fieldInputMatch = RegExp(
-          r'\.facetd-field-input\s*\{[^}]*\}',
-        ).firstMatch(css);
-        expect(fieldInputMatch, isNotNull);
-        expect(fieldInputMatch!.group(0), isNot(contains('outline: none')));
+      // .facetd-field-input must not unconditionally suppress outline.
+      final fieldInputMatch = RegExp(r'\.facetd-field-input\s*\{[^}]*\}')
+          .firstMatch(css);
+      expect(fieldInputMatch, isNotNull);
+      expect(fieldInputMatch!.group(0), isNot(contains('outline: none')));
 
-        // Native button list tile reset rules.
-        expect(css, contains('button.facetd-list-tile {'));
-        expect(css, contains('width: 100%;'));
-        expect(css, contains('text-align: left;'));
-        expect(css, contains('font: inherit;'));
+      // Native button list tile reset rules.
+      expect(css, contains('button.facetd-list-tile {'));
+      expect(css, contains('width: 100%;'));
+      expect(css, contains('text-align: left;'));
+      expect(css, contains('font: inherit;'));
 
-        // Shared :focus-visible rules across all interactive selectors.
-        for (final selector in const <String>[
-          '.facetd-btn:focus-visible',
-          '.facetd-link:focus-visible',
-          '.facetd-chip:focus-visible',
-          '.facetd-list-tile-clickable:focus-visible',
-          '.facetd-app-bar-back:focus-visible',
-          '.facetd-field-input:focus-visible',
-        ]) {
-          expect(css, contains(selector));
-        }
-        expect(css, contains('outline: 2px solid var(--facetd-surface-primary);'));
-        expect(css, contains('outline-offset: 2px;'));
+      // Shared :focus-visible rules across all interactive selectors.
+      for (final selector in const <String>[
+        '.facetd-btn:focus-visible',
+        '.facetd-link:focus-visible',
+        '.facetd-chip:focus-visible',
+        '.facetd-segmented-item:focus-visible',
+        '.facetd-select:focus-visible',
+        '.facetd-switch-input:focus-visible + .facetd-switch-track',
+        '.facetd-list-tile-clickable:focus-visible',
+        '.facetd-app-bar-back:focus-visible',
+        '.facetd-field-input:focus-visible',
+      ]) {
+        expect(css, contains(selector));
+      }
+      expect(
+        css,
+        contains('outline: 2px solid var(--facetd-surface-primary);'),
+      );
+      expect(css, contains('outline-offset: 2px;'));
 
-        // Windows High Contrast forced-colors focus ring.
-        expect(css, contains('@media (forced-colors: active)'));
-        expect(css, contains('outline: 2px solid Highlight;'));
-      },
-    );
+      // New compact control rules.
+      for (final selector in const <String>[
+        '.facetd-segmented {',
+        '.facetd-segmented-item {',
+        '.facetd-segmented-item--selected {',
+        '.facetd-select-field {',
+        '.facetd-select {',
+        '.facetd-switch {',
+        '.facetd-switch--disabled {',
+        '.facetd-switch-input {',
+        '.facetd-switch-track {',
+        '.facetd-switch-label {',
+      ]) {
+        expect(css, contains(selector));
+      }
+
+      // Windows High Contrast forced-colors focus ring.
+      expect(css, contains('@media (forced-colors: active)'));
+      expect(css, contains('outline: 2px solid Highlight;'));
+    });
   });
 }
