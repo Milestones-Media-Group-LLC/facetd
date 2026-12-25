@@ -290,6 +290,138 @@ final class FacetdChip extends FacetdNode {
   });
 }
 
+/// Option entry shared by [FacetdSegmentedControl] and [FacetdSelect].
+final class FacetdOption<T> {
+  final T value;
+  final String label;
+  final FacetdIcon? icon;
+  final bool enabled;
+  final String? testId;
+
+  const FacetdOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.enabled = true,
+    this.testId,
+  });
+}
+
+/// Compact single-select segmented control for 2-4 mutually exclusive options.
+///
+/// Use [isInteractive], [selectedIndex], and [selectIndex] inside generic
+/// [FacetdNode] renderers instead of reading the contravariant [onChanged]
+/// callback through the non-generic supertype.
+final class FacetdSegmentedControl<T> extends FacetdNode {
+  final List<FacetdOption<T>> options;
+  final T? selected;
+  final bool enabled;
+  final bool emptySelectionAllowed;
+  final String? semanticsLabel;
+  final String? testId;
+  final void Function(T value)? onChanged;
+
+  const FacetdSegmentedControl({
+    required this.options,
+    this.selected,
+    this.enabled = true,
+    this.emptySelectionAllowed = false,
+    this.semanticsLabel,
+    this.testId,
+    this.onChanged,
+  });
+
+  /// Whether this control accepts user interaction.
+  bool get isInteractive => enabled && onChanged != null;
+
+  /// Returns the index of the option matching [selected], or `null` when
+  /// [selected] is `null` or does not match any option.
+  int? get selectedIndex {
+    final current = selected;
+    if (current == null) return null;
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].value == current) return i;
+    }
+    return null;
+  }
+
+  /// Calls [onChanged] with the option at [index] when enabled and in bounds.
+  void selectIndex(int index) {
+    if (!enabled || index < 0 || index >= options.length) return;
+    final option = options[index];
+    if (!option.enabled) return;
+    onChanged?.call(option.value);
+  }
+}
+
+/// Strictly controlled single-select dropdown control for 5+ options.
+///
+/// Use [isInteractive], [selectedIndex], and [selectIndex] inside generic
+/// [FacetdNode] renderers instead of reading the contravariant [onChanged]
+/// callback through the non-generic supertype.
+final class FacetdSelect<T> extends FacetdNode {
+  final List<FacetdOption<T>> options;
+  final T? selected;
+  final String? label;
+  final String? placeholder;
+  final String? fieldKey;
+  final bool enabled;
+  final String? testId;
+  final void Function(T value)? onChanged;
+
+  const FacetdSelect({
+    required this.options,
+    this.selected,
+    this.label,
+    this.placeholder,
+    this.fieldKey,
+    this.enabled = true,
+    this.testId,
+    this.onChanged,
+  });
+
+  /// Whether this control accepts user interaction.
+  bool get isInteractive => enabled && onChanged != null;
+
+  /// Returns the index of the option matching [selected], or `null` when
+  /// [selected] is `null` or does not match any option.
+  int? get selectedIndex {
+    final current = selected;
+    if (current == null) return null;
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].value == current) return i;
+    }
+    return null;
+  }
+
+  /// Calls [onChanged] with the option at [index] when enabled and in bounds.
+  void selectIndex(int index) {
+    if (!enabled || index < 0 || index >= options.length) return;
+    final option = options[index];
+    if (!option.enabled) return;
+    onChanged?.call(option.value);
+  }
+}
+
+/// Controlled binary toggle switch with an accessible text label.
+final class FacetdSwitch extends FacetdNode {
+  final String label;
+  final bool value;
+  final bool enabled;
+  final String? fieldKey;
+  final String? testId;
+  final void Function(bool value)? onChanged;
+
+  const FacetdSwitch({
+    required this.label,
+    required this.value,
+    this.enabled = true,
+    this.fieldKey,
+    this.testId,
+    this.onChanged,
+  });
+}
+
 /// Network or asset image with required accessibility text and optional ratio.
 final class FacetdImage extends FacetdNode {
   final String src;
