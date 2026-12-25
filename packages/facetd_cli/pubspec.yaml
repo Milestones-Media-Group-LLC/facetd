@@ -1,6 +1,6 @@
 name: facetd_cli
 description: Onboarding and architectural verification CLI for Facetd microfrontend workspaces (init, add, check, inspect).
-version: 0.3.0
+version: 0.4.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
 topics:
@@ -18,7 +18,7 @@ executables:
 
 dependencies:
   args: ^2.5.0
-  facetd_lints: ^0.3.0
+  facetd_lints: ^0.4.0
   path: ^1.9.0
   yaml: ^3.1.2
 

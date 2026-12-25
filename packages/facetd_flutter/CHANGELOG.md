@@ -1,3 +1,18 @@
+## 0.4.0 - 2026-12-25
+
+### Bug Fixes
+
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+
+### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
 ## 0.3.0 - 2026-12-22
 
  - Graduate package to a stable release. See pre-releases prior to this version for changelog entries.

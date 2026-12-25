@@ -1,3 +1,13 @@
+## 0.4.0 - 2026-12-25
+
+### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+
+### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
 ## 0.3.0 - 2026-12-22
 
 ### Features

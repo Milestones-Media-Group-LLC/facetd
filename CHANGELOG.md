@@ -3,6 +3,218 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-25
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`facetd_cli` - `v0.4.0`](#facetd_cli---v040)
+ - [`facetd_codegen` - `v0.4.0`](#facetd_codegen---v040)
+ - [`facetd_codegen_core` - `v0.4.0`](#facetd_codegen_core---v040)
+ - [`facetd_core` - `v0.4.0`](#facetd_core---v040)
+ - [`facetd_flutter` - `v0.4.0`](#facetd_flutter---v040)
+ - [`facetd_jaspr` - `v0.4.0`](#facetd_jaspr---v040)
+ - [`facetd_jaspr_codegen` - `v0.4.0`](#facetd_jaspr_codegen---v040)
+ - [`facetd_lints` - `v0.4.0`](#facetd_lints---v040)
+ - [`facetd_runtime` - `v0.4.0`](#facetd_runtime---v040)
+ - [`facetd_test` - `v0.4.0`](#facetd_test---v040)
+ - [`facetd_tokens_core` - `v0.4.0`](#facetd_tokens_core---v040)
+ - [`facetd_tokens_flutter` - `v0.4.0`](#facetd_tokens_flutter---v040)
+ - [`facetd_tokens_jaspr` - `v0.4.0`](#facetd_tokens_jaspr---v040)
+ - [`facetd_ui` - `v0.4.0`](#facetd_ui---v040)
+ - [`facetd_ui_flutter` - `v0.4.0`](#facetd_ui_flutter---v040)
+ - [`facetd_ui_jaspr` - `v0.4.0`](#facetd_ui_jaspr---v040)
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `facetd_concurrency` - `v0.4.0`
+
+---
+
+#### `facetd_cli` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **facetd_cli**: include facetd_codegen_core in local SDK dependency overrides. ([aedeff7c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/aedeff7cdc75a4a7e2ba2c7c4b2af090f6946604))
+
+#### `facetd_codegen` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+ - **codegen**: share host preparation, serialization, coercion, and module generator helpers. ([f1733cde](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f1733cde44c95dca38877e52d287587c32681666))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_codegen_core` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+
+#### `facetd_core` - `v0.4.0`
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_flutter` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+
+##### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Code Refactoring
+
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_jaspr_codegen` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+ - **codegen**: share host preparation, serialization, coercion, and module generator helpers. ([f1733cde](https://github.com/Milestones-Media-Group-LLC/facetd/commit/f1733cde44c95dca38877e52d287587c32681666))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_lints` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **codegen**: extract shared codegen infrastructure into facetd_codegen_core. ([5437fb00](https://github.com/Milestones-Media-Group-LLC/facetd/commit/5437fb004bf605000abdc53c3fc2fddf435b1d1d))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_runtime` - `v0.4.0`
+
+##### Code Refactoring
+
+ - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_test` - `v0.4.0`
+
+##### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_core` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+ - **tokens**: validate DTCG font fields and neutralize inline style breakouts. ([87b164f3](https://github.com/Milestones-Media-Group-LLC/facetd/commit/87b164f3578140b3cb91055d0cd5a0d442de0a2c))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_flutter` - `v0.4.0`
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_tokens_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Bug Fixes
+
+ - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+ - **tokens**: validate DTCG font fields and neutralize inline style breakouts. ([87b164f3](https://github.com/Milestones-Media-Group-LLC/facetd/commit/87b164f3578140b3cb91055d0cd5a0d442de0a2c))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui_flutter` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+#### `facetd_ui_jaspr` - `v0.4.0`
+
+##### Features
+
+ - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))
+ - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))
+
+##### Bug Fixes
+
+ - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
+
+##### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
+
 ## 2026-12-22
 
 ### Changes

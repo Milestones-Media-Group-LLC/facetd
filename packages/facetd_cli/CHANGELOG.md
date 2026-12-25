@@ -1,3 +1,9 @@
+## 0.4.0 - 2026-12-25
+
+### Bug Fixes
+
+ - **facetd_cli**: include facetd_codegen_core in local SDK dependency overrides. ([aedeff7c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/aedeff7cdc75a4a7e2ba2c7c4b2af090f6946604))
+
 ## 0.3.0 - 2026-12-22
 
  - Graduate package to a stable release. See pre-releases prior to this version for changelog entries.

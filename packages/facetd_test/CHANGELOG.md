@@ -1,3 +1,13 @@
+## 0.4.0 - 2026-12-25
+
+### Code Refactoring
+
+ - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))
+
+### Documentation
+
+ - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
+
 ## 0.3.0 - 2026-12-22
 
  - Graduate package to a stable release. See pre-releases prior to this version for changelog entries.
