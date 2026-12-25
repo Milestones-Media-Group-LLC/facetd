@@ -366,6 +366,18 @@ void main() {
       // Windows High Contrast forced-colors focus ring.
       expect(css, contains('@media (forced-colors: active)'));
       expect(css, contains('outline: 2px solid Highlight;'));
+
+      // Phone-landscape override within the tablet width band.
+      final normalized = css.replaceAll(RegExp(r'\s+'), ' ');
+      expect(
+        normalized,
+        contains(
+          '@media (min-width: 600px) and (max-width: 1199.98px) and '
+          '(max-height: 500px) and (orientation: landscape) { '
+          '.facetd-vp-tablet { display: none; } '
+          '.facetd-vp-phone { display: contents; } }',
+        ),
+      );
     });
   });
 }

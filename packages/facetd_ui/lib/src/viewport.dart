@@ -55,24 +55,40 @@ final class WatchViewport extends FacetdViewportClass {
 }
 
 /// Immutable breakpoint thresholds for classifying viewport dimensions.
+///
+/// Landscape viewports in the tablet width range (`tabletMinWidth <= width <
+/// desktopMinWidth`) whose height is at or below [phoneLandscapeMaxHeight]
+/// stay in [PhoneViewport] with [LandscapeViewport] orientation so rotated
+/// phones (e.g. `844×390`, `932×430`) retain phone layouts while tablets
+/// (e.g. `1024×768`, `1133×744`) classify as [TabletViewport].
 final class FacetdViewportBreakpoints {
   final double phoneMinWidth;
   final double tabletMinWidth;
   final double desktopMinWidth;
   final double wideMinWidth;
+  final double phoneLandscapeMaxHeight;
 
   const FacetdViewportBreakpoints({
     this.phoneMinWidth = 300,
     this.tabletMinWidth = 600,
     this.desktopMinWidth = 1200,
     this.wideMinWidth = 1600,
+    this.phoneLandscapeMaxHeight = 500,
   }) : assert(phoneMinWidth > 0),
        assert(tabletMinWidth > phoneMinWidth),
        assert(desktopMinWidth > tabletMinWidth),
-       assert(wideMinWidth > desktopMinWidth);
+       assert(wideMinWidth > desktopMinWidth),
+       assert(phoneLandscapeMaxHeight > 0);
 
   /// Classifies [width] and [height] into a [FacetdViewportClass] with
   /// orientation.
+  ///
+  /// Rotated phones whose width enters the tablet band (`tabletMinWidth <=
+  /// width < desktopMinWidth`) but whose height is at or below
+  /// [phoneLandscapeMaxHeight] (default `500`, e.g. `844×390`, `932×430`)
+  /// classify as `PhoneViewport(LandscapeViewport())` instead of
+  /// [TabletViewport]. Tablets (e.g. `1024×768`, `1133×744`) exceed that
+  /// height and classify as `TabletViewport(LandscapeViewport())`.
   FacetdViewportClass classify({
     required double width,
     required double height,
@@ -82,7 +98,13 @@ final class FacetdViewportBreakpoints {
         : const LandscapeViewport();
     if (width >= wideMinWidth) return WideViewport(orientation);
     if (width >= desktopMinWidth) return DesktopViewport(orientation);
-    if (width >= tabletMinWidth) return TabletViewport(orientation);
+    if (width >= tabletMinWidth) {
+      if (orientation is LandscapeViewport &&
+          height <= phoneLandscapeMaxHeight) {
+        return const PhoneViewport(LandscapeViewport());
+      }
+      return TabletViewport(orientation);
+    }
     if (width >= phoneMinWidth) return PhoneViewport(orientation);
     return WatchViewport(orientation);
   }
@@ -94,11 +116,17 @@ final class FacetdViewportBreakpoints {
           phoneMinWidth == other.phoneMinWidth &&
           tabletMinWidth == other.tabletMinWidth &&
           desktopMinWidth == other.desktopMinWidth &&
-          wideMinWidth == other.wideMinWidth;
+          wideMinWidth == other.wideMinWidth &&
+          phoneLandscapeMaxHeight == other.phoneLandscapeMaxHeight;
 
   @override
-  int get hashCode =>
-      Object.hash(phoneMinWidth, tabletMinWidth, desktopMinWidth, wideMinWidth);
+  int get hashCode => Object.hash(
+    phoneMinWidth,
+    tabletMinWidth,
+    desktopMinWidth,
+    wideMinWidth,
+    phoneLandscapeMaxHeight,
+  );
 }
 
 /// Content slot for a single viewport tier: either unified across orientations

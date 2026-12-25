@@ -77,6 +77,44 @@ void main() {
   );
 
   testWidgets(
+    'FacetdViewportWidget routes short landscape phones to phone(landscape:) and tablets to tablet(landscape:)',
+    (tester) async {
+      _setViewSize(tester, const Size(1400, 1000));
+      Future<void> pumpSize(Size size, String expected) async {
+        await tester.pumpWidget(
+          _wrapWithTokens(
+            Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: FacetdViewportWidget(
+                  builder: (context, viewport) => Text(
+                    const FacetdViewportBuilder<String>()
+                        .tablet(
+                          portrait: () => 'tablet-p',
+                          landscape: () => 'tablet-l',
+                        )
+                        .phone(
+                          portrait: () => 'phone-p',
+                          landscape: () => 'phone-l',
+                        )
+                        .resolve(viewport, orElse: () => 'none'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.text(expected), findsOneWidget);
+      }
+
+      await pumpSize(const Size(844, 390), 'phone-l');
+      await pumpSize(const Size(1024, 768), 'tablet-l');
+    },
+  );
+
+  testWidgets(
     'renderFacetdNodeToFlutter renders FacetdViewportNode and uses MediaQuery fallback for unbounded axes',
     (tester) async {
       final node = FacetdViewportNode(

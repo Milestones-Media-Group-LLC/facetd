@@ -55,6 +55,15 @@ void main() {
     expect(
       normalized,
       contains(
+        '@media (min-width: 600px) and (max-width: 1199.98px) and '
+        '(max-height: 500px) and (orientation: landscape) { '
+        '.facetd-vp-tablet { display: none; } '
+        '.facetd-vp-phone { display: contents; } }',
+      ),
+    );
+    expect(
+      normalized,
+      contains(
         '@media (min-width: 1200px) and (max-width: 1599.98px) { '
         '.facetd-vp-desktop { display: contents; } }',
       ),
@@ -212,6 +221,15 @@ void main() {
       expect(
         css,
         contains(
+          '@media (min-width: 768px) and (max-width: 1023.98px) and '
+          '(max-height: 500px) and (orientation: landscape) { '
+          '.$prefix-tablet { display: none; } '
+          '.$prefix-phone { display: contents; } }',
+        ),
+      );
+      expect(
+        css,
+        contains(
           '@media (min-width: 1024px) and (max-width: 1439.98px) { '
           '.$prefix-desktop { display: contents; } }',
         ),
@@ -220,6 +238,51 @@ void main() {
         css,
         contains(
           '@media (min-width: 1440px) { .$prefix-wide { display: contents; } }',
+        ),
+      );
+    },
+  );
+
+  testComponents(
+    'custom phoneLandscapeMaxHeight is appended to breakpoint slug and media query',
+    (tester) async {
+      final node = FacetdViewportNode(
+        breakpoints: const FacetdViewportBreakpoints(
+          phoneMinWidth: 320,
+          tabletMinWidth: 768,
+          desktopMinWidth: 1024,
+          wideMinWidth: 1440,
+          phoneLandscapeMaxHeight: 420,
+        ),
+        phoneSlot: FacetdViewportSlot<FacetdNode>.all(
+          () => const FacetdText('Custom Phone'),
+        ),
+      );
+
+      _pumpNode(tester, node);
+
+      const prefix = 'facetd-vp-320-768-1024-1440-420';
+      expect(
+        _divClasses(),
+        equals(const <String>[
+          'facetd-viewport',
+          '$prefix-watch',
+          '$prefix-phone',
+          '$prefix-tablet',
+          '$prefix-desktop',
+          '$prefix-wide',
+        ]),
+      );
+      final rawText =
+          find.byType(RawText).evaluate().single.component as RawText;
+      final css = rawText.text.replaceAll(RegExp(r'\s+'), ' ');
+      expect(
+        css,
+        contains(
+          '@media (min-width: 768px) and (max-width: 1023.98px) and '
+          '(max-height: 420px) and (orientation: landscape) { '
+          '.$prefix-tablet { display: none; } '
+          '.$prefix-phone { display: contents; } }',
         ),
       );
     },
