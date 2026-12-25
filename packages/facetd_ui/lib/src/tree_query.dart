@@ -66,6 +66,9 @@ List<T> findFacetdNodes<T extends FacetdNode>(FacetdNode root) {
       case FacetdDivider():
       case FacetdSpacer():
       case FacetdChip():
+      case FacetdSegmentedControl():
+      case FacetdSelect():
+      case FacetdSwitch():
       case FacetdImage():
         break;
     }
