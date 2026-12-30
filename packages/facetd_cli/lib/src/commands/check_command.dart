@@ -66,9 +66,11 @@ final class CheckCommand extends Command<int> {
     final updateLocks = results.flag('update-locks');
     final quiet = results.flag('quiet');
 
-    final modeCount = [jsonOutput, sarifOutput, updateLocks]
-        .where((enabled) => enabled)
-        .length;
+    final modeCount = [
+      jsonOutput,
+      sarifOutput,
+      updateLocks,
+    ].where((enabled) => enabled).length;
     if (modeCount > 1) {
       err.writeln(
         'facetd check: --json, --sarif, and --update-locks are mutually exclusive.',
@@ -104,19 +106,20 @@ final class CheckCommand extends Command<int> {
     final rawRoots = results.option('roots');
     final roots = (rawRoots != null && rawRoots.trim().isNotEmpty)
         ? rawRoots
-            .split(',')
-            .map((r) => r.trim().replaceAll('\\', '/'))
-            .where((r) => r.isNotEmpty)
-            .toList()
+              .split(',')
+              .map((r) => r.trim().replaceAll('\\', '/'))
+              .where((r) => r.isNotEmpty)
+              .toList()
         : FacetdWorkspaceScanner.defaultRoots;
 
     final rawDeferred = results.option('deferred-packages');
-    final deferredPatterns = (rawDeferred != null && rawDeferred.trim().isNotEmpty)
+    final deferredPatterns =
+        (rawDeferred != null && rawDeferred.trim().isNotEmpty)
         ? rawDeferred
-            .split(',')
-            .map((p) => p.trim())
-            .where((p) => p.isNotEmpty)
-            .toList()
+              .split(',')
+              .map((p) => p.trim())
+              .where((p) => p.isNotEmpty)
+              .toList()
         : const <String>[];
 
     final Directory root;
@@ -127,7 +130,8 @@ final class CheckCommand extends Command<int> {
         return 2;
       }
     } else {
-      root = FacetdWorkspaceScanner.locateWorkspaceRoot(Directory.current) ??
+      root =
+          FacetdWorkspaceScanner.locateWorkspaceRoot(Directory.current) ??
           Directory.current;
     }
 

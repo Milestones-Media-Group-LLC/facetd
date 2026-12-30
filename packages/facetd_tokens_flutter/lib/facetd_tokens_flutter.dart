@@ -1,3 +1,5 @@
+/// Flutter `ThemeExtension` design tokens generated from W3C DTCG JSON for
+/// Facetd.
 library;
 
 export 'package:facetd_tokens_core/ir.dart'

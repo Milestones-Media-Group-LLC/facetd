@@ -94,7 +94,9 @@ final class DtcgFontFace {
     r'^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(deg|grad|rad|turn)$',
   );
   static final RegExp _unsafeSrcCharsPattern = RegExp(
-    r'[\x00-\x1F\x7F\s<>\"' "'" r'\\`]',
+    r'[\x00-\x1F\x7F\s<>\"'
+    "'"
+    r'\\`]',
   );
 
   static String _validateFamily(String value, String jsonPath) {
@@ -299,7 +301,10 @@ final class DtcgFontFace {
       );
     }
     final src = _validateSrc(srcRaw, '$jsonPath.src');
-    final formatRaw = _optionalNonEmptyString(map['format'], '$jsonPath.format');
+    final formatRaw = _optionalNonEmptyString(
+      map['format'],
+      '$jsonPath.format',
+    );
     final format = formatRaw == null
         ? null
         : _validateFormat(formatRaw, '$jsonPath.format');

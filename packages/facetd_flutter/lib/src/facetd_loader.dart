@@ -68,7 +68,7 @@ final class FacetdLoader {
   final void Function(FacetdChunkInstallProgress progress)? onChunkProgress;
 
   final Map<String, StreamSubscription<FacetdChunkInstallProgress>>
-      _progressSubs = <String, StreamSubscription<FacetdChunkInstallProgress>>{};
+  _progressSubs = <String, StreamSubscription<FacetdChunkInstallProgress>>{};
 
   Stream<runtime.FacetdLoadReport> get reports => _runtime.reports;
 
@@ -205,7 +205,8 @@ class _FacetdRetryPageState extends State<FacetdRetryPage> {
     final colors = theme.colorScheme;
     final l10n = FacetdLocalizations.of(context);
     final canPop =
-        widget.onBack != null || (Navigator.maybeOf(context)?.canPop() ?? false);
+        widget.onBack != null ||
+        (Navigator.maybeOf(context)?.canPop() ?? false);
 
     String? countdownText;
     if (!widget.exhausted) {
@@ -232,11 +233,7 @@ class _FacetdRetryPageState extends State<FacetdRetryPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.cloud_off_outlined,
-                    size: 40,
-                    color: colors.error,
-                  ),
+                  Icon(Icons.cloud_off_outlined, size: 40, color: colors.error),
                   const SizedBox(height: 12),
                   Text(
                     l10n.loadFailedTitle(kDebugMode ? widget.mfeId : null),
@@ -271,7 +268,8 @@ class _FacetdRetryPageState extends State<FacetdRetryPage> {
                     children: [
                       if (canPop)
                         TextButton(
-                          onPressed: widget.onBack ??
+                          onPressed:
+                              widget.onBack ??
                               () => Navigator.of(context).maybePop(),
                           child: Text(l10n.goBackLabel),
                         ),

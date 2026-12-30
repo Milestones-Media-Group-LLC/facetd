@@ -22,9 +22,5 @@ String emitJasprHostLibrary(
   HostProgram program, {
   void Function(String message)? onWarning,
 }) {
-  return emitTargetHostLibrary(
-    program,
-    _jasprHostConfig,
-    onWarning: onWarning,
-  );
+  return emitTargetHostLibrary(program, _jasprHostConfig, onWarning: onWarning);
 }

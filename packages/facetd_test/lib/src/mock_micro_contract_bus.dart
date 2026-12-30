@@ -51,7 +51,8 @@ class MockMicroContractBus extends MicroContractBus {
       expect(
         matches,
         hasLength(count),
-        reason: 'Expected $count dispatched $I intent(s), found ${matches.length}.',
+        reason:
+            'Expected $count dispatched $I intent(s), found ${matches.length}.',
       );
     } else {
       expect(

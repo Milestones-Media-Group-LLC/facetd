@@ -73,10 +73,7 @@ class _FacetdBundlesPanelState extends State<FacetdBundlesPanel> {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(_line(id, _last[id])),
-                ),
+                Semantics(liveRegion: true, child: Text(_line(id, _last[id]))),
                 if (widget.loader.stateOf(id).value is FacetdLoadFailed &&
                     widget.onRetry != null)
                   TextButton(

@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:build/build.dart';
+import 'package:dart_style/dart_style.dart';
 import 'package:facetd_tokens_core/facetd_tokens_core.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'css_token_emitter.dart';
+
+final DartFormatter _formatter = DartFormatter(
+  languageVersion: DartFormatter.latestLanguageVersion,
+);
 
 Builder w3cCssTokenBuilder(BuilderOptions options) => W3cCssTokenBuilder();
 
@@ -42,7 +47,7 @@ class W3cCssTokenBuilder implements Builder {
     final doc = _parseCssTokensOrThrow(content, inputId);
     final String generated;
     try {
-      generated = emitCssTokensDart(doc);
+      generated = _formatter.format(emitCssTokensDart(doc));
     } on ArgumentError catch (e) {
       throw InvalidGenerationSourceError(
         '${inputId.path}: ${e.message}',
@@ -73,9 +78,11 @@ class W3cCssThemeTokenBuilder implements Builder {
     final doc = _parseCssTokensOrThrow(content, inputId);
     final String generated;
     try {
-      generated = emitCssThemeTokensDart(
-        doc,
-        prefix: dartIdentifierFromTokenFile(inputId.path),
+      generated = _formatter.format(
+        emitCssThemeTokensDart(
+          doc,
+          prefix: dartIdentifierFromTokenFile(inputId.path),
+        ),
       );
     } on ArgumentError catch (e) {
       throw InvalidGenerationSourceError(

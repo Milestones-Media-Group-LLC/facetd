@@ -6,7 +6,9 @@ const String facetdOnRegisterHook = 'onRegister';
 
 /// Matches `:name`, `:name?` (optional) and `*name` (catch-all) tokens in
 /// `@MicroRoute` path templates.
-final RegExp facetdSegmentToken = RegExp(r'([:*])([a-zA-Z_][a-zA-Z0-9_]*)(\?)?');
+final RegExp facetdSegmentToken = RegExp(
+  r'([:*])([a-zA-Z_][a-zA-Z0-9_]*)(\?)?',
+);
 
 /// Default regex for a path segment based on the Dart parameter type.
 String inferSegmentPattern(String typeName, bool isCatchAll) {

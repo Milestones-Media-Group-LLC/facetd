@@ -433,10 +433,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: MicroBoundary(
-            scope: scope,
-            child: const Text('Hello, MFE!'),
-          ),
+          home: MicroBoundary(scope: scope, child: const Text('Hello, MFE!')),
         ),
       );
 

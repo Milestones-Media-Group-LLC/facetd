@@ -164,11 +164,7 @@ class CapabilityDeniedPage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.lock_outline,
-                    size: 40,
-                    color: colors.error,
-                  ),
+                  Icon(Icons.lock_outline, size: 40, color: colors.error),
                   const SizedBox(height: 12),
                   Text(
                     l10n.accessDeniedTitle,

@@ -158,7 +158,8 @@ class ContractSurface {
     String? name;
     String? version;
     ContractSourceSpan? annotationSpan;
-    final versionConstants = <String, ({String value, ContractSourceSpan span})>{};
+    final versionConstants =
+        <String, ({String value, ContractSourceSpan span})>{};
     final sealedRoots = <String, List<String>>{};
     final leaves = <String, List<String>>{};
     final routes = <String, String>{};
@@ -213,8 +214,9 @@ class ContractSurface {
           if (!aliasName.startsWith('_')) {
             final typeParams = declaration.typeParameters?.toSource() ?? '';
             final target = declaration.type.toSource();
-            typedefs['$aliasName$typeParams'] =
-                target.replaceAll(RegExp(r'\s+'), ' ').trim();
+            typedefs['$aliasName$typeParams'] = target
+                .replaceAll(RegExp(r'\s+'), ' ')
+                .trim();
           }
           continue;
         }
@@ -224,8 +226,9 @@ class ContractSurface {
             final ret = declaration.returnType?.toSource() ?? 'dynamic';
             final typeParams = declaration.typeParameters?.toSource() ?? '';
             final params = declaration.parameters.toSource();
-            typedefs['$aliasName$typeParams'] =
-                '$ret Function$params'.replaceAll(RegExp(r'\s+'), ' ').trim();
+            typedefs['$aliasName$typeParams'] = '$ret Function$params'
+                .replaceAll(RegExp(r'\s+'), ' ')
+                .trim();
           }
           continue;
         }
