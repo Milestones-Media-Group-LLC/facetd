@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Code Refactoring
 
  - remove deprecated fallbackBuilder and migrate host codegen to errorBuilder. ([67938daa](https://github.com/Milestones-Media-Group-LLC/facetd/commit/67938daa1f1f8f21bc2f773de3e9ca1f87301bfd))

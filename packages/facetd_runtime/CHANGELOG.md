@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Code Refactoring
 
  - **facetd_runtime**: extract shared pure-Dart composition helpers. ([d72ea240](https://github.com/Milestones-Media-Group-LLC/facetd/commit/d72ea24089bea4062a3e79cd39c7f3a32a6c4ab5))

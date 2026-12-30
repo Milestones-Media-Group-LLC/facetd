@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Features
 
  - **facetd_ui**: add typed FacetdSegmentedControl, FacetdSelect, and FacetdSwitch nodes. ([fce02e36](https://github.com/Milestones-Media-Group-LLC/facetd/commit/fce02e363b240e9b476d3ddd8be02d80f2e407fc))

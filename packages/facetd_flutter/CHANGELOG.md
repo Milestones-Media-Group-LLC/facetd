@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Bug Fixes
 
  - **a11y**: render clickable tiles as native buttons and restore shared focus styles. ([acac785a](https://github.com/Milestones-Media-Group-LLC/facetd/commit/acac785a3aea2f29c80d8de3b683de92540ed692))
