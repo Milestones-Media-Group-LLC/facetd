@@ -26,30 +26,27 @@ Future<int> runFacetdCli(
   final stderrSink = err ?? stderr;
   final interactive = isInteractive ?? stdin.hasTerminal;
 
-  final runner = CommandRunner<int>(
-    'facetd',
-    'Facetd microfrontend workspace onboarding and invariant verification CLI.',
-  )
-    ..addCommand(
-      InitCommand(
-        out: stdoutSink,
-        err: stderrSink,
-        isInteractive: interactive,
-      ),
-    )
-    ..addCommand(
-      AddCommand(
-        out: stdoutSink,
-        err: stderrSink,
-        isInteractive: interactive,
-      ),
-    )
-    ..addCommand(
-      CheckCommand(out: stdoutSink, err: stderrSink),
-    )
-    ..addCommand(
-      InspectCommand(out: stdoutSink, err: stderrSink),
-    );
+  final runner =
+      CommandRunner<int>(
+          'facetd',
+          'Facetd microfrontend workspace onboarding and invariant verification CLI.',
+        )
+        ..addCommand(
+          InitCommand(
+            out: stdoutSink,
+            err: stderrSink,
+            isInteractive: interactive,
+          ),
+        )
+        ..addCommand(
+          AddCommand(
+            out: stdoutSink,
+            err: stderrSink,
+            isInteractive: interactive,
+          ),
+        )
+        ..addCommand(CheckCommand(out: stdoutSink, err: stderrSink))
+        ..addCommand(InspectCommand(out: stdoutSink, err: stderrSink));
 
   try {
     final code = await runner.run(arguments);

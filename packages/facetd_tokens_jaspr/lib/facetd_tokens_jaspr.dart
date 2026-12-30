@@ -1,3 +1,5 @@
+/// Pure-Dart CSS custom properties and Jaspr theme helpers compiled from W3C
+/// DTCG design tokens for Facetd.
 library;
 
 export 'package:facetd_tokens_core/ir.dart'

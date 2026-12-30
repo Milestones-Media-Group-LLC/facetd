@@ -1,15 +1,31 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+/// Generated pure-Dart CSS custom-property tokens compiled from W3C DTCG JSON.
+library;
+
 import 'package:facetd_tokens_core/ir.dart';
 
+/// Pure-Dart typography token value compiled to CSS rules.
 final class CssTypography {
+  /// Primary CSS font family name.
   final String? fontFamily;
+
+  /// Ordered fallback CSS font family names.
   final List<String> fontFamilyFallback;
+
+  /// Font size in logical CSS pixels.
   final double? fontSizePx;
+
+  /// Numeric CSS font weight (100 to 900).
   final int? fontWeight;
+
+  /// Unitless CSS line-height multiplier.
   final double? lineHeight;
+
+  /// Letter spacing in CSS pixels.
   final double? letterSpacingPx;
 
+  /// Creates an immutable [CssTypography] value.
   const CssTypography({
     this.fontFamily,
     this.fontFamilyFallback = const <String>[],
@@ -19,6 +35,7 @@ final class CssTypography {
     this.letterSpacingPx,
   });
 
+  /// Returns a copy of this typography value with the given fields replaced.
   CssTypography copyWith({
     String? fontFamily,
     List<String>? fontFamilyFallback,
@@ -37,6 +54,7 @@ final class CssTypography {
     );
   }
 
+  /// Converts non-null typography fields to CSS declarations.
   Map<String, String> toCssDeclarations() {
     final resolvedFamily = formatCssFontFamily(fontFamily, fontFamilyFallback);
     return <String, String>{
@@ -44,7 +62,8 @@ final class CssTypography {
       if (fontSizePx != null) 'font-size': '${_fmtCssNum(fontSizePx!)}px',
       if (fontWeight != null) 'font-weight': '$fontWeight',
       if (lineHeight != null) 'line-height': _fmtCssNum(lineHeight!),
-      if (letterSpacingPx != null) 'letter-spacing': '${_fmtCssNum(letterSpacingPx!)}px',
+      if (letterSpacingPx != null)
+        'letter-spacing': '${_fmtCssNum(letterSpacingPx!)}px',
     };
   }
 
@@ -78,179 +97,318 @@ bool _stringListEquals(List<String> a, List<String> b) {
   return true;
 }
 
+/// Sealed base type for generated CSS `surface` design tokens.
 sealed class CssSurfaceToken {
+  /// Resolved CSS `surface` value for this token.
   final String color;
+
+  /// Creates a CSS `surface` token wrapping [color].
   const CssSurfaceToken(this.color);
 }
 
+/// Sealed base type for generated CSS `spacing` design tokens.
 sealed class CssSpacingToken {
+  /// Resolved CSS `spacing` value for this token.
   final double value;
+
+  /// Creates a CSS `spacing` token wrapping [value].
   const CssSpacingToken(this.value);
 }
 
+/// Sealed base type for generated CSS `radius` design tokens.
 sealed class CssRadiusToken {
+  /// Resolved CSS `radius` value for this token.
   final double value;
+
+  /// Creates a CSS `radius` token wrapping [value].
   const CssRadiusToken(this.value);
 }
 
+/// Sealed base type for generated CSS `typography` design tokens.
 sealed class CssTypographyToken {
+  /// Resolved CSS `typography` value for this token.
   final CssTypography style;
+
+  /// Creates a CSS `typography` token wrapping [style].
   const CssTypographyToken(this.style);
 }
 
+/// Sealed base type for generated CSS `elevation` design tokens.
 sealed class CssElevationToken {
+  /// Resolved CSS `elevation` value for this token.
   final double value;
+
+  /// Creates a CSS `elevation` token wrapping [value].
   const CssElevationToken(this.value);
 }
 
+/// Sealed base type for generated CSS `motion` design tokens.
 sealed class CssMotionToken {
+  /// Resolved CSS `motion` value for this token.
   final Duration duration;
+
+  /// Creates a CSS `motion` token wrapping [duration].
   const CssMotionToken(this.duration);
 }
 
+/// Semantic `semantic.surface.background` token of type [CssSurfaceToken].
 final class CssSurfaceBackground extends CssSurfaceToken {
+  /// Creates a `semantic.surface.background` CSS token.
   const CssSurfaceBackground(super.color);
 }
 
+/// Semantic `semantic.surface.surface` token of type [CssSurfaceToken].
 final class CssSurfaceSurface extends CssSurfaceToken {
+  /// Creates a `semantic.surface.surface` CSS token.
   const CssSurfaceSurface(super.color);
 }
 
+/// Semantic `semantic.surface.primary` token of type [CssSurfaceToken].
 final class CssSurfacePrimary extends CssSurfaceToken {
+  /// Creates a `semantic.surface.primary` CSS token.
   const CssSurfacePrimary(super.color);
 }
 
+/// Semantic `semantic.surface.onPrimary` token of type [CssSurfaceToken].
 final class CssSurfaceOnPrimary extends CssSurfaceToken {
+  /// Creates a `semantic.surface.onPrimary` CSS token.
   const CssSurfaceOnPrimary(super.color);
 }
 
+/// Semantic `semantic.surface.text.primary` token of type [CssSurfaceToken].
 final class CssSurfaceTextPrimary extends CssSurfaceToken {
+  /// Creates a `semantic.surface.text.primary` CSS token.
   const CssSurfaceTextPrimary(super.color);
 }
 
+/// Semantic `semantic.surface.text.secondary` token of type [CssSurfaceToken].
 final class CssSurfaceTextSecondary extends CssSurfaceToken {
+  /// Creates a `semantic.surface.text.secondary` CSS token.
   const CssSurfaceTextSecondary(super.color);
 }
 
+/// Semantic `semantic.surface.error` token of type [CssSurfaceToken].
 final class CssSurfaceError extends CssSurfaceToken {
+  /// Creates a `semantic.surface.error` CSS token.
   const CssSurfaceError(super.color);
 }
 
+/// Semantic `semantic.surface.onError` token of type [CssSurfaceToken].
 final class CssSurfaceOnError extends CssSurfaceToken {
+  /// Creates a `semantic.surface.onError` CSS token.
   const CssSurfaceOnError(super.color);
 }
 
+/// Semantic `semantic.surface.border` token of type [CssSurfaceToken].
 final class CssSurfaceBorder extends CssSurfaceToken {
+  /// Creates a `semantic.surface.border` CSS token.
   const CssSurfaceBorder(super.color);
 }
 
+/// Semantic `semantic.spacing.none` token of type [CssSpacingToken].
 final class CssSpacingNone extends CssSpacingToken {
+  /// Creates a `semantic.spacing.none` CSS token.
   const CssSpacingNone(super.value);
 }
 
+/// Semantic `semantic.spacing.sm` token of type [CssSpacingToken].
 final class CssSpacingSm extends CssSpacingToken {
+  /// Creates a `semantic.spacing.sm` CSS token.
   const CssSpacingSm(super.value);
 }
 
+/// Semantic `semantic.spacing.md` token of type [CssSpacingToken].
 final class CssSpacingMd extends CssSpacingToken {
+  /// Creates a `semantic.spacing.md` CSS token.
   const CssSpacingMd(super.value);
 }
 
+/// Semantic `semantic.spacing.lg` token of type [CssSpacingToken].
 final class CssSpacingLg extends CssSpacingToken {
+  /// Creates a `semantic.spacing.lg` CSS token.
   const CssSpacingLg(super.value);
 }
 
+/// Semantic `semantic.spacing.xl` token of type [CssSpacingToken].
 final class CssSpacingXl extends CssSpacingToken {
+  /// Creates a `semantic.spacing.xl` CSS token.
   const CssSpacingXl(super.value);
 }
 
+/// Semantic `semantic.radius.small` token of type [CssRadiusToken].
 final class CssRadiusSmall extends CssRadiusToken {
+  /// Creates a `semantic.radius.small` CSS token.
   const CssRadiusSmall(super.value);
 }
 
+/// Semantic `semantic.radius.medium` token of type [CssRadiusToken].
 final class CssRadiusMedium extends CssRadiusToken {
+  /// Creates a `semantic.radius.medium` CSS token.
   const CssRadiusMedium(super.value);
 }
 
+/// Semantic `semantic.radius.large` token of type [CssRadiusToken].
 final class CssRadiusLarge extends CssRadiusToken {
+  /// Creates a `semantic.radius.large` CSS token.
   const CssRadiusLarge(super.value);
 }
 
+/// Semantic `semantic.typography.headingLg` token of type [CssTypographyToken].
 final class CssTypographyHeadingLg extends CssTypographyToken {
+  /// Creates a `semantic.typography.headingLg` CSS token.
   const CssTypographyHeadingLg(super.style);
 }
 
+/// Semantic `semantic.typography.headingMd` token of type [CssTypographyToken].
 final class CssTypographyHeadingMd extends CssTypographyToken {
+  /// Creates a `semantic.typography.headingMd` CSS token.
   const CssTypographyHeadingMd(super.style);
 }
 
+/// Semantic `semantic.typography.bodyMd` token of type [CssTypographyToken].
 final class CssTypographyBodyMd extends CssTypographyToken {
+  /// Creates a `semantic.typography.bodyMd` CSS token.
   const CssTypographyBodyMd(super.style);
 }
 
+/// Semantic `semantic.typography.caption` token of type [CssTypographyToken].
 final class CssTypographyCaption extends CssTypographyToken {
+  /// Creates a `semantic.typography.caption` CSS token.
   const CssTypographyCaption(super.style);
 }
 
+/// Semantic `semantic.elevation.none` token of type [CssElevationToken].
 final class CssElevationNone extends CssElevationToken {
+  /// Creates a `semantic.elevation.none` CSS token.
   const CssElevationNone(super.value);
 }
 
+/// Semantic `semantic.elevation.low` token of type [CssElevationToken].
 final class CssElevationLow extends CssElevationToken {
+  /// Creates a `semantic.elevation.low` CSS token.
   const CssElevationLow(super.value);
 }
 
+/// Semantic `semantic.elevation.medium` token of type [CssElevationToken].
 final class CssElevationMedium extends CssElevationToken {
+  /// Creates a `semantic.elevation.medium` CSS token.
   const CssElevationMedium(super.value);
 }
 
+/// Semantic `semantic.elevation.high` token of type [CssElevationToken].
 final class CssElevationHigh extends CssElevationToken {
+  /// Creates a `semantic.elevation.high` CSS token.
   const CssElevationHigh(super.value);
 }
 
+/// Semantic `semantic.motion.fast` token of type [CssMotionToken].
 final class CssMotionFast extends CssMotionToken {
+  /// Creates a `semantic.motion.fast` CSS token.
   const CssMotionFast(super.duration);
 }
 
+/// Semantic `semantic.motion.normal` token of type [CssMotionToken].
 final class CssMotionNormal extends CssMotionToken {
+  /// Creates a `semantic.motion.normal` CSS token.
   const CssMotionNormal(super.duration);
 }
 
+/// Semantic `semantic.motion.slow` token of type [CssMotionToken].
 final class CssMotionSlow extends CssMotionToken {
+  /// Creates a `semantic.motion.slow` CSS token.
   const CssMotionSlow(super.duration);
 }
 
+/// Immutable pure-Dart bundle of CSS custom-property design tokens.
 class FacetdCssDesignTokens {
+  /// Token value for `semantic.surface.background`.
   final CssSurfaceBackground surfaceBackground;
+
+  /// Token value for `semantic.surface.surface`.
   final CssSurfaceSurface surfaceSurface;
+
+  /// Token value for `semantic.surface.primary`.
   final CssSurfacePrimary surfacePrimary;
+
+  /// Token value for `semantic.surface.onPrimary`.
   final CssSurfaceOnPrimary surfaceOnPrimary;
+
+  /// Token value for `semantic.surface.text.primary`.
   final CssSurfaceTextPrimary surfaceTextPrimary;
+
+  /// Token value for `semantic.surface.text.secondary`.
   final CssSurfaceTextSecondary surfaceTextSecondary;
+
+  /// Token value for `semantic.surface.error`.
   final CssSurfaceError surfaceError;
+
+  /// Token value for `semantic.surface.onError`.
   final CssSurfaceOnError surfaceOnError;
+
+  /// Token value for `semantic.surface.border`.
   final CssSurfaceBorder surfaceBorder;
+
+  /// Token value for `semantic.spacing.none`.
   final CssSpacingNone spacingNone;
+
+  /// Token value for `semantic.spacing.sm`.
   final CssSpacingSm spacingSm;
+
+  /// Token value for `semantic.spacing.md`.
   final CssSpacingMd spacingMd;
+
+  /// Token value for `semantic.spacing.lg`.
   final CssSpacingLg spacingLg;
+
+  /// Token value for `semantic.spacing.xl`.
   final CssSpacingXl spacingXl;
+
+  /// Token value for `semantic.radius.small`.
   final CssRadiusSmall radiusSmall;
+
+  /// Token value for `semantic.radius.medium`.
   final CssRadiusMedium radiusMedium;
+
+  /// Token value for `semantic.radius.large`.
   final CssRadiusLarge radiusLarge;
+
+  /// Token value for `semantic.typography.headingLg`.
   final CssTypographyHeadingLg typographyHeadingLg;
+
+  /// Token value for `semantic.typography.headingMd`.
   final CssTypographyHeadingMd typographyHeadingMd;
+
+  /// Token value for `semantic.typography.bodyMd`.
   final CssTypographyBodyMd typographyBodyMd;
+
+  /// Token value for `semantic.typography.caption`.
   final CssTypographyCaption typographyCaption;
+
+  /// Token value for `semantic.elevation.none`.
   final CssElevationNone elevationNone;
+
+  /// Token value for `semantic.elevation.low`.
   final CssElevationLow elevationLow;
+
+  /// Token value for `semantic.elevation.medium`.
   final CssElevationMedium elevationMedium;
+
+  /// Token value for `semantic.elevation.high`.
   final CssElevationHigh elevationHigh;
+
+  /// Token value for `semantic.motion.fast`.
   final CssMotionFast motionFast;
+
+  /// Token value for `semantic.motion.normal`.
   final CssMotionNormal motionNormal;
+
+  /// Token value for `semantic.motion.slow`.
   final CssMotionSlow motionSlow;
+
+  /// Font-face declarations emitted before `:root` rules.
   final List<DtcgFontFace> fontFaces;
 
+  /// Creates a [FacetdCssDesignTokens] instance.
   const FacetdCssDesignTokens({
     required this.surfaceBackground,
     required this.surfaceSurface,
@@ -283,6 +441,7 @@ class FacetdCssDesignTokens {
     this.fontFaces = const <DtcgFontFace>[],
   });
 
+  /// Baseline light-mode CSS design tokens.
   factory FacetdCssDesignTokens.baseline() {
     return const FacetdCssDesignTokens(
       surfaceBackground: CssSurfaceBackground('#ffffff'),
@@ -302,10 +461,18 @@ class FacetdCssDesignTokens {
       radiusSmall: CssRadiusSmall(4),
       radiusMedium: CssRadiusMedium(8),
       radiusLarge: CssRadiusLarge(16),
-      typographyHeadingLg: CssTypographyHeadingLg(CssTypography(fontSizePx: 28, fontWeight: 700, lineHeight: 1.2)),
-      typographyHeadingMd: CssTypographyHeadingMd(CssTypography(fontSizePx: 20, fontWeight: 500, lineHeight: 1.25)),
-      typographyBodyMd: CssTypographyBodyMd(CssTypography(fontSizePx: 16, fontWeight: 400, lineHeight: 1.5)),
-      typographyCaption: CssTypographyCaption(CssTypography(fontSizePx: 12, fontWeight: 400, lineHeight: 1.4)),
+      typographyHeadingLg: CssTypographyHeadingLg(
+        CssTypography(fontSizePx: 28, fontWeight: 700, lineHeight: 1.2),
+      ),
+      typographyHeadingMd: CssTypographyHeadingMd(
+        CssTypography(fontSizePx: 20, fontWeight: 500, lineHeight: 1.25),
+      ),
+      typographyBodyMd: CssTypographyBodyMd(
+        CssTypography(fontSizePx: 16, fontWeight: 400, lineHeight: 1.5),
+      ),
+      typographyCaption: CssTypographyCaption(
+        CssTypography(fontSizePx: 12, fontWeight: 400, lineHeight: 1.4),
+      ),
       elevationNone: CssElevationNone(0),
       elevationLow: CssElevationLow(2),
       elevationMedium: CssElevationMedium(6),
@@ -316,6 +483,7 @@ class FacetdCssDesignTokens {
     );
   }
 
+  /// Baseline CSS tokens with every `semantic.dark.*` override applied.
   factory FacetdCssDesignTokens.dark() {
     return const FacetdCssDesignTokens(
       surfaceBackground: CssSurfaceBackground('#121212'),
@@ -335,10 +503,18 @@ class FacetdCssDesignTokens {
       radiusSmall: CssRadiusSmall(4),
       radiusMedium: CssRadiusMedium(8),
       radiusLarge: CssRadiusLarge(16),
-      typographyHeadingLg: CssTypographyHeadingLg(CssTypography(fontSizePx: 28, fontWeight: 700, lineHeight: 1.2)),
-      typographyHeadingMd: CssTypographyHeadingMd(CssTypography(fontSizePx: 20, fontWeight: 500, lineHeight: 1.25)),
-      typographyBodyMd: CssTypographyBodyMd(CssTypography(fontSizePx: 16, fontWeight: 400, lineHeight: 1.5)),
-      typographyCaption: CssTypographyCaption(CssTypography(fontSizePx: 12, fontWeight: 400, lineHeight: 1.4)),
+      typographyHeadingLg: CssTypographyHeadingLg(
+        CssTypography(fontSizePx: 28, fontWeight: 700, lineHeight: 1.2),
+      ),
+      typographyHeadingMd: CssTypographyHeadingMd(
+        CssTypography(fontSizePx: 20, fontWeight: 500, lineHeight: 1.25),
+      ),
+      typographyBodyMd: CssTypographyBodyMd(
+        CssTypography(fontSizePx: 16, fontWeight: 400, lineHeight: 1.5),
+      ),
+      typographyCaption: CssTypographyCaption(
+        CssTypography(fontSizePx: 12, fontWeight: 400, lineHeight: 1.4),
+      ),
       elevationNone: CssElevationNone(0),
       elevationLow: CssElevationLow(2),
       elevationMedium: CssElevationMedium(6),
@@ -349,12 +525,17 @@ class FacetdCssDesignTokens {
     );
   }
 
+  /// Parses remote W3C DTCG JSON overrides on top of [base] or the baseline palette.
   factory FacetdCssDesignTokens.fromRemoteJson(
     Map<String, dynamic> json, {
     FacetdCssDesignTokens? base,
     bool parseDark = false,
   }) {
-    final effectiveBase = base ?? (parseDark ? FacetdCssDesignTokens.dark() : FacetdCssDesignTokens.baseline());
+    final effectiveBase =
+        base ??
+        (parseDark
+            ? FacetdCssDesignTokens.dark()
+            : FacetdCssDesignTokens.baseline());
     String parseCssColor(dynamic v, String fallback) {
       if (v == null) return fallback;
       if (v is int) {
@@ -392,8 +573,12 @@ class FacetdCssDesignTokens {
 
     CssTypography parseTypography(dynamic v, CssTypography fallback) {
       if (v is! Map<Object?, Object?>) return fallback;
-      final map = <String, dynamic>{for (final e in v.entries) e.key.toString(): e.value};
-      final heightRaw = map.containsKey('lineHeight') ? map['lineHeight'] : map['height'];
+      final map = <String, dynamic>{
+        for (final e in v.entries) e.key.toString(): e.value,
+      };
+      final heightRaw = map.containsKey('lineHeight')
+          ? map['lineHeight']
+          : map['height'];
       final familyRaw = map['fontFamily'];
       String? family;
       List<String>? fallbackFamilies;
@@ -415,7 +600,10 @@ class FacetdCssDesignTokens {
           for (final item in extraFallbackRaw)
             if (item is String && item.trim().isNotEmpty) item.trim(),
         ];
-        fallbackFamilies = <String>[...(fallbackFamilies ?? const <String>[]), ...extra];
+        fallbackFamilies = <String>[
+          ...(fallbackFamilies ?? const <String>[]),
+          ...extra,
+        ];
       }
       int? weight;
       if (map['fontWeight'] != null) {
@@ -426,12 +614,20 @@ class FacetdCssDesignTokens {
         }
       }
       return fallback.copyWith(
-        fontSizePx: map.containsKey('fontSize') ? parseDouble(map['fontSize'], fallback.fontSizePx ?? 14) : null,
+        fontSizePx: map.containsKey('fontSize')
+            ? parseDouble(map['fontSize'], fallback.fontSizePx ?? 14)
+            : null,
         fontWeight: weight,
-        lineHeight: heightRaw == null ? null : parseDouble(heightRaw, fallback.lineHeight ?? 1),
-        letterSpacingPx: map.containsKey('letterSpacing') ? parseDouble(map['letterSpacing'], fallback.letterSpacingPx ?? 0) : null,
+        lineHeight: heightRaw == null
+            ? null
+            : parseDouble(heightRaw, fallback.lineHeight ?? 1),
+        letterSpacingPx: map.containsKey('letterSpacing')
+            ? parseDouble(map['letterSpacing'], fallback.letterSpacingPx ?? 0)
+            : null,
         fontFamily: family,
-        fontFamilyFallback: fallbackFamilies == null ? null : List<String>.unmodifiable(fallbackFamilies),
+        fontFamilyFallback: fallbackFamilies == null
+            ? null
+            : List<String>.unmodifiable(fallbackFamilies),
       );
     }
 
@@ -454,7 +650,8 @@ class FacetdCssDesignTokens {
 
     dynamic lookupVal(String semanticKey, String fieldName) {
       if (parseDark && semanticKey.startsWith('semantic.')) {
-        final darkKey = 'semantic.dark.${semanticKey.substring('semantic.'.length)}';
+        final darkKey =
+            'semantic.dark.${semanticKey.substring('semantic.'.length)}';
         final darkVal = findVal(darkKey);
         if (darkVal != null) return darkVal;
       }
@@ -474,16 +671,30 @@ class FacetdCssDesignTokens {
         final bg = DtcgColorValue.parse(bgHex, 'bg');
         final dark = DtcgColorValue.parse(resolvedTextPrimary, 'dark');
         final light = DtcgColorValue.parse(resolvedBackground, 'light');
-        return dark.contrastRatio(bg) >= light.contrastRatio(bg) ? resolvedTextPrimary : resolvedBackground;
+        return dark.contrastRatio(bg) >= light.contrastRatio(bg)
+            ? resolvedTextPrimary
+            : resolvedBackground;
       } on DtcgParseException {
         return resolvedTextPrimary;
       }
     }
 
-    final surfacePrimaryOverride = lookupVal('semantic.surface.primary', 'surfacePrimary');
-    final surfacePrimaryRemote = parseCssColor(surfacePrimaryOverride, effectiveBase.surfacePrimary.color);
-    final surfaceErrorOverride = lookupVal('semantic.surface.error', 'surfaceError');
-    final surfaceErrorRemote = parseCssColor(surfaceErrorOverride, effectiveBase.surfaceError.color);
+    final surfacePrimaryOverride = lookupVal(
+      'semantic.surface.primary',
+      'surfacePrimary',
+    );
+    final surfacePrimaryRemote = parseCssColor(
+      surfacePrimaryOverride,
+      effectiveBase.surfacePrimary.color,
+    );
+    final surfaceErrorOverride = lookupVal(
+      'semantic.surface.error',
+      'surfaceError',
+    );
+    final surfaceErrorRemote = parseCssColor(
+      surfaceErrorOverride,
+      effectiveBase.surfaceError.color,
+    );
 
     var resolvedFontFaces = effectiveBase.fontFaces;
     final rootExtensions = json[r'$extensions'];
@@ -496,7 +707,12 @@ class FacetdCssDesignTokens {
           final parsedFaces = <DtcgFontFace>[];
           for (var i = 0; i < facesRaw.length; i++) {
             try {
-              parsedFaces.add(DtcgFontFace.parse(facesRaw[i], 'remote.\$extensions.$extKey.fontFaces[$i]'));
+              parsedFaces.add(
+                DtcgFontFace.parse(
+                  facesRaw[i],
+                  'remote.\$extensions.$extKey.fontFaces[$i]',
+                ),
+              );
             } on DtcgParseException {
               // Ignore malformed remote @font-face entries.
             }
@@ -507,38 +723,183 @@ class FacetdCssDesignTokens {
     }
 
     return FacetdCssDesignTokens(
-      surfaceBackground: CssSurfaceBackground(parseCssColor(lookupVal('semantic.surface.background', 'surfaceBackground'), effectiveBase.surfaceBackground.color)),
-      surfaceSurface: CssSurfaceSurface(parseCssColor(lookupVal('semantic.surface.surface', 'surfaceSurface'), effectiveBase.surfaceSurface.color)),
-      surfacePrimary: CssSurfacePrimary(parseCssColor(lookupVal('semantic.surface.primary', 'surfacePrimary'), effectiveBase.surfacePrimary.color)),
-      surfaceOnPrimary: CssSurfaceOnPrimary(parseCssColor(lookupVal('semantic.surface.onPrimary', 'surfaceOnPrimary'), (surfacePrimaryOverride != null ? contrastingOn(surfacePrimaryRemote) : effectiveBase.surfaceOnPrimary.color))),
-      surfaceTextPrimary: CssSurfaceTextPrimary(parseCssColor(lookupVal('semantic.surface.text.primary', 'surfaceTextPrimary'), effectiveBase.surfaceTextPrimary.color)),
-      surfaceTextSecondary: CssSurfaceTextSecondary(parseCssColor(lookupVal('semantic.surface.text.secondary', 'surfaceTextSecondary'), effectiveBase.surfaceTextSecondary.color)),
-      surfaceError: CssSurfaceError(parseCssColor(lookupVal('semantic.surface.error', 'surfaceError'), effectiveBase.surfaceError.color)),
-      surfaceOnError: CssSurfaceOnError(parseCssColor(lookupVal('semantic.surface.onError', 'surfaceOnError'), (surfaceErrorOverride != null ? contrastingOn(surfaceErrorRemote) : effectiveBase.surfaceOnError.color))),
-      surfaceBorder: CssSurfaceBorder(parseCssColor(lookupVal('semantic.surface.border', 'surfaceBorder'), effectiveBase.surfaceBorder.color)),
-      spacingNone: CssSpacingNone(parseDouble(lookupVal('semantic.spacing.none', 'spacingNone'), effectiveBase.spacingNone.value)),
-      spacingSm: CssSpacingSm(parseDouble(lookupVal('semantic.spacing.sm', 'spacingSm'), effectiveBase.spacingSm.value)),
-      spacingMd: CssSpacingMd(parseDouble(lookupVal('semantic.spacing.md', 'spacingMd'), effectiveBase.spacingMd.value)),
-      spacingLg: CssSpacingLg(parseDouble(lookupVal('semantic.spacing.lg', 'spacingLg'), effectiveBase.spacingLg.value)),
-      spacingXl: CssSpacingXl(parseDouble(lookupVal('semantic.spacing.xl', 'spacingXl'), effectiveBase.spacingXl.value)),
-      radiusSmall: CssRadiusSmall(parseDouble(lookupVal('semantic.radius.small', 'radiusSmall'), effectiveBase.radiusSmall.value)),
-      radiusMedium: CssRadiusMedium(parseDouble(lookupVal('semantic.radius.medium', 'radiusMedium'), effectiveBase.radiusMedium.value)),
-      radiusLarge: CssRadiusLarge(parseDouble(lookupVal('semantic.radius.large', 'radiusLarge'), effectiveBase.radiusLarge.value)),
-      typographyHeadingLg: CssTypographyHeadingLg(parseTypography(lookupVal('semantic.typography.headingLg', 'typographyHeadingLg'), effectiveBase.typographyHeadingLg.style)),
-      typographyHeadingMd: CssTypographyHeadingMd(parseTypography(lookupVal('semantic.typography.headingMd', 'typographyHeadingMd'), effectiveBase.typographyHeadingMd.style)),
-      typographyBodyMd: CssTypographyBodyMd(parseTypography(lookupVal('semantic.typography.bodyMd', 'typographyBodyMd'), effectiveBase.typographyBodyMd.style)),
-      typographyCaption: CssTypographyCaption(parseTypography(lookupVal('semantic.typography.caption', 'typographyCaption'), effectiveBase.typographyCaption.style)),
-      elevationNone: CssElevationNone(parseDouble(lookupVal('semantic.elevation.none', 'elevationNone'), effectiveBase.elevationNone.value)),
-      elevationLow: CssElevationLow(parseDouble(lookupVal('semantic.elevation.low', 'elevationLow'), effectiveBase.elevationLow.value)),
-      elevationMedium: CssElevationMedium(parseDouble(lookupVal('semantic.elevation.medium', 'elevationMedium'), effectiveBase.elevationMedium.value)),
-      elevationHigh: CssElevationHigh(parseDouble(lookupVal('semantic.elevation.high', 'elevationHigh'), effectiveBase.elevationHigh.value)),
-      motionFast: CssMotionFast(parseDuration(lookupVal('semantic.motion.fast', 'motionFast'), effectiveBase.motionFast.duration)),
-      motionNormal: CssMotionNormal(parseDuration(lookupVal('semantic.motion.normal', 'motionNormal'), effectiveBase.motionNormal.duration)),
-      motionSlow: CssMotionSlow(parseDuration(lookupVal('semantic.motion.slow', 'motionSlow'), effectiveBase.motionSlow.duration)),
+      surfaceBackground: CssSurfaceBackground(
+        parseCssColor(
+          lookupVal('semantic.surface.background', 'surfaceBackground'),
+          effectiveBase.surfaceBackground.color,
+        ),
+      ),
+      surfaceSurface: CssSurfaceSurface(
+        parseCssColor(
+          lookupVal('semantic.surface.surface', 'surfaceSurface'),
+          effectiveBase.surfaceSurface.color,
+        ),
+      ),
+      surfacePrimary: CssSurfacePrimary(
+        parseCssColor(
+          lookupVal('semantic.surface.primary', 'surfacePrimary'),
+          effectiveBase.surfacePrimary.color,
+        ),
+      ),
+      surfaceOnPrimary: CssSurfaceOnPrimary(
+        parseCssColor(
+          lookupVal('semantic.surface.onPrimary', 'surfaceOnPrimary'),
+          (surfacePrimaryOverride != null
+              ? contrastingOn(surfacePrimaryRemote)
+              : effectiveBase.surfaceOnPrimary.color),
+        ),
+      ),
+      surfaceTextPrimary: CssSurfaceTextPrimary(
+        parseCssColor(
+          lookupVal('semantic.surface.text.primary', 'surfaceTextPrimary'),
+          effectiveBase.surfaceTextPrimary.color,
+        ),
+      ),
+      surfaceTextSecondary: CssSurfaceTextSecondary(
+        parseCssColor(
+          lookupVal('semantic.surface.text.secondary', 'surfaceTextSecondary'),
+          effectiveBase.surfaceTextSecondary.color,
+        ),
+      ),
+      surfaceError: CssSurfaceError(
+        parseCssColor(
+          lookupVal('semantic.surface.error', 'surfaceError'),
+          effectiveBase.surfaceError.color,
+        ),
+      ),
+      surfaceOnError: CssSurfaceOnError(
+        parseCssColor(
+          lookupVal('semantic.surface.onError', 'surfaceOnError'),
+          (surfaceErrorOverride != null
+              ? contrastingOn(surfaceErrorRemote)
+              : effectiveBase.surfaceOnError.color),
+        ),
+      ),
+      surfaceBorder: CssSurfaceBorder(
+        parseCssColor(
+          lookupVal('semantic.surface.border', 'surfaceBorder'),
+          effectiveBase.surfaceBorder.color,
+        ),
+      ),
+      spacingNone: CssSpacingNone(
+        parseDouble(
+          lookupVal('semantic.spacing.none', 'spacingNone'),
+          effectiveBase.spacingNone.value,
+        ),
+      ),
+      spacingSm: CssSpacingSm(
+        parseDouble(
+          lookupVal('semantic.spacing.sm', 'spacingSm'),
+          effectiveBase.spacingSm.value,
+        ),
+      ),
+      spacingMd: CssSpacingMd(
+        parseDouble(
+          lookupVal('semantic.spacing.md', 'spacingMd'),
+          effectiveBase.spacingMd.value,
+        ),
+      ),
+      spacingLg: CssSpacingLg(
+        parseDouble(
+          lookupVal('semantic.spacing.lg', 'spacingLg'),
+          effectiveBase.spacingLg.value,
+        ),
+      ),
+      spacingXl: CssSpacingXl(
+        parseDouble(
+          lookupVal('semantic.spacing.xl', 'spacingXl'),
+          effectiveBase.spacingXl.value,
+        ),
+      ),
+      radiusSmall: CssRadiusSmall(
+        parseDouble(
+          lookupVal('semantic.radius.small', 'radiusSmall'),
+          effectiveBase.radiusSmall.value,
+        ),
+      ),
+      radiusMedium: CssRadiusMedium(
+        parseDouble(
+          lookupVal('semantic.radius.medium', 'radiusMedium'),
+          effectiveBase.radiusMedium.value,
+        ),
+      ),
+      radiusLarge: CssRadiusLarge(
+        parseDouble(
+          lookupVal('semantic.radius.large', 'radiusLarge'),
+          effectiveBase.radiusLarge.value,
+        ),
+      ),
+      typographyHeadingLg: CssTypographyHeadingLg(
+        parseTypography(
+          lookupVal('semantic.typography.headingLg', 'typographyHeadingLg'),
+          effectiveBase.typographyHeadingLg.style,
+        ),
+      ),
+      typographyHeadingMd: CssTypographyHeadingMd(
+        parseTypography(
+          lookupVal('semantic.typography.headingMd', 'typographyHeadingMd'),
+          effectiveBase.typographyHeadingMd.style,
+        ),
+      ),
+      typographyBodyMd: CssTypographyBodyMd(
+        parseTypography(
+          lookupVal('semantic.typography.bodyMd', 'typographyBodyMd'),
+          effectiveBase.typographyBodyMd.style,
+        ),
+      ),
+      typographyCaption: CssTypographyCaption(
+        parseTypography(
+          lookupVal('semantic.typography.caption', 'typographyCaption'),
+          effectiveBase.typographyCaption.style,
+        ),
+      ),
+      elevationNone: CssElevationNone(
+        parseDouble(
+          lookupVal('semantic.elevation.none', 'elevationNone'),
+          effectiveBase.elevationNone.value,
+        ),
+      ),
+      elevationLow: CssElevationLow(
+        parseDouble(
+          lookupVal('semantic.elevation.low', 'elevationLow'),
+          effectiveBase.elevationLow.value,
+        ),
+      ),
+      elevationMedium: CssElevationMedium(
+        parseDouble(
+          lookupVal('semantic.elevation.medium', 'elevationMedium'),
+          effectiveBase.elevationMedium.value,
+        ),
+      ),
+      elevationHigh: CssElevationHigh(
+        parseDouble(
+          lookupVal('semantic.elevation.high', 'elevationHigh'),
+          effectiveBase.elevationHigh.value,
+        ),
+      ),
+      motionFast: CssMotionFast(
+        parseDuration(
+          lookupVal('semantic.motion.fast', 'motionFast'),
+          effectiveBase.motionFast.duration,
+        ),
+      ),
+      motionNormal: CssMotionNormal(
+        parseDuration(
+          lookupVal('semantic.motion.normal', 'motionNormal'),
+          effectiveBase.motionNormal.duration,
+        ),
+      ),
+      motionSlow: CssMotionSlow(
+        parseDuration(
+          lookupVal('semantic.motion.slow', 'motionSlow'),
+          effectiveBase.motionSlow.duration,
+        ),
+      ),
       fontFaces: resolvedFontFaces,
     );
   }
 
+  /// Returns a copy of these tokens with any provided values replaced.
   FacetdCssDesignTokens copyWith({
     CssSurfaceBackground? surfaceBackground,
     CssSurfaceSurface? surfaceSurface,
@@ -603,6 +964,7 @@ class FacetdCssDesignTokens {
     );
   }
 
+  /// Resolves a [CssSurfaceToken] to its concrete [String] value.
   String resolveSurface(CssSurfaceToken token) {
     return switch (token) {
       CssSurfaceBackground() => surfaceBackground.color,
@@ -617,6 +979,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Resolves a [CssSpacingToken] to its concrete [double] value.
   double resolveSpacing(CssSpacingToken token) {
     return switch (token) {
       CssSpacingNone() => spacingNone.value,
@@ -627,6 +990,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Resolves a [CssRadiusToken] to its concrete [double] value.
   double resolveRadius(CssRadiusToken token) {
     return switch (token) {
       CssRadiusSmall() => radiusSmall.value,
@@ -635,6 +999,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Resolves a [CssTypographyToken] to its concrete [CssTypography] value.
   CssTypography resolveTypography(CssTypographyToken token) {
     return switch (token) {
       CssTypographyHeadingLg() => typographyHeadingLg.style,
@@ -644,6 +1009,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Resolves a [CssElevationToken] to its concrete [double] value.
   double resolveElevation(CssElevationToken token) {
     return switch (token) {
       CssElevationNone() => elevationNone.value,
@@ -653,6 +1019,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Resolves a [CssMotionToken] to its concrete [Duration] value.
   Duration resolveMotion(CssMotionToken token) {
     return switch (token) {
       CssMotionFast() => motionFast.duration,
@@ -661,6 +1028,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `surface` token value mapped to [role].
   String surfaceForRole(FacetdSurfaceRole role) {
     return switch (role) {
       FacetdSurfaceRole.background => surfaceBackground.color,
@@ -675,6 +1043,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `spacing` token value mapped to [role].
   double spacingForRole(FacetdSpacingRole role) {
     return switch (role) {
       FacetdSpacingRole.none => spacingNone.value,
@@ -685,6 +1054,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `radius` token value mapped to [role].
   double radiusForRole(FacetdRadiusRole role) {
     return switch (role) {
       FacetdRadiusRole.small => radiusSmall.value,
@@ -693,6 +1063,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `typography` token value mapped to [role].
   CssTypography typographyForRole(FacetdTypographyRole role) {
     return switch (role) {
       FacetdTypographyRole.headingLg => typographyHeadingLg.style,
@@ -702,6 +1073,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `elevation` token value mapped to [role].
   double elevationForRole(FacetdElevationRole role) {
     return switch (role) {
       FacetdElevationRole.none => elevationNone.value,
@@ -711,6 +1083,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Returns the `motion` token value mapped to [role].
   Duration motionForRole(FacetdMotionRole role) {
     return switch (role) {
       FacetdMotionRole.fast => motionFast.duration,
@@ -719,6 +1092,7 @@ class FacetdCssDesignTokens {
     };
   }
 
+  /// Emits all tokens as a map of CSS custom property names to values.
   Map<String, String> toCssVariables() {
     final vars = <String, String>{};
     vars['--facetd-surface-background'] = surfaceBackground.color;
@@ -754,16 +1128,20 @@ class FacetdCssDesignTokens {
     vars['--facetd-elevation-none-dp'] = _fmtCssNum(elevationNone.value);
     vars['--facetd-elevation-low'] = elevationToBoxShadow(elevationLow.value);
     vars['--facetd-elevation-low-dp'] = _fmtCssNum(elevationLow.value);
-    vars['--facetd-elevation-medium'] = elevationToBoxShadow(elevationMedium.value);
+    vars['--facetd-elevation-medium'] = elevationToBoxShadow(
+      elevationMedium.value,
+    );
     vars['--facetd-elevation-medium-dp'] = _fmtCssNum(elevationMedium.value);
     vars['--facetd-elevation-high'] = elevationToBoxShadow(elevationHigh.value);
     vars['--facetd-elevation-high-dp'] = _fmtCssNum(elevationHigh.value);
     vars['--facetd-motion-fast'] = '${motionFast.duration.inMilliseconds}ms';
-    vars['--facetd-motion-normal'] = '${motionNormal.duration.inMilliseconds}ms';
+    vars['--facetd-motion-normal'] =
+        '${motionNormal.duration.inMilliseconds}ms';
     vars['--facetd-motion-slow'] = '${motionSlow.duration.inMilliseconds}ms';
     return vars;
   }
 
+  /// Renders a CSS stylesheet containing `@font-face`, light, and dark blocks.
   String toCssStylesheet({
     String rootSelector = ':root',
     String darkSelector = '[data-facetd-theme="dark"]',
@@ -780,23 +1158,33 @@ class FacetdCssDesignTokens {
         out.writeln();
       }
     }
-    void writeBlock(String selector, Map<String, String> vars, [String indent = '']) {
+    void writeBlock(
+      String selector,
+      Map<String, String> vars, [
+      String indent = '',
+    ]) {
       out.writeln('$indent$selector {');
       for (final entry in vars.entries) {
         out.writeln('$indent  ${entry.key}: ${entry.value};');
       }
       out.writeln('$indent}');
     }
+
     writeBlock(rootSelector, lightVars);
     out.writeln();
     writeBlock(darkSelector, darkVars);
     out.writeln();
     out.writeln('@media (prefers-color-scheme: dark) {');
-    writeBlock('$rootSelector:not([data-facetd-theme="light"])', darkVars, '  ');
+    writeBlock(
+      '$rootSelector:not([data-facetd-theme="light"])',
+      darkVars,
+      '  ',
+    );
     out.writeln('}');
     return out.toString();
   }
 
+  /// Converts an elevation level in logical pixels into a CSS `box-shadow`.
   static String elevationToBoxShadow(double dp) {
     if (dp <= 0) return 'none';
     final y1 = (dp * 0.5).toStringAsFixed(1);

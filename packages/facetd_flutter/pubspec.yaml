@@ -3,6 +3,7 @@ description: Flutter host runtime for Facetd microfrontends with crash boundarie
 version: 0.2.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+homepage: https://milestones.media/technology/facetd
 topics:
   - microfrontends
   - flutter

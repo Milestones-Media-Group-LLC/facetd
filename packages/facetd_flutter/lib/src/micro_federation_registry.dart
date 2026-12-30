@@ -914,8 +914,9 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
               error: error,
               exhausted: true,
               clock: active?.clock ?? const SystemFacetdClock(),
-              onRetry:
-                  (active == null || active.isRetryable(error)) ? _retry : null,
+              onRetry: (active == null || active.isRetryable(error))
+                  ? _retry
+                  : null,
             );
           }
           final l10n = FacetdLocalizations.of(context);
@@ -933,7 +934,10 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
             widget.settings,
           ),
           _DeferredReadyBuilder(:final builder, :final params) =>
-            _wrapLoadedRoute(context, _cachedChild ??= builder(context, params)),
+            _wrapLoadedRoute(
+              context,
+              _cachedChild ??= builder(context, params),
+            ),
           _DeferredReady(:final childWidget) => _wrapLoadedRoute(
             context,
             childWidget ??
@@ -966,14 +970,15 @@ class _DeferredFacetdRouteState extends State<_DeferredFacetdRoute> {
             clock: active.clock,
             onRetry: active.isRetryable(error) ? _retry : null,
           ),
-          FacetdIdle() || FacetdLoading() || FacetdLoaded() => _showLoading
-              ? widget.registry._buildLoading(
-                  context,
-                  widget.settings,
-                  state: state,
-                  progress: _lastProgress,
-                )
-              : const SizedBox.shrink(),
+          FacetdIdle() || FacetdLoading() || FacetdLoaded() =>
+            _showLoading
+                ? widget.registry._buildLoading(
+                    context,
+                    widget.settings,
+                    state: state,
+                    progress: _lastProgress,
+                  )
+                : const SizedBox.shrink(),
         };
       },
     );

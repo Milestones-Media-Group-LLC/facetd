@@ -45,10 +45,10 @@ final class InspectCommand extends Command<int> {
     final rawRoots = results.option('roots');
     final roots = (rawRoots != null && rawRoots.trim().isNotEmpty)
         ? rawRoots
-            .split(',')
-            .map((r) => r.trim().replaceAll('\\', '/'))
-            .where((r) => r.isNotEmpty)
-            .toList()
+              .split(',')
+              .map((r) => r.trim().replaceAll('\\', '/'))
+              .where((r) => r.isNotEmpty)
+              .toList()
         : FacetdWorkspaceScanner.defaultRoots;
 
     final Directory root;
@@ -59,7 +59,8 @@ final class InspectCommand extends Command<int> {
         return 2;
       }
     } else {
-      root = FacetdWorkspaceScanner.locateWorkspaceRoot(Directory.current) ??
+      root =
+          FacetdWorkspaceScanner.locateWorkspaceRoot(Directory.current) ??
           Directory.current;
     }
 

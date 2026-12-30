@@ -33,11 +33,13 @@ class _FakeBuildStep implements BuildStep {
 
 void main() {
   group('W3cDesignTokenBuilder InvalidGenerationSourceError', () {
-    test('reports JSON-path-located error on invalid DTCG token value', () async {
-      final builder = W3cDesignTokenBuilder();
-      final step = _FakeBuildStep(
-        AssetId('my_pkg', 'lib/design.tokens.json'),
-        '''
+    test(
+      'reports JSON-path-located error on invalid DTCG token value',
+      () async {
+        final builder = W3cDesignTokenBuilder();
+        final step = _FakeBuildStep(
+          AssetId('my_pkg', 'lib/design.tokens.json'),
+          '''
 {
   "semantic": {
     "surface": {
@@ -49,18 +51,27 @@ void main() {
   }
 }
 ''',
-      );
+        );
 
-      await expectLater(
-        () => builder.build(step),
-        throwsA(
-          isA<InvalidGenerationSourceError>()
-              .having((e) => e.message, 'message', contains('lib/design.tokens.json'))
-              .having((e) => e.message, 'message', contains('semantic.surface.primary'))
-              .having((e) => e.todo, 'todo', isNotEmpty),
-        ),
-      );
-    });
+        await expectLater(
+          () => builder.build(step),
+          throwsA(
+            isA<InvalidGenerationSourceError>()
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('lib/design.tokens.json'),
+                )
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('semantic.surface.primary'),
+                )
+                .having((e) => e.todo, 'todo', isNotEmpty),
+          ),
+        );
+      },
+    );
 
     test('reports file-located error on malformed JSON syntax', () async {
       final builder = W3cThemeTokenBuilder();
@@ -103,8 +114,16 @@ void main() {
         () => builder.build(step),
         throwsA(
           isA<InvalidGenerationSourceError>()
-              .having((e) => e.message, 'message', contains('lib/cyclic.tokens.json'))
-              .having((e) => e.message, 'message', contains('semantic.surface')),
+              .having(
+                (e) => e.message,
+                'message',
+                contains('lib/cyclic.tokens.json'),
+              )
+              .having(
+                (e) => e.message,
+                'message',
+                contains('semantic.surface'),
+              ),
         ),
       );
     });

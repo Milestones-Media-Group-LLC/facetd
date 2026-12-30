@@ -358,14 +358,16 @@ void main() {
         );
         await tester.pump();
 
-        final loadingDiv = find
-            .ancestor(
-              of: find.text('Loading catalog'),
-              matching: find.byType(div),
-            )
-            .evaluate()
-            .single
-            .component as div;
+        final loadingDiv =
+            find
+                    .ancestor(
+                      of: find.text('Loading catalog'),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(loadingDiv.attributes?['data-facetd-loading'], 'true');
         expect(loadingDiv.attributes?['role'], 'status');
         expect(loadingDiv.attributes?['aria-live'], 'polite');
@@ -391,11 +393,16 @@ void main() {
           ),
         );
         await tester.pump();
-        final deniedDiv = find
-            .ancestor(of: find.text('Access denied'), matching: find.byType(div))
-            .evaluate()
-            .single
-            .component as div;
+        final deniedDiv =
+            find
+                    .ancestor(
+                      of: find.text('Access denied'),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(deniedDiv.attributes?['role'], 'alert');
 
         // Not-found fallback
@@ -409,14 +416,16 @@ void main() {
           ),
         );
         await tester.pump();
-        final notFoundDiv = find
-            .ancestor(
-              of: find.text('Not found: /does-not-exist'),
-              matching: find.byType(div),
-            )
-            .evaluate()
-            .single
-            .component as div;
+        final notFoundDiv =
+            find
+                    .ancestor(
+                      of: find.text('Not found: /does-not-exist'),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(notFoundDiv.attributes?['role'], 'alert');
 
         // Missing host builder fallback
@@ -439,14 +448,16 @@ void main() {
           ),
         );
         await tester.pump();
-        final missingHostDiv = find
-            .ancestor(
-              of: find.text('Not found: /home'),
-              matching: find.byType(div),
-            )
-            .evaluate()
-            .single
-            .component as div;
+        final missingHostDiv =
+            find
+                    .ancestor(
+                      of: find.text('Not found: /home'),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(missingHostDiv.attributes?['role'], 'alert');
 
         // Failed chunk load fallback
@@ -475,14 +486,18 @@ void main() {
         } catch (_) {}
         await Future<void>.delayed(Duration.zero);
         await tester.pump();
-        final failedDiv = find
-            .ancestor(
-              of: find.text('Failed to load MFE: Bad state: chunk offline'),
-              matching: find.byType(div),
-            )
-            .evaluate()
-            .single
-            .component as div;
+        final failedDiv =
+            find
+                    .ancestor(
+                      of: find.text(
+                        'Failed to load MFE: Bad state: chunk offline',
+                      ),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(failedDiv.attributes?['role'], 'alert');
 
         // Rejected guard fallback
@@ -500,11 +515,16 @@ void main() {
         );
         await Future<void>.delayed(Duration.zero);
         await tester.pump();
-        final rejectedDiv = find
-            .ancestor(of: find.text('Route blocked'), matching: find.byType(div))
-            .evaluate()
-            .single
-            .component as div;
+        final rejectedDiv =
+            find
+                    .ancestor(
+                      of: find.text('Route blocked'),
+                      matching: find.byType(div),
+                    )
+                    .evaluate()
+                    .single
+                    .component
+                as div;
         expect(rejectedDiv.attributes?['role'], 'alert');
       },
     );

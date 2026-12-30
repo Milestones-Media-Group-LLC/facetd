@@ -211,30 +211,27 @@ void main() {
     expect(source, contains('class \$WarnJasprHostJasprMicroApp'));
   });
 
-  test(
-    'host emitter falls back to log.warning when onWarning is omitted',
-    () {
-      final loggedWarnings = <String>[];
-      final sub = log.onRecord.listen((record) {
-        if (record.level.name == 'WARNING') {
-          loggedWarnings.add(record.message);
-        }
-      });
-      addTearDown(sub.cancel);
+  test('host emitter falls back to log.warning when onWarning is omitted', () {
+    final loggedWarnings = <String>[];
+    final sub = log.onRecord.listen((record) {
+      if (record.level.name == 'WARNING') {
+        loggedWarnings.add(record.message);
+      }
+    });
+    addTearDown(sub.cancel);
 
-      final source = emitJasprHostLibrary(
-        const HostProgram(
-          className: 'WarnJasprHost',
-          libraryUri: 'package:launchpad_jaspr/app.dart',
-          hostNodes: [
-            PageNodeSpec(id: 'home', segments: []),
-            GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
-          ],
-        ),
-      );
+    final source = emitJasprHostLibrary(
+      const HostProgram(
+        className: 'WarnJasprHost',
+        libraryUri: 'package:launchpad_jaspr/app.dart',
+        hostNodes: [
+          PageNodeSpec(id: 'home', segments: []),
+          GroupNodeSpec(id: 'emptyGroup', parent: 'home'),
+        ],
+      ),
+    );
 
-      expect(loggedWarnings, contains('ChildlessGroup(emptyGroup)'));
-      expect(source, contains('class \$WarnJasprHostJasprMicroApp'));
-    },
-  );
+    expect(loggedWarnings, contains('ChildlessGroup(emptyGroup)'));
+    expect(source, contains('class \$WarnJasprHostJasprMicroApp'));
+  });
 }
