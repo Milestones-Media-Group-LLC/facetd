@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Features
 
  - **a11y**: upgrade shared renderers, router fallbacks, and web shells for WCAG 2.2. ([9897926c](https://github.com/Milestones-Media-Group-LLC/facetd/commit/9897926c92b159eb41bd157888c6e8186ca9b655))

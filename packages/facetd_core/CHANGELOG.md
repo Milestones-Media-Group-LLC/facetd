@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Documentation
 
  - bump package README install snippets and board.yaml to 0.3.0. ([ccc652e8](https://github.com/Milestones-Media-Group-LLC/facetd/commit/ccc652e8141f3dcf3497ee90faef4a89a3f3a199))
