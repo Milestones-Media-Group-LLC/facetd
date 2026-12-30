@@ -310,76 +310,73 @@ void main() {
   });
 
   group('shared host preparation and serialization helpers', () {
-    test(
-      'emitHostLibrary deduplicates deferred aliases and sorts imports',
-      () {
-        const first = FacetdGraphDescriptor(
-          mfeId: 'first',
-          moduleUri: 'package:shared_pkg/first.dart',
-          nodes: [
-            PageNodeSpec(id: 'a', segments: [LiteralSegment('a')]),
+    test('emitHostLibrary deduplicates deferred aliases and sorts imports', () {
+      const first = FacetdGraphDescriptor(
+        mfeId: 'first',
+        moduleUri: 'package:shared_pkg/first.dart',
+        nodes: [
+          PageNodeSpec(id: 'a', segments: [LiteralSegment('a')]),
+        ],
+      );
+      const second = FacetdGraphDescriptor(
+        mfeId: 'second',
+        moduleUri: 'package:shared_pkg/second.dart',
+        nodes: [
+          PageNodeSpec(id: 'b', segments: [LiteralSegment('b')]),
+        ],
+      );
+      final source = emitHostLibrary(
+        HostProgram(
+          className: 'AliasHost',
+          libraryUri: 'package:host/app.dart',
+          hostNodes: const [PageNodeSpec(id: 'home', segments: [])],
+          mounts: [
+            HostMount(
+              descriptorName: 'secondDescriptor',
+              descriptorImport: 'package:shared_pkg/second.descriptor.g.dart',
+              descriptor: second,
+              under: 'home',
+              addressId: 'second.page',
+              canonical: true,
+              grants: const {'g2'},
+              deferredPrefix: 'shared_pkg',
+              federationClass: 'SecondModule',
+              moduleUri: second.moduleUri,
+            ),
+            HostMount(
+              descriptorName: 'firstDescriptor',
+              descriptorImport: 'package:shared_pkg/first.descriptor.g.dart',
+              descriptor: first,
+              under: 'home',
+              addressId: 'first.page',
+              canonical: true,
+              grants: const {'g1'},
+              deferredPrefix: 'shared_pkg',
+              federationClass: 'FirstModule',
+              moduleUri: first.moduleUri,
+            ),
           ],
-        );
-        const second = FacetdGraphDescriptor(
-          mfeId: 'second',
-          moduleUri: 'package:shared_pkg/second.dart',
-          nodes: [
-            PageNodeSpec(id: 'b', segments: [LiteralSegment('b')]),
-          ],
-        );
-        final source = emitHostLibrary(
-          HostProgram(
-            className: 'AliasHost',
-            libraryUri: 'package:host/app.dart',
-            hostNodes: const [PageNodeSpec(id: 'home', segments: [])],
-            mounts: [
-              HostMount(
-                descriptorName: 'secondDescriptor',
-                descriptorImport: 'package:shared_pkg/second.descriptor.g.dart',
-                descriptor: second,
-                under: 'home',
-                addressId: 'second.page',
-                canonical: true,
-                grants: const {'g2'},
-                deferredPrefix: 'shared_pkg',
-                federationClass: 'SecondModule',
-                moduleUri: second.moduleUri,
-              ),
-              HostMount(
-                descriptorName: 'firstDescriptor',
-                descriptorImport: 'package:shared_pkg/first.descriptor.g.dart',
-                descriptor: first,
-                under: 'home',
-                addressId: 'first.page',
-                canonical: true,
-                grants: const {'g1'},
-                deferredPrefix: 'shared_pkg',
-                federationClass: 'FirstModule',
-                moduleUri: first.moduleUri,
-              ),
-            ],
-          ),
-          onWarning: (_) {},
-        );
+        ),
+        onWarning: (_) {},
+      );
 
-        final firstModIdx = source.indexOf(
-          "import 'package:shared_pkg/first.dart' deferred as shared_pkg_2;",
-        );
-        final secondModIdx = source.indexOf(
-          "import 'package:shared_pkg/second.dart' deferred as shared_pkg;",
-        );
-        final firstDescIdx = source.indexOf(
-          "import 'package:shared_pkg/first.descriptor.g.dart';",
-        );
-        final secondDescIdx = source.indexOf(
-          "import 'package:shared_pkg/second.descriptor.g.dart';",
-        );
-        expect(firstModIdx, greaterThanOrEqualTo(0));
-        expect(secondModIdx, greaterThan(firstModIdx));
-        expect(firstDescIdx, greaterThanOrEqualTo(0));
-        expect(secondDescIdx, greaterThan(firstDescIdx));
-      },
-    );
+      final firstModIdx = source.indexOf(
+        "import 'package:shared_pkg/first.dart' deferred as shared_pkg_2;",
+      );
+      final secondModIdx = source.indexOf(
+        "import 'package:shared_pkg/second.dart' deferred as shared_pkg;",
+      );
+      final firstDescIdx = source.indexOf(
+        "import 'package:shared_pkg/first.descriptor.g.dart';",
+      );
+      final secondDescIdx = source.indexOf(
+        "import 'package:shared_pkg/second.descriptor.g.dart';",
+      );
+      expect(firstModIdx, greaterThanOrEqualTo(0));
+      expect(secondModIdx, greaterThan(firstModIdx));
+      expect(firstDescIdx, greaterThanOrEqualTo(0));
+      expect(secondDescIdx, greaterThan(firstDescIdx));
+    });
 
     test(
       'serialization helpers format nodes, segments, sets, and literals',

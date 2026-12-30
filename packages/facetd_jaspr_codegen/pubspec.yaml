@@ -3,6 +3,7 @@ description: build_runner generators emitting Jaspr component routes, graph desc
 version: 0.4.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+homepage: https://milestones.media/technology/facetd
 topics:
   - microfrontends
   - codegen
@@ -14,7 +15,7 @@ environment:
 
 dependencies:
   analyzer: ">=13.3.0 <15.0.0"
-  build: ^4.0.7
+  build: ">=4.0.7 <6.0.0"
   facetd_codegen_core: ^0.4.0
   facetd_core: ^0.4.0
   source_gen: ^4.2.4

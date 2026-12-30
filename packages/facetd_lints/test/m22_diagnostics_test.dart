@@ -54,20 +54,22 @@ void open(dynamic context) {
     });
   });
 
-  group('INV-06 unified ContractSurface (pubspec, exports, typedefs, spans)', () {
-    late Directory root;
-    late Directory pkg;
+  group(
+    'INV-06 unified ContractSurface (pubspec, exports, typedefs, spans)',
+    () {
+      late Directory root;
+      late Directory pkg;
 
-    setUp(() {
-      root = Directory.systemTemp.createTempSync('facetd_m22_inv06_');
-      pkg = Directory('${root.path}/contracts/billing_contract')
-        ..createSync(recursive: true);
-      Directory('${pkg.path}/lib').createSync();
-      File('${pkg.path}/pubspec.yaml').writeAsStringSync('''
+      setUp(() {
+        root = Directory.systemTemp.createTempSync('facetd_m22_inv06_');
+        pkg = Directory('${root.path}/contracts/billing_contract')
+          ..createSync(recursive: true);
+        Directory('${pkg.path}/lib').createSync();
+        File('${pkg.path}/pubspec.yaml').writeAsStringSync('''
 name: billing_contract
 version: 1.0.0
 ''');
-      File('${pkg.path}/lib/billing_contract.dart').writeAsStringSync('''
+        File('${pkg.path}/lib/billing_contract.dart').writeAsStringSync('''
 @MicroContract('billing', version: '1.0.0')
 library;
 
@@ -81,32 +83,32 @@ final class PayInvoiceIntent extends BillingIntent {
   const PayInvoiceIntent({required this.invoiceId});
 }
 ''');
-      FacetdWorkspaceScanner.updateContractLocks(root);
-    });
+        FacetdWorkspaceScanner.updateContractLocks(root);
+      });
 
-    tearDown(() => root.deleteSync(recursive: true));
+      tearDown(() => root.deleteSync(recursive: true));
 
-    test('detects pubspec.yaml version mismatch with exact span', () {
-      File('${pkg.path}/pubspec.yaml').writeAsStringSync('''
+      test('detects pubspec.yaml version mismatch with exact span', () {
+        File('${pkg.path}/pubspec.yaml').writeAsStringSync('''
 name: billing_contract
 version: 0.9.0
 ''');
-      final report = FacetdWorkspaceScanner.scan(root);
-      expect(report.isClean, isFalse);
-      final pubspecFile = report.files.singleWhere(
-        (f) => f.path == 'contracts/billing_contract/pubspec.yaml',
-      );
-      final violation = pubspecFile.violations.single;
-      expect(violation.ruleId, 'INV-06');
-      expect(violation.subCode, 'INV-06-PUBSPEC-VERSION-MISMATCH');
-      expect(violation.line, 2);
-      expect(violation.column, 1);
-      expect(violation.length, greaterThan(0));
-      expect(violation.remediation, contains('1.0.0'));
-    });
+        final report = FacetdWorkspaceScanner.scan(root);
+        expect(report.isClean, isFalse);
+        final pubspecFile = report.files.singleWhere(
+          (f) => f.path == 'contracts/billing_contract/pubspec.yaml',
+        );
+        final violation = pubspecFile.violations.single;
+        expect(violation.ruleId, 'INV-06');
+        expect(violation.subCode, 'INV-06-PUBSPEC-VERSION-MISMATCH');
+        expect(violation.line, 2);
+        expect(violation.column, 1);
+        expect(violation.length, greaterThan(0));
+        expect(violation.remediation, contains('1.0.0'));
+      });
 
-    test('tracks removed export and changed typedef as breaking with annotation span', () {
-      File('${pkg.path}/lib/billing_contract.dart').writeAsStringSync('''
+      test('tracks removed export and changed typedef as breaking with annotation span', () {
+        File('${pkg.path}/lib/billing_contract.dart').writeAsStringSync('''
 // Leading comment so @MicroContract is not on line 1
 @MicroContract('billing', version: '1.0.0')
 library;
@@ -119,28 +121,32 @@ final class PayInvoiceIntent extends BillingIntent {
   const PayInvoiceIntent({required this.invoiceId});
 }
 ''');
-      final report = FacetdWorkspaceScanner.scan(root);
-      expect(report.isClean, isFalse);
-      final dartFile = report.files.singleWhere(
-        (f) => f.path == 'contracts/billing_contract/lib/billing_contract.dart',
-      );
-      final subCodes = dartFile.violations.map((v) => v.subCode).toList();
-      expect(subCodes, everyElement('INV-06-UNVERSIONED-BREAKING'));
-      expect(
-        dartFile.violations.any((v) => v.message.contains('src/models.dart')),
-        isTrue,
-      );
-      expect(
-        dartFile.violations.any((v) => v.message.contains('Typedef InvoiceId')),
-        isTrue,
-      );
-      for (final v in dartFile.violations) {
-        expect(v.line, 2);
-        expect(v.length, greaterThan(0));
-        expect(v.remediation, isNotNull);
-      }
-    });
-  });
+        final report = FacetdWorkspaceScanner.scan(root);
+        expect(report.isClean, isFalse);
+        final dartFile = report.files.singleWhere(
+          (f) =>
+              f.path == 'contracts/billing_contract/lib/billing_contract.dart',
+        );
+        final subCodes = dartFile.violations.map((v) => v.subCode).toList();
+        expect(subCodes, everyElement('INV-06-UNVERSIONED-BREAKING'));
+        expect(
+          dartFile.violations.any((v) => v.message.contains('src/models.dart')),
+          isTrue,
+        );
+        expect(
+          dartFile.violations.any(
+            (v) => v.message.contains('Typedef InvoiceId'),
+          ),
+          isTrue,
+        );
+        for (final v in dartFile.violations) {
+          expect(v.line, 2);
+          expect(v.length, greaterThan(0));
+          expect(v.remediation, isNotNull);
+        }
+      });
+    },
+  );
 
   group('JSON, SARIF v2.1.0, exact spans, and AST introspection', () {
     late Directory root;
@@ -193,9 +199,7 @@ const FacetdGraphDescriptor alphaDescriptor = FacetdGraphDescriptor(
       final report = FacetdWorkspaceScanner.scan(root);
       expect(report.isClean, isFalse);
 
-      final allViolations = [
-        for (final f in report.files) ...f.violations,
-      ];
+      final allViolations = [for (final f in report.files) ...f.violations];
       final idClash = allViolations.singleWhere(
         (v) => v.subCode == 'INV-07-ID-CLASH',
       );

@@ -3,6 +3,7 @@ description: Jaspr SSR and hydration host adapters over the pure-Dart Facetd mic
 version: 0.4.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+homepage: https://milestones.media/technology/facetd
 topics:
   - microfrontends
   - jaspr
