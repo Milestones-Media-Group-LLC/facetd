@@ -19,9 +19,15 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'integration' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-auto-promote.yml@b244152e4d4d0436af8060c956c6c5e6fa2186c5
+    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-auto-promote.yml@a78097aff858bc4d077c6f91598c6580a1198997 # v0.3.0
     with:
       target_sha: ${{ github.event.workflow_run.head_sha || '' }}
       merge_method: "MERGE"
       auto_merge: true
-    secrets: inherit
+    secrets:
+      MONOREPO_SYNC_APP_ID: ${{ secrets.MONOREPO_SYNC_APP_ID }}
+      MONOREPO_SYNC_APP_PRIVATE_KEY: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
+      MERGE_QUEUE_APP_ID: ${{ secrets.MERGE_QUEUE_APP_ID }}
+      MERGE_QUEUE_APP_PRIVATE_KEY: ${{ secrets.MERGE_QUEUE_APP_PRIVATE_KEY }}
+      MONOREPO_SYNC_TOKEN: ${{ secrets.MONOREPO_SYNC_TOKEN }}
+      MERGE_QUEUE_TOKEN: ${{ secrets.MERGE_QUEUE_TOKEN }}
