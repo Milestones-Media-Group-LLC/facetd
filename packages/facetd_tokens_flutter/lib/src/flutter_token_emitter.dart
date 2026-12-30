@@ -7,13 +7,26 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   final buffer = StringBuffer();
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln();
+  buffer.writeln(
+    '/// Generated Flutter `ThemeExtension` tokens compiled from W3C DTCG JSON.',
+  );
+  buffer.writeln('library;');
+  buffer.writeln();
   buffer.writeln("import 'dart:ui' as ui;");
   buffer.writeln("import 'package:material_ui/material_ui.dart';");
   buffer.writeln();
 
   for (final category in DtcgCategory.values) {
+    buffer.writeln(
+      '/// Sealed base type for generated `${category.key}` design tokens.',
+    );
     buffer.writeln('sealed class ${category.sealedName} {');
+    buffer.writeln('  /// Resolved `${category.key}` value for this token.');
     buffer.writeln('  final ${category.dartType} ${category.member};');
+    buffer.writeln();
+    buffer.writeln(
+      '  /// Creates a `${category.key}` token wrapping [${category.member}].',
+    );
     buffer.writeln('  const ${category.sealedName}(this.${category.member});');
     buffer.writeln('}');
     buffer.writeln();
@@ -21,8 +34,12 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
 
   for (final token in tokens) {
     buffer.writeln(
+      '/// Semantic `${token.key}` token of type [${token.category.sealedName}].',
+    );
+    buffer.writeln(
       'final class ${token.className} extends ${token.category.sealedName} {',
     );
+    buffer.writeln('  /// Creates a `${token.key}` token.');
     buffer.writeln(
       '  const ${token.className}(super.${token.category.member});',
     );
@@ -31,13 +48,18 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   }
 
   buffer.writeln(
+    '/// Flutter `ThemeExtension` holding all generated semantic design tokens.',
+  );
+  buffer.writeln(
     'class FacetdDesignTokens extends ThemeExtension<FacetdDesignTokens> {',
   );
   for (final token in tokens) {
+    buffer.writeln('  /// Token value for `${token.key}`.');
     buffer.writeln('  final ${token.className} ${token.fieldName};');
   }
   buffer.writeln();
 
+  buffer.writeln('  /// Creates a [FacetdDesignTokens] instance.');
   buffer.writeln('  const FacetdDesignTokens({');
   for (final token in tokens) {
     buffer.writeln('    required this.${token.fieldName},');
@@ -45,6 +67,7 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  });');
   buffer.writeln();
 
+  buffer.writeln('  /// Baseline light-mode design tokens.');
   buffer.writeln('  factory FacetdDesignTokens.baseline() {');
   buffer.writeln('    return const FacetdDesignTokens(');
   for (final token in tokens) {
@@ -74,6 +97,9 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   _emitFromRemoteJson(buffer, tokens);
 
   for (final category in DtcgCategory.values) {
+    buffer.writeln(
+      '  /// Resolves a [${category.sealedName}] to its concrete [${category.dartType}] value.',
+    );
     buffer.writeln(
       '  ${category.dartType} resolve${capitalizeTokenSegment(category.key)}(${category.sealedName} token) {',
     );
@@ -144,7 +170,13 @@ String emitFlutterTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('}');
   buffer.writeln();
 
+  buffer.writeln(
+    '/// Convenience getter for reading [FacetdDesignTokens] from [BuildContext].',
+  );
   buffer.writeln('extension FacetdDesignTokensBuildContext on BuildContext {');
+  buffer.writeln(
+    '  /// Active [FacetdDesignTokens] extension, falling back to [FacetdDesignTokens.baseline].',
+  );
   buffer.writeln('  FacetdDesignTokens get tokens =>');
   buffer.writeln(
     '      Theme.of(this).extension<FacetdDesignTokens>() ?? FacetdDesignTokens.baseline();',
@@ -267,6 +299,9 @@ void _emitToThemeData(StringBuffer buffer) {
 }
 
 void _emitFromRemoteJson(StringBuffer buffer, List<DtcgSemanticToken> tokens) {
+  buffer.writeln(
+    '  /// Parses remote W3C DTCG JSON overrides on top of [base] or the baseline palette.',
+  );
   buffer.writeln('  factory FacetdDesignTokens.fromRemoteJson(');
   buffer.writeln('    Map<String, dynamic> json, {');
   buffer.writeln('    FacetdDesignTokens? base,');

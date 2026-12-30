@@ -54,10 +54,8 @@ Future<List<String>> _collectIntentNames(String source) async {
 
 void main() {
   group('collectOwnedIntentTypes', () {
-    test(
-      'collects inline, same-class static, top-level, and cyclic helper intents while ignoring uncalled helpers',
-      () async {
-        final names = await _collectIntentNames('''
+    test('collects inline, same-class static, top-level, and cyclic helper intents while ignoring uncalled helpers', () async {
+      final names = await _collectIntentNames('''
 class StubBus {
   void registerIntentHandler<I, R>(void Function(I) handler) {}
 }
@@ -100,17 +98,16 @@ class SampleModule {
 }
 ''');
 
-        expect(
-          names,
-          unorderedEquals([
-            'InlineIntent',
-            'StaticHelperIntent',
-            'TopLevelIntent',
-            'CyclicIntent',
-          ]),
-        );
-        expect(names, isNot(contains('UncalledIntent')));
-      },
-    );
+      expect(
+        names,
+        unorderedEquals([
+          'InlineIntent',
+          'StaticHelperIntent',
+          'TopLevelIntent',
+          'CyclicIntent',
+        ]),
+      );
+      expect(names, isNot(contains('UncalledIntent')));
+    });
   });
 }

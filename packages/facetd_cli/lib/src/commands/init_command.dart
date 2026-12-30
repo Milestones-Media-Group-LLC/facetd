@@ -74,7 +74,8 @@ final class InitCommand extends Command<int> {
       return 2;
     }
 
-    final hasExplicitFlags = results.wasParsed('name') ||
+    final hasExplicitFlags =
+        results.wasParsed('name') ||
         results.wasParsed('feature') ||
         results.wasParsed('target') ||
         results.wasParsed('local-sdk') ||
@@ -99,7 +100,8 @@ final class InitCommand extends Command<int> {
       results.option('feature') ??
           prompter.askText('Starter feature name', defaultValue: 'tasks'),
     );
-    final target = results.option('target') ??
+    final target =
+        results.option('target') ??
         prompter.askChoice(
           'Target platform',
           choices: const ['flutter', 'jaspr', 'both'],
@@ -220,11 +222,10 @@ final class InitCommand extends Command<int> {
     FacetdWorkspaceScanner.updateContractLocks(targetDir);
 
     if (!skipPubGet) {
-      final pubGet = await Process.run(
-        'dart',
-        const ['pub', 'get'],
-        workingDirectory: targetDir.path,
-      );
+      final pubGet = await Process.run('dart', const [
+        'pub',
+        'get',
+      ], workingDirectory: targetDir.path);
       if (pubGet.exitCode != 0) {
         err.writeln('facetd init: `dart pub get` failed:\n${pubGet.stderr}');
         return 1;
@@ -242,11 +243,12 @@ final class InitCommand extends Command<int> {
       ];
       for (final pkgRel in codegenTargets) {
         final pkgDir = p.join(targetDir.path, pkgRel);
-        final br = await Process.run(
-          'dart',
-          const ['run', 'build_runner', 'build', '--delete-conflicting-outputs'],
-          workingDirectory: pkgDir,
-        );
+        final br = await Process.run('dart', const [
+          'run',
+          'build_runner',
+          'build',
+          '--delete-conflicting-outputs',
+        ], workingDirectory: pkgDir);
         if (br.exitCode != 0) {
           err.writeln(
             'facetd init: build_runner failed in $pkgRel:\n${br.stdout}\n${br.stderr}',

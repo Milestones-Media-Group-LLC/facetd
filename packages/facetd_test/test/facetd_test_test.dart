@@ -39,30 +39,30 @@ void main() {
     expect(manager.calls, 1);
   });
 
-  test('MockMicroContractBus records intents and events with assertions', () async {
-    final bus = MockMicroContractBus();
-    addTearDown(bus.dispose);
+  test(
+    'MockMicroContractBus records intents and events with assertions',
+    () async {
+      final bus = MockMicroContractBus();
+      addTearDown(bus.dispose);
 
-    bus.registerIntentHandler<_TestIntent, _TestResult>(
-      (intent) async => MicroCompleted(_TestResult('ok:${intent.id}')),
-    );
+      bus.registerIntentHandler<_TestIntent, _TestResult>(
+        (intent) async => MicroCompleted(_TestResult('ok:${intent.id}')),
+      );
 
-    final resolution = await bus.dispatch<_TestIntent, _TestResult>(
-      const _TestIntent('42'),
-    );
-    expect(resolution, isA<MicroCompleted<_TestResult>>());
-    bus.expectDispatched<_TestIntent>(
-      count: 1,
-      where: (i) => i.id == '42',
-    );
+      final resolution = await bus.dispatch<_TestIntent, _TestResult>(
+        const _TestIntent('42'),
+      );
+      expect(resolution, isA<MicroCompleted<_TestResult>>());
+      bus.expectDispatched<_TestIntent>(count: 1, where: (i) => i.id == '42');
 
-    bus.fireEvent(const _TestEvent('done'));
-    bus.expectEmitted<_TestEvent>(count: 1, where: (e) => e.tag == 'done');
+      bus.fireEvent(const _TestEvent('done'));
+      bus.expectEmitted<_TestEvent>(count: 1, where: (e) => e.tag == 'done');
 
-    bus.clearHistory();
-    expect(bus.dispatchedIntents, isEmpty);
-    expect(bus.emittedEvents, isEmpty);
-  });
+      bus.clearHistory();
+      expect(bus.dispatchedIntents, isEmpty);
+      expect(bus.emittedEvents, isEmpty);
+    },
+  );
 
   test('FakeFacetdClock advances deterministically', () async {
     final clock = FakeFacetdClock(DateTime.utc(2026));

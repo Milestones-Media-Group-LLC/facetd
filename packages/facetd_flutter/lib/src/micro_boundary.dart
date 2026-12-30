@@ -13,10 +13,7 @@ final class MicroBoundaryDefaults {
   final MicroBoundaryErrorBuilder? errorBuilder;
   final Locale? localeOverride;
 
-  const MicroBoundaryDefaults({
-    this.errorBuilder,
-    this.localeOverride,
-  });
+  const MicroBoundaryDefaults({this.errorBuilder, this.localeOverride});
 }
 
 /// Signature for building a custom fault fallback inside [MicroBoundary].
@@ -139,10 +136,7 @@ class MicroBoundary extends StatefulWidget {
 class _MicroBoundaryScope extends InheritedWidget {
   final void Function(Object error, StackTrace stackTrace) onError;
 
-  const _MicroBoundaryScope({
-    required this.onError,
-    required super.child,
-  });
+  const _MicroBoundaryScope({required this.onError, required super.child});
 
   @override
   bool updateShouldNotify(_MicroBoundaryScope oldWidget) =>
@@ -349,8 +343,7 @@ class _MicroBoundaryState extends State<MicroBoundary> {
                         children: [
                           if (canPop)
                             TextButton(
-                              onPressed: () =>
-                                  Navigator.of(context).maybePop(),
+                              onPressed: () => Navigator.of(context).maybePop(),
                               child: Text(l10n.goBackLabel),
                             ),
                           if (widget.onDismiss != null)

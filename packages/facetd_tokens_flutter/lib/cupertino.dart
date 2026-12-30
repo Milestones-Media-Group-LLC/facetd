@@ -10,6 +10,8 @@ import 'facetd_tokens_flutter.dart';
 
 /// Builds a [CupertinoThemeData] derived strictly from [FacetdDesignTokens].
 extension FacetdDesignTokensCupertino on FacetdDesignTokens {
+  /// Returns a [CupertinoThemeData] configured with these tokens for
+  /// [brightness].
   CupertinoThemeData toCupertinoThemeData({
     Brightness brightness = Brightness.light,
   }) {

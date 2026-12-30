@@ -54,8 +54,14 @@ final class AddCommand extends Command<int> {
         negatable: false,
         help: 'Generate only the MFE package (assumes contract exists).',
       )
-      ..addOption('route', help: 'Route path for the MFE entry (e.g. /billing).')
-      ..addOption('dir', help: 'Workspace root directory (auto-detected if omitted).')
+      ..addOption(
+        'route',
+        help: 'Route path for the MFE entry (e.g. /billing).',
+      )
+      ..addOption(
+        'dir',
+        help: 'Workspace root directory (auto-detected if omitted).',
+      )
       ..addFlag(
         'skip-pub-get',
         negatable: false,
@@ -85,11 +91,14 @@ final class AddCommand extends Command<int> {
     final contractOnly = results.flag('contract-only');
     final mfeOnly = results.flag('mfe-only');
     if (contractOnly && mfeOnly) {
-      err.writeln('facetd add: --contract-only and --mfe-only are mutually exclusive.');
+      err.writeln(
+        'facetd add: --contract-only and --mfe-only are mutually exclusive.',
+      );
       return 2;
     }
 
-    final hasExplicitFlags = positional.isNotEmpty ||
+    final hasExplicitFlags =
+        positional.isNotEmpty ||
         results.wasParsed('target') ||
         results.flag('headless') ||
         contractOnly ||
@@ -107,7 +116,8 @@ final class AddCommand extends Command<int> {
         : prompter.askText('Feature name', defaultValue: 'billing');
     final featureName = toSnakeCase(rawName);
     final headless = results.flag('headless');
-    final target = results.option('target') ??
+    final target =
+        results.option('target') ??
         (headless
             ? 'flutter'
             : prompter.askChoice(
@@ -115,7 +125,8 @@ final class AddCommand extends Command<int> {
                 choices: const ['flutter', 'jaspr', 'both'],
                 defaultValue: 'flutter',
               ));
-    final routePath = results.option('route') ??
+    final routePath =
+        results.option('route') ??
         (headless || contractOnly
             ? '/$featureName'
             : prompter.askText('Entry route', defaultValue: '/$featureName'));
@@ -213,11 +224,10 @@ final class AddCommand extends Command<int> {
     FacetdWorkspaceScanner.updateContractLocks(root);
 
     if (!skipPubGet) {
-      final pubGet = await Process.run(
-        'dart',
-        const ['pub', 'get'],
-        workingDirectory: root.path,
-      );
+      final pubGet = await Process.run('dart', const [
+        'pub',
+        'get',
+      ], workingDirectory: root.path);
       if (pubGet.exitCode != 0) {
         err.writeln('facetd add: `dart pub get` failed:\n${pubGet.stderr}');
         return 1;
@@ -226,11 +236,12 @@ final class AddCommand extends Command<int> {
 
     if (!skipPubGet && !skipCodegen) {
       for (final pkgRel in codegenTargets) {
-        final br = await Process.run(
-          'dart',
-          const ['run', 'build_runner', 'build', '--delete-conflicting-outputs'],
-          workingDirectory: p.join(root.path, pkgRel),
-        );
+        final br = await Process.run('dart', const [
+          'run',
+          'build_runner',
+          'build',
+          '--delete-conflicting-outputs',
+        ], workingDirectory: p.join(root.path, pkgRel));
         if (br.exitCode != 0) {
           err.writeln(
             'facetd add: build_runner failed in $pkgRel:\n${br.stdout}\n${br.stderr}',
@@ -241,7 +252,9 @@ final class AddCommand extends Command<int> {
     }
 
     out.writeln('Added ${addedMembers.join(', ')} to ${root.path}');
-    if (!contractOnly && !headless && (target == 'flutter' || target == 'both')) {
+    if (!contractOnly &&
+        !headless &&
+        (target == 'flutter' || target == 'both')) {
       out.writeln();
       out.writeln('Mount in your @MicroHost:');
       out.writeln(FacetdTemplates.mountSnippet(featureName: featureName));
@@ -292,7 +305,9 @@ final class AddCommand extends Command<int> {
     var insertIdx = workspaceIdx + 1;
     while (insertIdx < lines.length) {
       final line = lines[insertIdx];
-      if (line.trim().isEmpty || line.startsWith('  - ') || line.startsWith('  #')) {
+      if (line.trim().isEmpty ||
+          line.startsWith('  - ') ||
+          line.startsWith('  #')) {
         if (line.trim().isEmpty) break;
         insertIdx++;
       } else {

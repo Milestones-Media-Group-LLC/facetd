@@ -41,7 +41,9 @@ final class FacetdTemplates {
   }) {
     final buffer = StringBuffer()
       ..writeln('name: ${workspaceName}_workspace')
-      ..writeln('description: Facetd microfrontend workspace for $workspaceName.')
+      ..writeln(
+        'description: Facetd microfrontend workspace for $workspaceName.',
+      )
       ..writeln('publish_to: "none"')
       ..writeln('environment:')
       ..writeln('  sdk: "^3.14.0"')
@@ -52,9 +54,7 @@ final class FacetdTemplates {
     }
 
     if (localSdkPath != null && localSdkPath.isNotEmpty) {
-      final normalized = p.posix.normalize(
-        localSdkPath.replaceAll('\\', '/'),
-      );
+      final normalized = p.posix.normalize(localSdkPath.replaceAll('\\', '/'));
       const sdkPackages = <String>[
         'facetd_core',
         'facetd_runtime',
@@ -94,7 +94,8 @@ linter:
     - prefer_const_constructors
 ''';
 
-  static String agentsMd({required String workspaceName}) => '''
+  static String agentsMd({required String workspaceName}) =>
+      '''
 # AGENTS.md — $workspaceName
 
 This workspace uses **Facetd** contract-driven microfrontends.
@@ -119,7 +120,8 @@ dart analyze --fatal-infos
 ```
 ''';
 
-  static String contractPubspec({required String featureName}) => '''
+  static String contractPubspec({required String featureName}) =>
+      '''
 name: ${featureName}_contract
 description: Pure Dart contract package for $featureName.
 version: 1.0.0
@@ -249,8 +251,9 @@ final class ${pascal}Service {
 }
 ''';
     }
-    final normalizedRoute =
-        routePath.startsWith('/') ? routePath : '/$routePath';
+    final normalizedRoute = routePath.startsWith('/')
+        ? routePath
+        : '/$routePath';
     return '''
 import 'package:${featureName}_contract/${featureName}_contract.dart';
 import 'package:facetd_flutter/facetd_flutter.dart';
@@ -298,7 +301,8 @@ class _${pascal}Page extends StatelessWidget {
 ''';
   }
 
-  static String jasprMfePubspec({required String featureName}) => '''
+  static String jasprMfePubspec({required String featureName}) =>
+      '''
 name: ${featureName}_jaspr_mfe
 description: Jaspr microfrontend for $featureName.
 version: 0.1.0
@@ -324,8 +328,9 @@ dev_dependencies:
     required String routePath,
   }) {
     final pascal = toPascalCase(featureName);
-    final normalizedRoute =
-        routePath.startsWith('/') ? routePath : '/$routePath';
+    final normalizedRoute = routePath.startsWith('/')
+        ? routePath
+        : '/$routePath';
     return '''
 import 'package:facetd_jaspr/facetd_jaspr.dart';
 import 'package:jaspr/dom.dart';
@@ -353,7 +358,8 @@ class ${pascal}JasprModule {
   static String flutterHostPubspec({
     required String appName,
     required String featureName,
-  }) => '''
+  }) =>
+      '''
 name: ${appName}_host
 description: Minimal Facetd Flutter host shell for $appName.
 version: 0.1.0
@@ -419,8 +425,9 @@ class ${hostPascal}Host {
     final hostPascal = toPascalCase(appName);
     final featurePascal = toPascalCase(featureName);
     final featureCamel = toCamelCase(featureName);
-    final normalizedRoute =
-        routePath.startsWith('/') ? routePath : '/$routePath';
+    final normalizedRoute = routePath.startsWith('/')
+        ? routePath
+        : '/$routePath';
     return '''
 import 'dart:async';
 

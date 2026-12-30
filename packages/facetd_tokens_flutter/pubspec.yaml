@@ -3,6 +3,7 @@ description: Flutter ThemeExtension design tokens generated from W3C DTCG JSON f
 version: 0.2.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+homepage: https://milestones.media/technology/facetd
 topics:
   - design-tokens
   - flutter
@@ -22,8 +23,9 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
-  build: ^4.0.7
+  build: ">=4.0.7 <6.0.0"
   cupertino_ui: ^1.1.8
+  dart_style: ^3.1.2
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
