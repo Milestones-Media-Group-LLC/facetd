@@ -5,10 +5,16 @@ import 'package:jaspr/jaspr.dart';
 
 /// Exposes [FacetdCssDesignTokens] (and optional dark tokens) to a Jaspr subtree.
 class FacetdJasprThemeProvider extends InheritedComponent {
+  /// Light-mode CSS design tokens provided to descendants.
   final FacetdCssDesignTokens tokens;
+
+  /// Optional dark-mode token override used when [dark] is `true`.
   final FacetdCssDesignTokens? darkTokens;
+
+  /// Whether descendants should resolve dark-mode tokens.
   final bool dark;
 
+  /// Creates an inherited provider exposing [tokens] to [child].
   const FacetdJasprThemeProvider({
     super.key,
     required this.tokens,
@@ -42,6 +48,7 @@ class FacetdJasprThemeProvider extends InheritedComponent {
 
 /// Convenience getter for tokenized CSS metadata inside Jaspr build methods.
 extension FacetdJasprTokensContext on BuildContext {
+  /// Active [FacetdCssDesignTokens] resolved from the nearest provider.
   FacetdCssDesignTokens get cssTokens => FacetdJasprThemeProvider.of(this);
 }
 

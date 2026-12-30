@@ -445,7 +445,10 @@ final class RuntimeFacetdLoader<M extends Object> {
       }
       if (!completer.isCompleted) {
         completer.completeError(
-          TimeoutException('Loading "$mfeId" timed out after $timeout', timeout),
+          TimeoutException(
+            'Loading "$mfeId" timed out after $timeout',
+            timeout,
+          ),
           StackTrace.current,
         );
       }

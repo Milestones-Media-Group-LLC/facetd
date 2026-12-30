@@ -297,7 +297,9 @@ String _emit(
     ..writeln('    required MicroContractBus bus,');
   for (final node in program.hostNodes) {
     if (node is! PageNodeSpec) continue;
-    buffer.writeln('    required ${config.routeBuilderTypeName} ${node.id}Builder,');
+    buffer.writeln(
+      '    required ${config.routeBuilderTypeName} ${node.id}Builder,',
+    );
   }
   final shellNodes = config.supportsShellBuilders
       ? [

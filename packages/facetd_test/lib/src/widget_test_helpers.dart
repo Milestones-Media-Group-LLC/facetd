@@ -122,10 +122,7 @@ Future<MicroScope> pumpFacetdRoute(
 /// Asserts that [MicroBoundary] isolated a fault without leaking an uncaught
 /// exception to [tester] and rendered the default (or [expectedMessage])
 /// fallback UI.
-void expectFaultIsolated(
-  WidgetTester tester, {
-  String? expectedMessage,
-}) {
+void expectFaultIsolated(WidgetTester tester, {String? expectedMessage}) {
   expect(
     tester.takeException(),
     isNull,
@@ -134,9 +131,6 @@ void expectFaultIsolated(
   if (expectedMessage != null) {
     expect(find.textContaining(expectedMessage), findsWidgets);
   } else {
-    expect(
-      find.text(const FacetdLocalizations().faultTitle),
-      findsOneWidget,
-    );
+    expect(find.text(const FacetdLocalizations().faultTitle), findsOneWidget);
   }
 }

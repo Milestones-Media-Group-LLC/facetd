@@ -7,17 +7,35 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   final buffer = StringBuffer();
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln();
+  buffer.writeln(
+    '/// Generated pure-Dart CSS custom-property tokens compiled from W3C DTCG JSON.',
+  );
+  buffer.writeln('library;');
+  buffer.writeln();
   buffer.writeln("import 'package:facetd_tokens_core/ir.dart';");
   buffer.writeln();
 
+  buffer.writeln('/// Pure-Dart typography token value compiled to CSS rules.');
   buffer.writeln('final class CssTypography {');
+  buffer.writeln('  /// Primary CSS font family name.');
   buffer.writeln('  final String? fontFamily;');
+  buffer.writeln();
+  buffer.writeln('  /// Ordered fallback CSS font family names.');
   buffer.writeln('  final List<String> fontFamilyFallback;');
+  buffer.writeln();
+  buffer.writeln('  /// Font size in logical CSS pixels.');
   buffer.writeln('  final double? fontSizePx;');
+  buffer.writeln();
+  buffer.writeln('  /// Numeric CSS font weight (100 to 900).');
   buffer.writeln('  final int? fontWeight;');
+  buffer.writeln();
+  buffer.writeln('  /// Unitless CSS line-height multiplier.');
   buffer.writeln('  final double? lineHeight;');
+  buffer.writeln();
+  buffer.writeln('  /// Letter spacing in CSS pixels.');
   buffer.writeln('  final double? letterSpacingPx;');
   buffer.writeln();
+  buffer.writeln('  /// Creates an immutable [CssTypography] value.');
   buffer.writeln('  const CssTypography({');
   buffer.writeln('    this.fontFamily,');
   buffer.writeln('    this.fontFamilyFallback = const <String>[],');
@@ -27,6 +45,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('    this.letterSpacingPx,');
   buffer.writeln('  });');
   buffer.writeln();
+  buffer.writeln(
+    '  /// Returns a copy of this typography value with the given fields replaced.',
+  );
   buffer.writeln('  CssTypography copyWith({');
   buffer.writeln('    String? fontFamily,');
   buffer.writeln('    List<String>? fontFamilyFallback,');
@@ -49,6 +70,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('    );');
   buffer.writeln('  }');
   buffer.writeln();
+  buffer.writeln(
+    '  /// Converts non-null typography fields to CSS declarations.',
+  );
   buffer.writeln('  Map<String, String> toCssDeclarations() {');
   buffer.writeln(
     '    final resolvedFamily = formatCssFontFamily(fontFamily, fontFamilyFallback);',
@@ -106,8 +130,18 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln();
 
   for (final category in DtcgCategory.values) {
+    buffer.writeln(
+      '/// Sealed base type for generated CSS `${category.key}` design tokens.',
+    );
     buffer.writeln('sealed class ${category.cssSealedName} {');
+    buffer.writeln(
+      '  /// Resolved CSS `${category.key}` value for this token.',
+    );
     buffer.writeln('  final ${category.cssDartType} ${category.member};');
+    buffer.writeln();
+    buffer.writeln(
+      '  /// Creates a CSS `${category.key}` token wrapping [${category.member}].',
+    );
     buffer.writeln(
       '  const ${category.cssSealedName}(this.${category.member});',
     );
@@ -117,8 +151,12 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
 
   for (final token in tokens) {
     buffer.writeln(
+      '/// Semantic `${token.key}` token of type [${token.category.cssSealedName}].',
+    );
+    buffer.writeln(
       'final class ${token.cssClassName} extends ${token.category.cssSealedName} {',
     );
+    buffer.writeln('  /// Creates a `${token.key}` CSS token.');
     buffer.writeln(
       '  const ${token.cssClassName}(super.${token.category.member});',
     );
@@ -126,13 +164,19 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
     buffer.writeln();
   }
 
+  buffer.writeln(
+    '/// Immutable pure-Dart bundle of CSS custom-property design tokens.',
+  );
   buffer.writeln('class FacetdCssDesignTokens {');
   for (final token in tokens) {
+    buffer.writeln('  /// Token value for `${token.key}`.');
     buffer.writeln('  final ${token.cssClassName} ${token.fieldName};');
   }
+  buffer.writeln('  /// Font-face declarations emitted before `:root` rules.');
   buffer.writeln('  final List<DtcgFontFace> fontFaces;');
   buffer.writeln();
 
+  buffer.writeln('  /// Creates a [FacetdCssDesignTokens] instance.');
   buffer.writeln('  const FacetdCssDesignTokens({');
   for (final token in tokens) {
     buffer.writeln('    required this.${token.fieldName},');
@@ -141,6 +185,7 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  });');
   buffer.writeln();
 
+  buffer.writeln('  /// Baseline light-mode CSS design tokens.');
   buffer.writeln('  factory FacetdCssDesignTokens.baseline() {');
   buffer.writeln('    return const FacetdCssDesignTokens(');
   for (final token in tokens) {
@@ -157,6 +202,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  }');
   buffer.writeln();
 
+  buffer.writeln(
+    '  /// Baseline CSS tokens with every `semantic.dark.*` override applied.',
+  );
   buffer.writeln('  factory FacetdCssDesignTokens.dark() {');
   buffer.writeln('    return const FacetdCssDesignTokens(');
   for (final token in tokens) {
@@ -176,6 +224,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
 
   _emitCssFromRemoteJson(buffer, tokens);
 
+  buffer.writeln(
+    '  /// Returns a copy of these tokens with any provided values replaced.',
+  );
   buffer.writeln('  FacetdCssDesignTokens copyWith({');
   for (final token in tokens) {
     buffer.writeln('    ${token.cssClassName}? ${token.fieldName},');
@@ -195,6 +246,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
 
   for (final category in DtcgCategory.values) {
     buffer.writeln(
+      '  /// Resolves a [${category.cssSealedName}] to its concrete [${category.cssDartType}] value.',
+    );
+    buffer.writeln(
       '  ${category.cssDartType} resolve${capitalizeTokenSegment(category.key)}(${category.cssSealedName} token) {',
     );
     buffer.writeln('    return switch (token) {');
@@ -211,6 +265,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
 
   _emitRoleHelpers(buffer, tokens);
 
+  buffer.writeln(
+    '  /// Emits all tokens as a map of CSS custom property names to values.',
+  );
   buffer.writeln('  Map<String, String> toCssVariables() {');
   buffer.writeln('    final vars = <String, String>{};');
   for (final token in tokens) {
@@ -249,6 +306,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  }');
   buffer.writeln();
 
+  buffer.writeln(
+    '  /// Renders a CSS stylesheet containing `@font-face`, light, and dark blocks.',
+  );
   buffer.writeln('  String toCssStylesheet({');
   buffer.writeln("    String rootSelector = ':root',");
   buffer.writeln("    String darkSelector = '[data-facetd-theme=\"dark\"]',");
@@ -293,6 +353,9 @@ String emitCssTokensDart(DtcgTokenDocument doc) {
   buffer.writeln('  }');
   buffer.writeln();
 
+  buffer.writeln(
+    '  /// Converts an elevation level in logical pixels into a CSS `box-shadow`.',
+  );
   buffer.writeln('  static String elevationToBoxShadow(double dp) {');
   buffer.writeln("    if (dp <= 0) return 'none';");
   buffer.writeln('    final y1 = (dp * 0.5).toStringAsFixed(1);');
@@ -335,6 +398,9 @@ void _emitRoleHelpers(StringBuffer buffer, List<DtcgSemanticToken> tokens) {
     String member,
   ) {
     final fallback = fallbackFor(category);
+    buffer.writeln(
+      '  /// Returns the `${category.key}` token value mapped to [role].',
+    );
     buffer.writeln('  $returnType $methodName($roleType role) {');
     buffer.writeln('    return switch (role) {');
     for (final entry in roleToField.entries) {
@@ -434,6 +500,9 @@ void _emitCssFromRemoteJson(
   StringBuffer buffer,
   List<DtcgSemanticToken> tokens,
 ) {
+  buffer.writeln(
+    '  /// Parses remote W3C DTCG JSON overrides on top of [base] or the baseline palette.',
+  );
   buffer.writeln('  factory FacetdCssDesignTokens.fromRemoteJson(');
   buffer.writeln('    Map<String, dynamic> json, {');
   buffer.writeln('    FacetdCssDesignTokens? base,');

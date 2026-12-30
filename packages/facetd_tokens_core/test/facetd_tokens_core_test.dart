@@ -259,86 +259,89 @@ void main() {
       }
     });
 
-    test('rejects invalid display, style, weight, format, and src in parse', () {
-      void expectRejected(Map<String, Object?> raw) {
-        expect(
-          () => DtcgFontFace.parse(raw, 'test'),
-          throwsA(isA<DtcgParseException>()),
-        );
-      }
+    test(
+      'rejects invalid display, style, weight, format, and src in parse',
+      () {
+        void expectRejected(Map<String, Object?> raw) {
+          expect(
+            () => DtcgFontFace.parse(raw, 'test'),
+            throwsA(isA<DtcgParseException>()),
+          );
+        }
 
-      // Invalid display
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'display': 'swap; } </style><!--INERT_MARKER--><style>',
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'display': 'invalid',
-      });
+        // Invalid display
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'display': 'swap; } </style><!--INERT_MARKER--><style>',
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'display': 'invalid',
+        });
 
-      // Invalid style
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'style': 'italic; } </style>',
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'style': 'oblique 95deg',
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'style': 'oblique 20deg 10deg',
-      });
+        // Invalid style
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'style': 'italic; } </style>',
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'style': 'oblique 95deg',
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'style': 'oblique 20deg 10deg',
+        });
 
-      // Invalid weight
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'weight': '400; } </style>',
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'weight': 0,
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'weight': 1001,
-      });
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'weight': '700 400',
-      });
+        // Invalid weight
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'weight': '400; } </style>',
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'weight': 0,
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'weight': 1001,
+        });
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'weight': '700 400',
+        });
 
-      // Invalid format
-      expectRejected(<String, Object?>{
-        'family': 'Inter',
-        'src': '/fonts/a.woff2',
-        'format': "woff2'); } </style>",
-      });
+        // Invalid format
+        expectRejected(<String, Object?>{
+          'family': 'Inter',
+          'src': '/fonts/a.woff2',
+          'format': "woff2'); } </style>",
+        });
 
-      // Invalid src
-      for (final badSrc in const <String>[
-        'javascript:alert(1)',
-        'data:font/woff2;base64,AAAA',
-        '//evil.example/font.woff2',
-        '/fonts/a.woff2</style><!--INERT_MARKER--><style>',
-        "/fonts/a.woff2'); } body {",
-        '/fonts/a.woff2\n',
-        '/fonts/a\u0000.woff2',
-        'https://',
-      ]) {
-        expectRejected(<String, Object?>{'family': 'Inter', 'src': badSrc});
-      }
-    });
+        // Invalid src
+        for (final badSrc in const <String>[
+          'javascript:alert(1)',
+          'data:font/woff2;base64,AAAA',
+          '//evil.example/font.woff2',
+          '/fonts/a.woff2</style><!--INERT_MARKER--><style>',
+          "/fonts/a.woff2'); } body {",
+          '/fonts/a.woff2\n',
+          '/fonts/a\u0000.woff2',
+          'https://',
+        ]) {
+          expectRejected(<String, Object?>{'family': 'Inter', 'src': badSrc});
+        }
+      },
+    );
 
     test('defensively validates direct const DtcgFontFace in toCssRule', () {
       const badDisplay = DtcgFontFace(
@@ -369,10 +372,7 @@ void main() {
       );
       expect(() => badFormat.toCssRule(), throwsA(isA<DtcgParseException>()));
 
-      const badSrc = DtcgFontFace(
-        family: 'Test',
-        src: 'javascript:alert(1)',
-      );
+      const badSrc = DtcgFontFace(family: 'Test', src: 'javascript:alert(1)');
       expect(() => badSrc.toCssRule(), throwsA(isA<DtcgParseException>()));
 
       const tagInFamily = DtcgFontFace(
@@ -416,39 +416,42 @@ void main() {
       expect(wcagContrastRatio(gray600, gray950), closeTo(4.07, 0.05));
     });
 
-    test('flags SC 1.4.3 text and SC 1.4.11 non-text border contrast violations', () {
-      final violations = validateSurfacePaletteContrast(
-        mode: 'light',
-        background: const DtcgColorValue(0xFFFFFFFF),
-        surface: const DtcgColorValue(0xFFFFFFFF),
-        primary: const DtcgColorValue(0xFF2196F3),
-        onPrimary: const DtcgColorValue(0xFFFFFFFF),
-        textPrimary: const DtcgColorValue(0xFF212121),
-        textSecondary: const DtcgColorValue(0xFF616161),
-        error: const DtcgColorValue(0xFFC62828),
-        onError: const DtcgColorValue(0xFFFFFFFF),
-        border: const DtcgColorValue(0xFFE0E0E0),
-      );
+    test(
+      'flags SC 1.4.3 text and SC 1.4.11 non-text border contrast violations',
+      () {
+        final violations = validateSurfacePaletteContrast(
+          mode: 'light',
+          background: const DtcgColorValue(0xFFFFFFFF),
+          surface: const DtcgColorValue(0xFFFFFFFF),
+          primary: const DtcgColorValue(0xFF2196F3),
+          onPrimary: const DtcgColorValue(0xFFFFFFFF),
+          textPrimary: const DtcgColorValue(0xFF212121),
+          textSecondary: const DtcgColorValue(0xFF616161),
+          error: const DtcgColorValue(0xFFC62828),
+          onError: const DtcgColorValue(0xFFFFFFFF),
+          border: const DtcgColorValue(0xFFE0E0E0),
+        );
 
-      final pairs = violations.map((v) => v.pairName).toSet();
-      expect(pairs, contains('primary on background'));
-      expect(pairs, contains('primary on surface'));
-      expect(pairs, contains('onPrimary on primary'));
-      expect(pairs, contains('border on background'));
-      expect(pairs, contains('border on surface'));
-      expect(
-        violations
-            .firstWhere((v) => v.pairName == 'border on background')
-            .criterion,
-        'WCAG 2.2 SC 1.4.11',
-      );
-      expect(
-        violations
-            .firstWhere((v) => v.pairName == 'primary on background')
-            .criterion,
-        'WCAG 2.2 SC 1.4.3',
-      );
-    });
+        final pairs = violations.map((v) => v.pairName).toSet();
+        expect(pairs, contains('primary on background'));
+        expect(pairs, contains('primary on surface'));
+        expect(pairs, contains('onPrimary on primary'));
+        expect(pairs, contains('border on background'));
+        expect(pairs, contains('border on surface'));
+        expect(
+          violations
+              .firstWhere((v) => v.pairName == 'border on background')
+              .criterion,
+          'WCAG 2.2 SC 1.4.11',
+        );
+        expect(
+          violations
+              .firstWhere((v) => v.pairName == 'primary on background')
+              .criterion,
+          'WCAG 2.2 SC 1.4.3',
+        );
+      },
+    );
 
     test('default Flutter and Jaspr default.tokens.json pass WCAG 2.2 SC 1.4.3 and SC 1.4.11', () {
       for (final relativePath in const <String>[
@@ -462,7 +465,8 @@ void main() {
         expect(
           violations,
           isEmpty,
-          reason: 'Contrast violations in $relativePath:\n'
+          reason:
+              'Contrast violations in $relativePath:\n'
               '${violations.join('\n')}',
         );
       }

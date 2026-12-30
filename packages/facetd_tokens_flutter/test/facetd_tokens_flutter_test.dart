@@ -635,7 +635,8 @@ void main() {
         expect(
           violations,
           isEmpty,
-          reason: 'WCAG contrast violations in $mode:\n${violations.join('\n')}',
+          reason:
+              'WCAG contrast violations in $mode:\n${violations.join('\n')}',
         );
       }
     });

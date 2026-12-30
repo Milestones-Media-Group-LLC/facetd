@@ -5,11 +5,7 @@ import 'package:source_gen/source_gen.dart';
 import 'package:test/test.dart';
 
 Matcher get throwsInvalidSource => throwsA(
-  isA<InvalidGenerationSourceError>().having(
-    (e) => e.todo,
-    'todo',
-    isNotEmpty,
-  ),
+  isA<InvalidGenerationSourceError>().having((e) => e.todo, 'todo', isNotEmpty),
 );
 
 void main() {

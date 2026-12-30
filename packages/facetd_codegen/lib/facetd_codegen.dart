@@ -7,6 +7,7 @@ import 'src/facetd_module_generator.dart';
 import 'src/facetd_sandbox_generator.dart';
 
 export 'package:facetd_codegen_core/facetd_codegen_core.dart';
+
 export 'src/facetd_federation_emitter.dart';
 export 'src/facetd_host_emitter.dart';
 export 'src/facetd_host_generator.dart';

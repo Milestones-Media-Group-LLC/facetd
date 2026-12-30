@@ -3,6 +3,7 @@ description: Pure-Dart CSS custom properties and Jaspr theme helpers compiled fr
 version: 0.4.0
 repository: https://github.com/Milestones-Media-Group-LLC/facetd
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/facetd/issues
+homepage: https://milestones.media/technology/facetd
 topics:
   - design-tokens
   - dtcg
@@ -15,7 +16,8 @@ environment:
   sdk: "^3.14.0"
 
 dependencies:
-  build: ^4.0.7
+  build: ">=4.0.7 <6.0.0"
+  dart_style: ^3.1.2
   jaspr: ^0.23.0
   facetd_tokens_core: ^0.4.0
   source_gen: ^4.2.4
