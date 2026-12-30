@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
  - Bump version to keep all packages in the workspace in lockstep.
 
 ## 0.3.0 - 2026-12-22

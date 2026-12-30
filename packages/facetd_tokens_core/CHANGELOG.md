@@ -1,5 +1,9 @@
 ## 0.4.0 - 2026-12-25
 
+## 0.4.1
+
+- Publish pub.dev pana readiness improvements (formatting, Dartdoc coverage, and `build` compatibility range).
+
 ### Bug Fixes
 
  - **tokens**: meet WCAG 2.2 AA contrast defaults, underline links, and add contrast validator tests. ([71f67237](https://github.com/Milestones-Media-Group-LLC/facetd/commit/71f67237ea5b43f3c8648f5f672b9e75a9f138d7))
