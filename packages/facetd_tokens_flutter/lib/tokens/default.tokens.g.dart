@@ -503,8 +503,9 @@ class FacetdDesignTokens extends ThemeExtension<FacetdDesignTokens> {
     FontWeight? parseFontWeight(dynamic w) {
       if (w is num) {
         final index = (w / 100).round() - 1;
-        if (index >= 0 && index < FontWeight.values.length)
+        if (index >= 0 && index < FontWeight.values.length) {
           return FontWeight.values[index];
+        }
         return null;
       }
       if (w is String) {
