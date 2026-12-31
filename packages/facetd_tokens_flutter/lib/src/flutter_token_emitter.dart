@@ -392,8 +392,10 @@ void _emitFromRemoteJson(StringBuffer buffer, List<DtcgSemanticToken> tokens) {
   buffer.writeln('      if (w is num) {');
   buffer.writeln('        final index = (w / 100).round() - 1;');
   buffer.writeln(
-    '        if (index >= 0 && index < FontWeight.values.length) return FontWeight.values[index];',
+    '        if (index >= 0 && index < FontWeight.values.length) {',
   );
+  buffer.writeln('          return FontWeight.values[index];');
+  buffer.writeln('        }');
   buffer.writeln('        return null;');
   buffer.writeln('      }');
   buffer.writeln('      if (w is String) {');

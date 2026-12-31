@@ -124,31 +124,12 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      pull-requests: write
     steps:
-      - name: Check GitHub App credentials
-        id: check_app
-        env:
-          HAS_APP_ID: ${{ secrets.MONOREPO_SYNC_APP_ID != '' }}
-          HAS_APP_KEY: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY != '' }}
-        run: |
-          if [ "$HAS_APP_ID" = "true" ] && [ "$HAS_APP_KEY" = "true" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Mint short-lived GitHub App token
-        id: app_token
-        if: steps.check_app.outputs.available == 'true'
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
-          private-key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
-
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
-          token: ${{ steps.app_token.outputs.token || secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
@@ -232,14 +213,49 @@ jobs:
           echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Push release commit and tag
+      - name: Push release commit and tag (direct if RELEASE_TOKEN set, else open PR)
         if: ${{ steps.release.outputs.did_release == 'true' }}
-        run: git push --atomic origin main --follow-tags
+        id: publish_release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+          NEW_VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_RELEASE_TOKEN" == "true" ]]; then
+            git push --atomic origin main --follow-tags
+            echo "mode=direct" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BRANCH="ci-bot/promote/release-${NEW_VERSION}"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          PR_URL="$(gh pr list --base main --head "${BRANCH}" --state open --json url --jq '.[0].url // empty')"
+          if [[ -z "$PR_URL" ]]; then
+            NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+            git tag -l --format='%(contents)' "${TAG}" > "$NOTES_FILE"
+            PR_URL="$(gh pr create \
+              --base main \
+              --head "${BRANCH}" \
+              --title "chore(release): ${TAG}" \
+              --body-file "$NOTES_FILE")"
+          fi
+          gh pr merge "$PR_URL" --auto --merge || true
+          echo "mode=pr" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release PR opened for ${TAG}"
+            echo ""
+            echo "No \`RELEASE_TOKEN\` secret is configured, so \`${TAG}\` was opened as a PR instead of pushing directly to \`main\`:"
+            echo "- ${PR_URL}"
+            echo ""
+            echo "After merging, push tag \`${TAG}\` on \`main\` (or run \`gh workflow run publish.yml --ref ${TAG}\`) to trigger \`pub.dev\` publishing."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create GitHub Release
-        if: ${{ steps.release.outputs.did_release == 'true' }}
+        if: ${{ steps.release.outputs.did_release == 'true' && steps.publish_release.outputs.mode == 'direct' }}
         env:
-          GH_TOKEN: ${{ steps.app_token.outputs.token || secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           NEW_VERSION: ${{ steps.release.outputs.version }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
